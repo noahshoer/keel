@@ -10,13 +10,21 @@
 // transition restarts with each update. The values go on the header alone, so a
 // frame restyles only the header and not the list.
 
+import { ROOT_PX, TEXT_CAP } from "../styles/typeGroups";
+
 /** The title is home by this scroll position. A list's spring-back keeps an even
  * pace down to about here and then creeps, and the title shouldn't creep with it.
  * Replaying flicks recorded on the phone, this took the typical return from 600ms
  * to 375ms, as one smooth rise and fall. */
 const TITLE_FROM = 8;
-/** The title's row in app.css (`--title-row`): the header shrinks by this much. */
+/** The title's row in app.css (`--title-row`) at the default text size: the header shrinks by this much. */
 const COLLAPSE_BY = 42;
+/** The title's size at the default text size, and the row's height for it (app.css `--title-row`). */
+const TITLE_PX = 34;
+/** In the top row the title is 20px at the default text size, growing with it to the badge cap. */
+const TOP_ROW_PX = 20;
+/** How far below the top row the title's row starts: it rises by its row less this. */
+const ROW_GAP = COLLAPSE_BY - 34;
 /** How far the list scrolls before the fade is full height. Well under its
  * height in app.css: a fade squeezed into a short scroll is steep enough to read
  * as a line. */
@@ -31,17 +39,31 @@ const LANDED = 0.002;
 
 const unit = (x: number) => Math.min(Math.max(x, 0), 1);
 
-export function headCollapse(scrollTop: number): number {
+export type HeadMetrics = { collapseBy: number; liftBy: number; scaleTo: number };
+
+/**
+ * The header's distances for a title of `titlePx` at a root of `rootPx` (Dynamic
+ * Type): the title's row is as tall for it as 42px is for 34px (app.css computes
+ * the same `--title-row`), the title rises by that row less 8px, and it shrinks
+ * to 20px at the default text size, growing with the text up to the badge cap.
+ */
+export function headMetrics(titlePx: number, rootPx: number): HeadMetrics {
+  const collapseBy = (titlePx * COLLAPSE_BY) / TITLE_PX;
+  const topRow = Math.min((rootPx * TOP_ROW_PX) / ROOT_PX, TEXT_CAP);
+  return { collapseBy, liftBy: collapseBy - ROW_GAP, scaleTo: topRow / titlePx };
+}
+
+export function headCollapse(scrollTop: number, collapseBy = COLLAPSE_BY): number {
   // From the second pixel: a short list rests on its one pixel of bounce room.
-  return unit((scrollTop - 1) / (COLLAPSE_BY - 1));
+  return unit((scrollTop - 1) / (collapseBy - 1));
 }
 
-export function titleMove(scrollTop: number): number {
-  return unit((scrollTop - TITLE_FROM) / (COLLAPSE_BY - TITLE_FROM));
+export function titleMove(scrollTop: number, collapseBy = COLLAPSE_BY): number {
+  return unit((scrollTop - TITLE_FROM) / (collapseBy - TITLE_FROM));
 }
 
-export function listFade(scrollTop: number, collapses: boolean): number {
-  return unit((scrollTop - (collapses ? COLLAPSE_BY : 0)) / FADE_FULL_AT);
+export function listFade(scrollTop: number, collapses: boolean, collapseBy = COLLAPSE_BY): number {
+  return unit((scrollTop - (collapses ? collapseBy : 0)) / FADE_FULL_AT);
 }
 
 export type Followed = { value: number; speed: number };
@@ -62,13 +84,25 @@ export function followStep(current: Followed, target: number, ms: number): Follo
 /** Keeps `--head-collapse`, `--title-move` and `--list-fade` on `target` current; returns the function that stops. */
 export function attachHeadScroll(scroller: HTMLElement, target: HTMLElement): () => void {
   const media = typeof matchMedia === "function" ? matchMedia(COLLAPSES) : null;
+  let metrics = headMetrics(TITLE_PX, ROOT_PX);
+  // The title's size follows the text size (and its cap): measure it, and again when that changes.
+  const measure = () => {
+    const title = target.querySelector(".view-title");
+    const px = (el: Element) => Number.parseFloat(getComputedStyle(el).fontSize);
+    const root = px(document.documentElement);
+    if (title && px(title) > 0 && root > 0) metrics = headMetrics(px(title), root);
+    target.style.setProperty("--title-lift", `${metrics.liftBy}px`);
+    target.style.setProperty("--title-scale-to", String(metrics.scaleTo));
+  };
+  measure();
   const goal = () => {
     const collapses = media?.matches ?? false;
     const top = scroller.scrollTop;
+    const by = metrics.collapseBy;
     return {
-      collapse: collapses ? headCollapse(top) : 0,
-      move: collapses ? titleMove(top) : 0,
-      fade: listFade(top, collapses),
+      collapse: collapses ? headCollapse(top, by) : 0,
+      move: collapses ? titleMove(top, by) : 0,
+      fade: listFade(top, collapses, by),
     };
   };
   const first = goal();
@@ -102,11 +136,17 @@ export function attachHeadScroll(scroller: HTMLElement, target: HTMLElement): ()
     requestAnimationFrame(frame);
   };
   draw();
+  const resized = () => {
+    measure();
+    follow();
+  };
   scroller.addEventListener("scroll", follow, { passive: true });
   media?.addEventListener("change", follow);
+  window.addEventListener("keel:text-size", resized);
   return () => {
     live = false;
     scroller.removeEventListener("scroll", follow);
     media?.removeEventListener("change", follow);
+    window.removeEventListener("keel:text-size", resized);
   };
 }

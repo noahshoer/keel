@@ -298,7 +298,7 @@ describe("the view header", () => {
     expect(phone).toMatch(/\.view-head \{[^}]*position: absolute;/);
     expect(phone).toMatch(/\.list-body \{ padding-top: var\(--head-h\); \}/);
     expect(phone).toMatch(
-      /\.view-head \.view-title \{[^}]*scale: calc\(1 - var\(--title-move, 0\) \* 0\.412\)/,
+      /\.view-head \.view-title \{[^}]*scale: calc\(1 - var\(--title-move, 0\) \* \(1 - var\(--title-scale-to, 0\.5882\)\)\)/,
     );
   });
 });

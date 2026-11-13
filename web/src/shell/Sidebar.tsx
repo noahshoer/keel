@@ -1,7 +1,9 @@
 // The sidebar, with the markup and class names of crates/ui/src/sidebar.rs
 // so app.css applies unchanged: the fixed views, then projects, labels and
 // filters, each with its add form and row actions. The gear opens Settings.
+
 import { Children, useContext, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Loaded } from "../app/load";
 import { UPCOMING_DAYS, type View } from "../app/view";
 import type { Id } from "../bindings";
@@ -181,14 +183,20 @@ export function Sidebar({
           <GearIcon />
         </button>
       </div>
-      {showSettings ? (
-        <Settings
-          onClose={() => setShowSettings(false)}
-          onImported={onChanged}
-          icon={icon}
-          setIcon={setIcon}
-        />
-      ) : null}
+      {/* In body, not the drawer: iOS WebKit clips a fixed element to a scrolling
+          ancestor once it overflows (a long drawer, or large text), and Settings
+          showed only as wide as the drawer. */}
+      {showSettings
+        ? createPortal(
+            <Settings
+              onClose={() => setShowSettings(false)}
+              onImported={onChanged}
+              icon={icon}
+              setIcon={setIcon}
+            />,
+            document.body,
+          )
+        : null}
       {wide ? (
         <div className="sidebar-search">
           <span className="sidebar-search-icon">

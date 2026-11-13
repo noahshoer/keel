@@ -1,8 +1,42 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubMedia } from "../test/media";
-import { attachHeadScroll, type Followed, followStep, headCollapse, listFade, titleMove } from "./headScroll";
+import {
+  attachHeadScroll,
+  type Followed,
+  followStep,
+  headCollapse,
+  headMetrics,
+  listFade,
+  titleMove,
+} from "./headScroll";
+
+describe("headMetrics", () => {
+  it("at the default text size, is today's header: 42px of title row, rising 34px, to 20px", () => {
+    const m = headMetrics(34, 17);
+    expect(m.collapseBy).toBeCloseTo(42, 3);
+    expect(m.liftBy).toBeCloseTo(34, 3);
+    expect(m.scaleTo).toBeCloseTo(20 / 34, 6);
+  });
+
+  it("at AX5, the 40px title's row is taller and it shrinks to the 22px cap", () => {
+    const m = headMetrics(40, 53);
+    expect(m.collapseBy).toBeCloseTo(49.41, 2);
+    expect(m.liftBy).toBeCloseTo(41.41, 2);
+    expect(m.scaleTo).toBeCloseTo(22 / 40, 6);
+  });
+
+  it("below the default, the top-row title shrinks with the text", () => {
+    expect(headMetrics(28, 14).scaleTo).toBeCloseTo((14 * 20) / 17 / 28, 6);
+  });
+});
 
 describe("headCollapse", () => {
+  it("collapses over the title row it is given", () => {
+    expect(headCollapse(25.2, 49.4)).toBeCloseTo(0.5, 2);
+    expect(titleMove(49.4, 49.4)).toBe(1);
+    expect(listFade(49.4 + 16, true, 49.4)).toBeCloseTo(0.5, 6);
+  });
+
   it("follows the list one to one until the title is in the top row", () => {
     expect(headCollapse(0)).toBe(0);
     expect(headCollapse(21.5)).toBe(0.5);
@@ -183,6 +217,34 @@ describe("attachHeadScroll", () => {
     run(5);
     expect(value(target, "--head-collapse")).toBe(0);
     expect(pending()).toBe(0);
+  });
+
+  it("measures the title again when the text size changes", () => {
+    phone(true);
+    const { scroller, target } = setup();
+    const title = document.createElement("h1");
+    title.className = "view-title";
+    target.append(title);
+    let titlePx = "34px";
+    let rootPx = "17px";
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo);
+      const size = el === title ? titlePx : el === document.documentElement ? rootPx : null;
+      return size === null
+        ? style
+        : new Proxy(style, { get: (t, k) => (k === "fontSize" ? size : Reflect.get(t, k)) });
+    });
+    const detach = attachHeadScroll(scroller, target);
+    expect(target.style.getPropertyValue("--title-lift")).toBe("34px");
+    expect(value(target, "--title-scale-to")).toBeCloseTo(20 / 34, 4);
+    titlePx = "40px";
+    rootPx = "53px";
+    window.dispatchEvent(new Event("keel:text-size"));
+    expect(Number.parseFloat(target.style.getPropertyValue("--title-lift"))).toBeCloseTo(41.41, 1);
+    expect(value(target, "--title-scale-to")).toBeCloseTo(22 / 40, 4);
+    detach();
+    vi.restoreAllMocks();
   });
 
   it("elsewhere, the header never collapses", () => {

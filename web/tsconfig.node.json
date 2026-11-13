@@ -22,5 +22,5 @@
     "outDir": "./node_modules/.tmp/node-out",
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
-  "include": ["scripts", "vite.config.ts"]
+  "include": ["scripts", "vite.config.ts", "src/styles/cssDecls.ts"]
 }

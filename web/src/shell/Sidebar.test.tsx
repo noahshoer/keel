@@ -311,6 +311,16 @@ it("the gear opens Settings and × closes it", async () => {
   expect(document.querySelector(".modal")).toBeNull();
 });
 
+it("Settings is drawn outside the drawer, so a drawer that scrolls never clips it", async () => {
+  // iOS WebKit clips a fixed element to a scrolling ancestor once that ancestor
+  // overflows: at the largest text sizes the drawer does, and Settings showed
+  // only as wide as the drawer.
+  await start();
+  fireEvent.click(sidebar().querySelector(".settings-btn") as HTMLElement);
+  await screen.findByText("Task reminders");
+  expect(document.querySelector(".modal-scrim")?.closest(".sidebar")).toBeNull();
+});
+
 it("a mark picked in Settings is the one rows complete with", async () => {
   await start();
   fireEvent.click(sidebar().querySelector(".settings-btn") as HTMLElement);
