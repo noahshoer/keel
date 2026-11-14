@@ -110,7 +110,6 @@ it("a project shows unsectioned tasks, then its sections with counts", async () 
   // Top-level tasks only: the laundry card (its sub-task is counted, not listed).
   expect(head?.querySelector(".muted")?.textContent).toBe("1");
   expect(contents(container)).toEqual(["Buy groceries", "Do laundry"]);
-  expect(container.querySelector(".task-project")?.textContent).toContain("Home");
   // Always drawn, like "+ Add task": a plus and its label, no hover-only divider.
   const add = container.querySelector(".add-section-row");
   expect(add?.textContent).toBe("Add section");
@@ -202,6 +201,23 @@ it("the project's ••• has Add section first, which opens the name field", 
   fireEvent.change(input, { target: { value: "Garden" } });
   fireEvent.submit(input);
   await waitFor(() => expect(titles(container)).toContain("Garden"));
+});
+
+it("a project's own page doesn't name the project or section on its rows", async () => {
+  const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
+  await waitFor(() => expect(contents(container)).toContain("Do laundry"));
+  expect(container.querySelectorAll(".task-project")).toHaveLength(0);
+  // Its date stays on the bottom line (lists.test.tsx covers a row left with no bottom line).
+  const groceries = screen.getByText("Buy groceries").closest(".task-row");
+  expect(groceries?.querySelector(".task-bottom")?.children.length ?? 0).toBeGreaterThan(0);
+});
+
+it("with Show completed on, the room for the floating add button comes after the completed list", async () => {
+  const { container } = await show({ kind: "project", id: "p-home", name: "Home" }, true);
+  await waitFor(() => expect(titles(container)).toContain("Completed"));
+  const body = container.querySelector(".list-body") as Element;
+  expect(body.lastElementChild?.className).toBe("fab-spacer");
+  expect(container.querySelectorAll(".fab-spacer")).toHaveLength(1);
 });
 
 it("a label or filter page's ••• has no Add section", async () => {
@@ -633,6 +649,18 @@ it("headings replace sections", async () => {
   expect(container.querySelector(".add-section-row")).toBeNull();
   expect(container.querySelector(".section-block")).toBeNull();
   expect(container.querySelectorAll(".add-task-row")).toHaveLength(1);
+});
+
+it("a project page headed by label keeps each row's section; headed by section it doesn't repeat it", async () => {
+  await arrangeView(homePlace, arrangement({ groups: ["label"] }));
+  const labelled = await show({ kind: "project", id: "p-home", name: "Home" });
+  const laundry = () => screen.getByText("Do laundry").closest(".task-row");
+  expect(laundry()?.querySelector(".task-project")?.textContent).toBe("Chores");
+  labelled.unmount();
+  await arrangeView(homePlace, arrangement({ groups: ["section"] }));
+  const sectioned = await show({ kind: "project", id: "p-home", name: "Home" });
+  await waitFor(() => expect(titles(sectioned.container)).toContain("Chores"));
+  expect(sectioned.container.querySelectorAll(".task-project")).toHaveLength(0);
 });
 
 it("today grouped like Noah's example", async () => {

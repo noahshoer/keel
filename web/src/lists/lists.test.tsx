@@ -64,7 +64,7 @@ function renderRow(
   opts: {
     reminders?: Reminder[];
     progress?: CardRow["progress"];
-    location?: RowLocation;
+    location?: RowLocation | null;
     labels?: Label[];
   } = {},
 ) {
@@ -73,7 +73,7 @@ function renderRow(
     <TaskRow
       row={row(task, opts.progress ?? null)}
       today={today}
-      location={opts.location ?? { project: "Home", section: null }}
+      location={opts.location === undefined ? { project: "Home", section: null } : opts.location}
       labels={opts.labels ?? fx.labels}
       reminders={opts.reminders ?? []}
       onChanged={onChanged}
@@ -223,6 +223,19 @@ it("a row with no fields set has only the title and the project", () => {
   const { container } = renderRow(task);
   expect(childClasses(container.querySelector(".task-body"))).toEqual(["task-title", "task-bottom"]);
   expect(childClasses(container.querySelector(".task-bottom"))).toEqual(["task-project"]);
+});
+
+it("a row with no location and no fields set is only its title", () => {
+  const task = { ...fixture("t-taxes"), due: null, labels: [], deadline: null, description: "" };
+  const { container } = renderRow(task, { location: null });
+  expect(childClasses(container.querySelector(".task-body"))).toEqual(["task-title"]);
+});
+
+it("a row with no location keeps its date and labels, without the project", () => {
+  const { container } = renderRow(fixture("t-laundry"), { location: null });
+  expect(container.querySelector(".task-project")).toBeNull();
+  expect(container.querySelector(".task-when")).not.toBeNull();
+  expect(container.querySelector(".task-labels")).not.toBeNull();
 });
 
 it("the when group runs sub-tasks, date, repeat icon, bell", () => {

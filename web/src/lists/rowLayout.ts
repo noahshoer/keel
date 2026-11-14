@@ -1,6 +1,6 @@
 // What a task row shows where. Which rows appear is about the screen; the
 // facts behind them (groups, counts) are keel-core's.
-import type { Id, Progress, Project, Section, Task } from "../bindings";
+import type { Id, Progress, Project, Section, SortField, Task } from "../bindings";
 import { allDone } from "../core";
 
 export type RowLocation = { project: string; section: string | null };
@@ -32,6 +32,31 @@ const READABLE = 20;
 /** How many labels have too little showing to read. The first always shows. */
 export function hiddenCount(lefts: number[], limit: number): number {
   return lefts.slice(1).filter((left) => left >= limit - READABLE).length;
+}
+
+/** What the page itself already says: `names` when it mixes projects (Today, labels…), `sectionHeads` when its headings name sections. */
+export type RowPage = { names: boolean; sectionHeads: boolean };
+
+/** Whether a project page arranged into `groups` (none: as it comes) heads its rows with their sections. */
+export function showsSectionHeads(groups: readonly SortField[]): boolean {
+  return groups.length === 0 || groups.includes("section");
+}
+
+/**
+ * The project part a row shows on `page`, or null for none. A page that mixes
+ * projects names both; a project's own page names neither, since its title and
+ * section headings already do, unless its headings are by something else, where
+ * a row keeps its section (shown alone, in the name's place).
+ */
+export function rowLocation(l: RowLocation, page: RowPage): RowLocation | null {
+  if (page.names) return l;
+  if (!page.sectionHeads && l.section !== null) return { project: l.section, section: null };
+  return null;
+}
+
+/** Task `id`'s project part on `page`, looked up in `locations` (the Inbox when it isn't there). */
+export function rowLocationOf(locations: Map<Id, RowLocation>, id: Id, page: RowPage): RowLocation | null {
+  return rowLocation(locations.get(id) ?? INBOX_LOCATION, page);
 }
 
 export function locationText(l: RowLocation): string {

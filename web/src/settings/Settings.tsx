@@ -27,13 +27,38 @@ import {
   SunIcon,
   XIcon,
 } from "../shell/icons";
+import { useWideLayout } from "../shell/platform";
 import { deliveryNote, permissionHint, projectNameOf, turnOn } from "./rules";
+import { useDelayed } from "./useDelayed";
 
 const BLOCKED = "Notifications are blocked. Allow them for Keel in your system settings, then try again.";
 
 /** Loads the coming-up list (empty when it fails). */
 const upcomingInto = (set: (r: PlannedReminder[]) => void): Promise<void> =>
   invoke("upcoming_reminders", {}).then(set, () => set([]));
+
+/**
+ * Settings while it loads: a spinner once loading has taken 300ms, or why it failed. The status
+ * line is there from the start, so VoiceOver reads its words when they come; the timer goes
+ * with this once the settings arrive.
+ */
+function Loading({ failed }: { failed: boolean }) {
+  const slow = useDelayed(300);
+  if (failed)
+    return (
+      <p className="view-sub modal-status" role="status">
+        Couldn’t load settings. Open Settings again to retry.
+      </p>
+    );
+  return (
+    <>
+      {slow ? <div className="modal-loading" aria-hidden="true" /> : null}
+      <p className="modal-status sr-only" role="status">
+        {slow ? "Loading settings" : ""}
+      </p>
+    </>
+  );
+}
 
 /** One setting: its name and hint on the left, its control (the children) on the right. */
 function SettingRow({
@@ -124,6 +149,7 @@ export function Settings({
   setIcon: (i: CompletionIcon) => void;
 }) {
   const [settings, setSettings] = useState<ReminderSettings | null>(null);
+  const [failed, setFailed] = useState(false);
   // The settings as last shown, so a pick right after another builds on it.
   const latest = useRef<ReminderSettings | null>(null);
   // One line per imported file.
@@ -152,6 +178,24 @@ export function Settings({
   };
   const closeNow = useRef(close);
   closeNow.current = close;
+  // One way out: Back on the phone's full screen, × on the desktop dialog (from 900px).
+  const wide = useWideLayout();
+  const head = (
+    <>
+      <div className="modal-head">
+        {wide ? (
+          <button type="button" className="icon-btn modal-close" title="Close" onClick={close}>
+            <XIcon />
+          </button>
+        ) : (
+          <button type="button" className="icon-btn back-btn" aria-label="Back" onClick={close}>
+            <ChevronLeftIcon />
+          </button>
+        )}
+      </div>
+      <h2 className="modal-title">Settings</h2>
+    </>
+  );
   useEffect(
     () =>
       installPan(document, (ctx) => {
@@ -198,7 +242,7 @@ export function Settings({
       if (s) {
         latest.current = s.v;
         setSettings(s.v);
-      }
+      } else setFailed(true);
       const p = await ok(invoke("notification_permission", {}));
       if (p) setPermission(p.v);
       const c = await ok(invoke("reminders_when_closed", {}));
@@ -209,11 +253,10 @@ export function Settings({
     })();
   }, []);
 
-  // The dialog takes focus once it shows, so Escape reaches it.
-  const shown = settings !== null;
+  // The screen takes focus as it opens, so Escape reaches it while it loads too.
   useEffect(() => {
-    if (shown) modal.current?.focus();
-  }, [shown]);
+    modal.current?.focus();
+  }, []);
 
   // Shows a changed copy at once, saves it, then reloads the preview.
   const save = (next: ReminderSettings) => {
@@ -229,19 +272,35 @@ export function Settings({
     })();
   };
 
-  if (settings === null) {
+  // The screen, the same while it loads and once it has: Escape, the swipe back and focus work from the start.
+  function shell(children: ReactNode) {
     return (
-      // biome-ignore lint/a11y/useKeyWithClickEvents: same markup as the Dioxus dialog; Escape works once it has loaded.
-      // biome-ignore lint/a11y/noStaticElementInteractions: see above.
-      <div className={`modal-scrim${leaving ? " leaving" : ""}`} onClick={close}>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the click reaching the scrim. */}
+      // biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus dialog; the scrim closes it.
+      <div
+        className={`modal-scrim${leaving ? " leaving" : ""}`}
+        onClick={close}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          if (open !== null) setOpen(null);
+          else close();
+        }}
+      >
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the click reaching the scrim; keys go to the scrim. */}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: see above. */}
-        <div className="modal" onClick={(e) => e.stopPropagation()}>
-          <p className="view-sub">Loading…</p>
+        <div ref={modal} className="modal" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+          {open !== null ? (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the menu through the scrim's handler.
+            // biome-ignore lint/a11y/noStaticElementInteractions: a transparent backdrop, as in the editor.
+            <div className="pop-backdrop" onClick={() => setOpen(null)} />
+          ) : null}
+          {head}
+          {children}
         </div>
       </div>
     );
   }
+
+  if (settings === null) return shell(<Loading failed={failed} />);
 
   const enabled = settings.enabled;
   const menus = reminderMenus(settings);
@@ -324,144 +383,115 @@ export function Settings({
     />
   );
 
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus dialog; the scrim closes it.
-    <div
-      className={`modal-scrim${leaving ? " leaving" : ""}`}
-      onClick={close}
-      onKeyDown={(e) => {
-        if (e.key !== "Escape") return;
-        if (open !== null) setOpen(null);
-        else close();
-      }}
-    >
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the click reaching the scrim; keys go to the scrim. */}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: see above. */}
-      <div ref={modal} className="modal" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
-        {open !== null ? (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the menu through the scrim's handler.
-          // biome-ignore lint/a11y/noStaticElementInteractions: a transparent backdrop, as in the editor.
-          <div className="pop-backdrop" onClick={() => setOpen(null)} />
-        ) : null}
-        <div className="modal-head">
-          <button type="button" className="icon-btn back-btn" aria-label="Back" onClick={close}>
-            <ChevronLeftIcon />
-          </button>
-          <button type="button" className="icon-btn modal-close" title="Close" onClick={close}>
-            <XIcon />
-          </button>
-        </div>
-        <h2 className="modal-title">Settings</h2>
-        <h3 className="modal-section">Notifications</h3>
-        <div className="settings-card">
-          <SettingRow name="Task reminders" hint={permissionHint(permission, enabled)}>
-            <Switch on={enabled} title="Task reminders" onClick={toggle} />
-          </SettingRow>
-          {message !== null ? <div className="setting-warning">{message}</div> : null}
-          <div className={enabled ? "setting-group" : "setting-group disabled"}>
-            <SettingRow
-              name="Default reminder"
-              hint="Sent for each task with a due time. A task can add its own reminders too."
-            >
-              {menu("offset", "Offset", "Default reminder", menus.offset, <ClockSmallIcon />)}
-            </SettingRow>
-            <SettingRow
-              name="Tasks without a time"
-              hint="Sent on the due day, and for deadlines that day with no due time."
-            >
-              {menu("allday", "AllDay", "Tasks without a time", menus.all_day, <CalendarSmallIcon />)}
-            </SettingRow>
-            <SettingRow name="Daily summary" hint="Send how many tasks are due that day at this time.">
-              {menu("summary", "Summary", "Daily summary", menus.summary, <SunIcon />)}
-            </SettingRow>
-            <div className="setting-row">
-              <div className="setting-name">Coming up</div>
-              <button
-                type="button"
-                className="btn btn-cancel"
-                onClick={() => {
-                  invoke("test_notification", {}).catch((e: unknown) => setMessage(String(e)));
-                }}
-              >
-                Send test notification
-              </button>
-            </div>
-            {upcoming.length === 0 ? (
-              <div className="setting-hint upcoming-empty">
-                {enabled
-                  ? "No reminders in the next two weeks."
-                  : "Turn on reminders to see what's coming up."}
-              </div>
-            ) : (
-              <ul className="upcoming-list">
-                {upcoming.map((r) => (
-                  <li key={r.id}>
-                    <span className="upcoming-when">{upcomingWhen(r.at, localToday())}</span>
-                    <span className="upcoming-title">
-                      {r.task_id !== null ? r.title : `Daily summary · ${r.body}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-        <h3 className="modal-section">Appearance</h3>
-        <div className="settings-card">
-          <CompletionSetting icon={icon} setIcon={setIcon} />
-          <SettingRow name="Show sub-tasks in lists" hint="Off shows a task with its sub-task count">
-            <Switch
-              on={subtasks.show}
-              title="Show sub-tasks in lists"
-              onClick={() => {
-                saveShowSubtasks(!subtasks.show);
-                subtasks.setShow(!subtasks.show);
-              }}
-            />
-          </SettingRow>
-        </div>
-        <h3 className="modal-section">Import</h3>
-        <div className="settings-card">
+  return shell(
+    <>
+      <h3 className="modal-section">Notifications</h3>
+      <div className="settings-card">
+        <SettingRow name="Task reminders" hint={permissionHint(permission, enabled)}>
+          <Switch on={enabled} title="Task reminders" onClick={toggle} />
+        </SettingRow>
+        {message !== null ? <div className="setting-warning">{message}</div> : null}
+        <div className={enabled ? "setting-group" : "setting-group disabled"}>
           <SettingRow
-            name="From Todoist"
-            hint="In Todoist, open a project → ⋯ → Manage data → Export as CSV. Each file becomes a new project."
+            name="Default reminder"
+            hint="Sent for each task with a due time. A task can add its own reminders too."
           >
-            <label className={importing ? "btn btn-cancel file-btn busy" : "btn btn-cancel file-btn"}>
-              {importing ? "Importing…" : "Choose CSV files"}
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                multiple
-                disabled={importing}
-                onChange={(e) => importFiles([...(e.currentTarget.files ?? [])])}
-              />
-            </label>
+            {menu("offset", "Offset", "Default reminder", menus.offset, <ClockSmallIcon />)}
           </SettingRow>
-          {imports.length > 0 ? (
-            <ul className="import-results">
-              {imports.map((l, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: lines are only ever appended.
-                <li key={i} className={l.ok ? "ok" : "bad"}>
-                  {l.ok ? <CheckSmallIcon /> : <NoDateIcon />}
-                  <span>{l.text}</span>
+          <SettingRow
+            name="Tasks without a time"
+            hint="Sent on the due day, and for deadlines that day with no due time."
+          >
+            {menu("allday", "AllDay", "Tasks without a time", menus.all_day, <CalendarSmallIcon />)}
+          </SettingRow>
+          <SettingRow name="Daily summary" hint="Send how many tasks are due that day at this time.">
+            {menu("summary", "Summary", "Daily summary", menus.summary, <SunIcon />)}
+          </SettingRow>
+          <div className="setting-row">
+            <div className="setting-name">Coming up</div>
+            <button
+              type="button"
+              className="btn btn-cancel"
+              onClick={() => {
+                invoke("test_notification", {}).catch((e: unknown) => setMessage(String(e)));
+              }}
+            >
+              Send test notification
+            </button>
+          </div>
+          {upcoming.length === 0 ? (
+            <div className="setting-hint upcoming-empty">
+              {enabled ? "No reminders in the next two weeks." : "Turn on reminders to see what's coming up."}
+            </div>
+          ) : (
+            <ul className="upcoming-list">
+              {upcoming.map((r) => (
+                <li key={r.id}>
+                  <span className="upcoming-when">{upcomingWhen(r.at, localToday())}</span>
+                  <span className="upcoming-title">
+                    {r.task_id !== null ? r.title : `Daily summary · ${r.body}`}
+                  </span>
                 </li>
               ))}
             </ul>
-          ) : null}
+          )}
         </div>
-        <h3 className="modal-section">Diagnostics</h3>
-        <div className="settings-card">
-          <SettingRow name="Diagnostics logging" hint="Writes a log for bug reports. Off by default.">
-            <Switch on={diagOn} title="Diagnostics logging" onClick={toggleDiag} />
-          </SettingRow>
-        </div>
-        {whenClosed !== null ? (
-          <p className="modal-foot">
-            {whenClosed ? <BellSmallIcon /> : <MonitorIcon />}
-            {deliveryNote(whenClosed)}
-          </p>
+      </div>
+      <h3 className="modal-section">Appearance</h3>
+      <div className="settings-card">
+        <CompletionSetting icon={icon} setIcon={setIcon} />
+        <SettingRow name="Show sub-tasks in lists" hint="Off shows a task with its sub-task count">
+          <Switch
+            on={subtasks.show}
+            title="Show sub-tasks in lists"
+            onClick={() => {
+              saveShowSubtasks(!subtasks.show);
+              subtasks.setShow(!subtasks.show);
+            }}
+          />
+        </SettingRow>
+      </div>
+      <h3 className="modal-section">Import</h3>
+      <div className="settings-card">
+        <SettingRow
+          name="From Todoist"
+          hint="In Todoist, open a project → ⋯ → Manage data → Export as CSV. Each file becomes a new project."
+        >
+          <label className={importing ? "btn btn-cancel file-btn busy" : "btn btn-cancel file-btn"}>
+            {importing ? "Importing…" : "Choose CSV files"}
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              multiple
+              disabled={importing}
+              onChange={(e) => importFiles([...(e.currentTarget.files ?? [])])}
+            />
+          </label>
+        </SettingRow>
+        {imports.length > 0 ? (
+          <ul className="import-results">
+            {imports.map((l, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: lines are only ever appended.
+              <li key={i} className={l.ok ? "ok" : "bad"}>
+                {l.ok ? <CheckSmallIcon /> : <NoDateIcon />}
+                <span>{l.text}</span>
+              </li>
+            ))}
+          </ul>
         ) : null}
       </div>
-    </div>
+      <h3 className="modal-section">Diagnostics</h3>
+      <div className="settings-card">
+        <SettingRow name="Diagnostics logging" hint="Writes a log for bug reports. Off by default.">
+          <Switch on={diagOn} title="Diagnostics logging" onClick={toggleDiag} />
+        </SettingRow>
+      </div>
+      {whenClosed !== null ? (
+        <p className="modal-foot">
+          {whenClosed ? <BellSmallIcon /> : <MonitorIcon />}
+          {deliveryNote(whenClosed)}
+        </p>
+      ) : null}
+    </>,
   );
 }

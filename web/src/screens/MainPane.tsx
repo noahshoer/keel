@@ -24,7 +24,7 @@ import { FilterSheet } from "../arrange/FilterSheet";
 import { arrangementOf, hasFilter, hasSort, placeOf } from "../arrange/place";
 import { SortSheet } from "../arrange/SortSheet";
 import { resetSort } from "../arrange/sortEdit";
-import type { Arrangement, Section, Task } from "../bindings";
+import type { Arrangement, Id, Section, Task } from "../bindings";
 import { localToday } from "../clock";
 import { arrange, blankValues, cards, dateGroups, filterReading } from "../core";
 import { AddTask } from "../editor/AddTask";
@@ -34,8 +34,8 @@ import { CardList } from "../lists/CardList";
 import { CompletedRow } from "../lists/CompletedRow";
 import { DropZone } from "../lists/DropZone";
 import { EmptyState } from "../lists/EmptyState";
-import { LocationsContext } from "../lists/locations";
-import { INBOX_LOCATION, locationsOf, locationText } from "../lists/rowLayout";
+import { LocationsContext, RowPageContext } from "../lists/locations";
+import { locationsOf, locationText, rowLocationOf, showsSectionHeads } from "../lists/rowLayout";
 import { ShowSubtasksContext } from "../lists/showSubtasks";
 import { openAndFocus } from "../shell/focus";
 import {
@@ -271,6 +271,12 @@ export function MainPane({
   const sortSet = hasSort(arrangement);
   const arranged = filterSet || sortSet;
   const headed = arrangement.groups.length > 0;
+  const rowPage = { names: namesProject, sectionHeads: showsSectionHeads(arrangement.groups) };
+  // Completed rows follow the open rows' rule, as text.
+  const completedLocation = (id: Id) => {
+    const l = rowLocationOf(locations, id, rowPage);
+    return l === null ? null : locationText(l);
+  };
   // A filtered project page lists what matched, not the whole project, so a matched sub-task
   // whose parent didn't match is drawn under that parent, as on Today.
   const listMode = filterSet && mode === "TopLevel" ? "Heads" : mode;
@@ -468,212 +474,212 @@ export function MainPane({
 
   return (
     <LocationsContext.Provider value={locationsValue}>
-      <main className={motion === "push" ? "main view-push" : "main"}>
-        <div className={contentClass(motion, swap)}>
-          <div ref={head} className="view-head">
-            {search ? (
-              <button type="button" className="icon-btn back-btn" aria-label="Back" onClick={onLeaveSearch}>
-                <ChevronLeftIcon />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="icon-btn menu-btn"
-                title="Open menu"
-                aria-label="Open menu"
-                onClick={onOpenDrawer}
-              >
-                <MenuIcon />
-              </button>
-            )}
-            <h1
-              ref={title.ref}
-              className="view-title"
-              hidden={editing !== null}
-              aria-label={title.text === fullTitle ? undefined : fullTitle}
-            >
-              {title.text}
-            </h1>
-            {editing ? (
-              <PageEdit
-                editing={editing}
-                field={titleField}
-                querySlot={querySlot}
-                names={loaded}
-                onClose={stopEditing}
-              />
-            ) : null}
-            {arrangePlace !== null ? (
-              <>
-                <button
-                  ref={filterButton}
-                  type="button"
-                  className={filterSet ? "icon-btn arrange-btn on" : "icon-btn arrange-btn"}
-                  title="Filter"
-                  aria-label="Filter"
-                  aria-pressed={filterSet}
-                  onClick={() => {
-                    if (panel === "filter") {
-                      // The button doesn't count as outside the panel, so keeping a draft that reads is done here.
-                      if (preview !== null && preview.filter.trim() !== saved.filter.trim())
-                        saveArrangement(preview);
-                      closePanel();
-                    } else openFilter();
-                  }}
-                >
-                  <FunnelIcon />
+      <RowPageContext.Provider value={rowPage}>
+        <main className={motion === "push" ? "main view-push" : "main"}>
+          <div className={contentClass(motion, swap)}>
+            <div ref={head} className="view-head">
+              {search ? (
+                <button type="button" className="icon-btn back-btn" aria-label="Back" onClick={onLeaveSearch}>
+                  <ChevronLeftIcon />
                 </button>
+              ) : (
                 <button
-                  ref={sortButton}
                   type="button"
-                  className={sortSet ? "icon-btn arrange-btn on" : "icon-btn arrange-btn"}
-                  title="Sort"
-                  aria-label="Sort"
-                  aria-pressed={sortSet}
-                  onClick={() => setPanel(panel === "sort" ? null : "sort")}
+                  className="icon-btn menu-btn"
+                  title="Open menu"
+                  aria-label="Open menu"
+                  onClick={onOpenDrawer}
                 >
-                  <SortIcon />
+                  <MenuIcon />
                 </button>
-              </>
-            ) : null}
-            {panel === "filter" ? (
-              <FilterSheet
-                pageName={viewTitle(view)}
-                initial={saved.filter}
-                names={loaded}
-                filters={loaded.filters}
-                counts={{ shown: shownCards ?? totalCards, total: totalCards }}
-                anchor={filterButton}
-                fieldRef={filterField}
-                onDraft={(query) =>
-                  setPanelState(
-                    (p) => p && { ...p, preview: query === null ? null : { ...saved, filter: query } },
-                  )
-                }
-                onSave={(query) => saveArrangement({ ...saved, filter: query })}
-                onFilterAdded={onChanged}
-                onClose={closePanel}
-              />
-            ) : null}
-            {panel === "sort" ? (
-              <ArrangePanel
-                title="Sort"
-                action={{ label: "Reset to default", run: () => saveArrangement(resetSort(saved)) }}
-                anchor={sortButton}
-                onClose={closePanel}
-                layoutKey={`${arrangement.groups.length}|${arrangement.order.length}`}
-              >
-                <SortSheet arrangement={saved} onChange={saveArrangement} />
-              </ArrangePanel>
-            ) : null}
-            {toggle ? (
-              <button
-                type="button"
-                className="view-toggle"
-                title="Completed tasks are hidden by default"
-                aria-label={showCompleted ? "Hide completed" : "Show completed"}
-                aria-pressed={showCompleted}
-                onClick={onToggleCompleted}
-              >
-                <CheckCircleIcon />
-                <span className="view-toggle-label">
-                  {showCompleted ? "Hide completed" : "Show completed"}
-                </span>
-              </button>
-            ) : null}
-            {actions ? (
-              <ViewMenu
-                label={actions.menuName}
-                warning={actions.warning}
-                onEdit={() => {
-                  // At the top, where the title is at its full size on the phone.
-                  if (listScroll.current) listScroll.current.scrollTop = 0;
-                  openAndFocus(() => setEditingPlace(place), titleField);
-                }}
-                onDelete={actions.remove}
-                lead={
-                  view.kind === "project" && !headed
-                    ? {
-                        label: "Add section",
-                        icon: <PlusIcon size={20} />,
-                        run: () => addSectionOpener.current?.(),
-                      }
-                    : undefined
-                }
-              />
-            ) : null}
-            {search ? null : (
-              <button
-                type="button"
-                className="icon-btn search-btn"
-                title={searchTooltip(currentPlatform())}
-                aria-label="Search"
-                onClick={onOpenSearch}
-              >
-                <SearchIcon />
-              </button>
-            )}
-          </div>
-          <div ref={listScroll} className="list-scroll">
-            {/* Keyed by the view, so a view lands as it is: only later changes animate (lists/presence.ts). */}
-            <div key={viewKey(view)} className="list-body">
-              {editing?.kind === "filter" ? (
-                <div ref={setQuerySlot} className="view-edit-query" />
-              ) : subtitle ? (
-                <p className={view.kind === "filter" ? "view-sub mono" : "view-sub"}>{subtitle}</p>
-              ) : null}
-              {loaded.filterError === null && queryProblem !== null && editing === null ? (
-                <p className="filter-problem view-problem">{queryProblem}</p>
-              ) : null}
-              <ArrangeBar
-                arrangement={arrangement}
-                problem={whole?.filter_problem ?? null}
-                onOpen={(which) => (which === "filter" ? openFilter() : setPanel(which))}
-                onClearFilter={() => saveArrangement({ ...arrangement, filter: "" })}
-                onResetSort={() => saveArrangement(resetSort(arrangement))}
-              />
-              {saveProblem !== null ? (
-                <p className="filter-problem view-problem arrange-save-problem">{saveProblem}</p>
-              ) : null}
-              {loaded.filterError !== null ? (
-                <div className="filter-problem big-problem">{`This filter can’t run: ${loaded.filterError}`}</div>
-              ) : search ? null : (
-                <EmptyState
-                  show={empty && projectSections.length === 0 && !nothingMatches}
-                  big={big}
-                  small={small}
-                />
               )}
-              {body}
-              {/* Room under the last row of the page, so the floating add button doesn't cover it. */}
-              {search ? null : <div className="fab-spacer" />}
-              {showCompleted && toggle && !search ? (
+              <h1
+                ref={title.ref}
+                className="view-title"
+                hidden={editing !== null}
+                aria-label={title.text === fullTitle ? undefined : fullTitle}
+              >
+                {title.text}
+              </h1>
+              {editing ? (
+                <PageEdit
+                  editing={editing}
+                  field={titleField}
+                  querySlot={querySlot}
+                  names={loaded}
+                  onClose={stopEditing}
+                />
+              ) : null}
+              {arrangePlace !== null ? (
                 <>
-                  <div className="section-title">
-                    Completed
-                    <span className="muted">{loaded.completed.length}</span>
-                  </div>
-                  {loaded.completed.length === 0 ? (
-                    <p className="view-sub">No completed tasks here yet.</p>
-                  ) : null}
-                  {loaded.completed.map((task) => (
-                    <div key={`done-${task.id}`} className="task-card">
-                      <CompletedRow
-                        task={task}
-                        today={today}
-                        location={
-                          namesProject ? locationText(locations.get(task.id) ?? INBOX_LOCATION) : null
-                        }
-                        onChanged={onChanged}
-                      />
-                    </div>
-                  ))}
+                  <button
+                    ref={filterButton}
+                    type="button"
+                    className={filterSet ? "icon-btn arrange-btn on" : "icon-btn arrange-btn"}
+                    title="Filter"
+                    aria-label="Filter"
+                    aria-pressed={filterSet}
+                    onClick={() => {
+                      if (panel === "filter") {
+                        // The button doesn't count as outside the panel, so keeping a draft that reads is done here.
+                        if (preview !== null && preview.filter.trim() !== saved.filter.trim())
+                          saveArrangement(preview);
+                        closePanel();
+                      } else openFilter();
+                    }}
+                  >
+                    <FunnelIcon />
+                  </button>
+                  <button
+                    ref={sortButton}
+                    type="button"
+                    className={sortSet ? "icon-btn arrange-btn on" : "icon-btn arrange-btn"}
+                    title="Sort"
+                    aria-label="Sort"
+                    aria-pressed={sortSet}
+                    onClick={() => setPanel(panel === "sort" ? null : "sort")}
+                  >
+                    <SortIcon />
+                  </button>
                 </>
               ) : null}
+              {panel === "filter" ? (
+                <FilterSheet
+                  pageName={viewTitle(view)}
+                  initial={saved.filter}
+                  names={loaded}
+                  filters={loaded.filters}
+                  counts={{ shown: shownCards ?? totalCards, total: totalCards }}
+                  anchor={filterButton}
+                  fieldRef={filterField}
+                  onDraft={(query) =>
+                    setPanelState(
+                      (p) => p && { ...p, preview: query === null ? null : { ...saved, filter: query } },
+                    )
+                  }
+                  onSave={(query) => saveArrangement({ ...saved, filter: query })}
+                  onFilterAdded={onChanged}
+                  onClose={closePanel}
+                />
+              ) : null}
+              {panel === "sort" ? (
+                <ArrangePanel
+                  title="Sort"
+                  action={{ label: "Reset to default", run: () => saveArrangement(resetSort(saved)) }}
+                  anchor={sortButton}
+                  onClose={closePanel}
+                  layoutKey={`${arrangement.groups.length}|${arrangement.order.length}`}
+                >
+                  <SortSheet arrangement={saved} onChange={saveArrangement} />
+                </ArrangePanel>
+              ) : null}
+              {toggle ? (
+                <button
+                  type="button"
+                  className="view-toggle"
+                  title="Completed tasks are hidden by default"
+                  aria-label={showCompleted ? "Hide completed" : "Show completed"}
+                  aria-pressed={showCompleted}
+                  onClick={onToggleCompleted}
+                >
+                  <CheckCircleIcon />
+                  <span className="view-toggle-label">
+                    {showCompleted ? "Hide completed" : "Show completed"}
+                  </span>
+                </button>
+              ) : null}
+              {actions ? (
+                <ViewMenu
+                  label={actions.menuName}
+                  warning={actions.warning}
+                  onEdit={() => {
+                    // At the top, where the title is at its full size on the phone.
+                    if (listScroll.current) listScroll.current.scrollTop = 0;
+                    openAndFocus(() => setEditingPlace(place), titleField);
+                  }}
+                  onDelete={actions.remove}
+                  lead={
+                    view.kind === "project" && !headed
+                      ? {
+                          label: "Add section",
+                          icon: <PlusIcon size={20} />,
+                          run: () => addSectionOpener.current?.(),
+                        }
+                      : undefined
+                  }
+                />
+              ) : null}
+              {search ? null : (
+                <button
+                  type="button"
+                  className="icon-btn search-btn"
+                  title={searchTooltip(currentPlatform())}
+                  aria-label="Search"
+                  onClick={onOpenSearch}
+                >
+                  <SearchIcon />
+                </button>
+              )}
+            </div>
+            <div ref={listScroll} className="list-scroll">
+              {/* Keyed by the view, so a view lands as it is: only later changes animate (lists/presence.ts). */}
+              <div key={viewKey(view)} className="list-body">
+                {editing?.kind === "filter" ? (
+                  <div ref={setQuerySlot} className="view-edit-query" />
+                ) : subtitle ? (
+                  <p className={view.kind === "filter" ? "view-sub mono" : "view-sub"}>{subtitle}</p>
+                ) : null}
+                {loaded.filterError === null && queryProblem !== null && editing === null ? (
+                  <p className="filter-problem view-problem">{queryProblem}</p>
+                ) : null}
+                <ArrangeBar
+                  arrangement={arrangement}
+                  problem={whole?.filter_problem ?? null}
+                  onOpen={(which) => (which === "filter" ? openFilter() : setPanel(which))}
+                  onClearFilter={() => saveArrangement({ ...arrangement, filter: "" })}
+                  onResetSort={() => saveArrangement(resetSort(arrangement))}
+                />
+                {saveProblem !== null ? (
+                  <p className="filter-problem view-problem arrange-save-problem">{saveProblem}</p>
+                ) : null}
+                {loaded.filterError !== null ? (
+                  <div className="filter-problem big-problem">{`This filter can’t run: ${loaded.filterError}`}</div>
+                ) : search ? null : (
+                  <EmptyState
+                    show={empty && projectSections.length === 0 && !nothingMatches}
+                    big={big}
+                    small={small}
+                  />
+                )}
+                {body}
+                {showCompleted && toggle && !search ? (
+                  <>
+                    <div className="section-title">
+                      Completed
+                      <span className="muted">{loaded.completed.length}</span>
+                    </div>
+                    {loaded.completed.length === 0 ? (
+                      <p className="view-sub">No completed tasks here yet.</p>
+                    ) : null}
+                    {loaded.completed.map((task) => (
+                      <div key={`done-${task.id}`} className="task-card">
+                        <CompletedRow
+                          task={task}
+                          today={today}
+                          location={completedLocation(task.id)}
+                          onChanged={onChanged}
+                        />
+                      </div>
+                    ))}
+                  </>
+                ) : null}
+                {/* Room under the last row of the page, completed ones included, so the floating add button doesn't cover it. */}
+                {search ? null : <div className="fab-spacer" />}
+              </div>
             </div>
           </div>
-        </div>
-      </main>
+        </main>
+      </RowPageContext.Provider>
     </LocationsContext.Provider>
   );
 }

@@ -5,6 +5,7 @@ import type { CommandName } from "../ipc/commands";
 import { mockHandlers } from "../ipc/mock";
 import { savedIcon } from "../lists/completion";
 import { ShowSubtasksContext, savedShowSubtasks } from "../lists/showSubtasks";
+import { stubMedia } from "../test/media";
 import { loadCoreForTests } from "../test/wasm";
 import { Settings } from "./Settings";
 
@@ -15,6 +16,8 @@ beforeAll(() => {
 afterEach(() => {
   delete window.__TAURI__;
   localStorage.clear();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 type Call = { cmd: string; args: Record<string, unknown> };
@@ -42,14 +45,23 @@ function backend(
 const saves = (calls: Call[]) =>
   calls.filter((c) => c.cmd === "set_reminder_settings").map((c) => c.args["settings"] as ReminderSettings);
 
-async function open(props: Partial<Parameters<typeof Settings>[0]> = {}) {
+/** Renders Settings with spies for its callbacks. */
+function mount(props: Partial<Parameters<typeof Settings>[0]> = {}) {
   const onClose = vi.fn();
   const onImported = vi.fn();
   const setIcon = vi.fn();
   render(<Settings onClose={onClose} onImported={onImported} icon="wave" setIcon={setIcon} {...props} />);
-  await screen.findByText("Task reminders");
   return { onClose, onImported, setIcon };
 }
+
+/** Renders Settings and waits until it has loaded. */
+async function open(props: Partial<Parameters<typeof Settings>[0]> = {}) {
+  const spies = mount(props);
+  await screen.findByText("Task reminders");
+  return spies;
+}
+
+const never = () => new Promise<never>(() => {});
 
 const reminderSwitch = () => screen.getByTitle("Task reminders");
 const diagSwitch = () => screen.getByTitle("Diagnostics logging");
@@ -316,6 +328,7 @@ it("Escape closes an open menu first, then the dialog", async () => {
 });
 
 it("the scrim and the × close it; a click inside doesn't", async () => {
+  stubMedia({ wide: true });
   backend();
   const { onClose } = await open();
   fireEvent.click(document.querySelector(".modal") as HTMLElement);
@@ -323,4 +336,61 @@ it("the scrim and the × close it; a click inside doesn't", async () => {
   fireEvent.click(within(document.querySelector(".modal-head") as HTMLElement).getByTitle("Close"));
   fireEvent.click(document.querySelector(".modal-scrim") as HTMLElement);
   expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  [false, "Back"],
+  [true, "Close"],
+])("one way out (wide %s): %s", async (wide, name) => {
+  stubMedia({ wide });
+  backend();
+  await open();
+  const head = within(document.querySelector(".modal-head") as HTMLElement);
+  expect(head.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.title)).toEqual([name]);
+});
+
+it("while it loads: the title and Back at once; the status line from the start, filled with the spinner after 300 ms", async () => {
+  vi.useFakeTimers();
+  stubMedia({ wide: false });
+  backend({ get_reminder_settings: never });
+  const { onClose } = mount();
+  expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+  expect(screen.queryByText("Loading…")).toBeNull();
+  // There from the start, so VoiceOver reads it when it fills.
+  const status = screen.getByRole("status");
+  expect(status.textContent).toBe("");
+  await act(async () => {
+    vi.advanceTimersByTime(299);
+  });
+  expect(status.textContent).toBe("");
+  expect(document.querySelector(".modal-loading")).toBeNull();
+  await act(async () => {
+    vi.advanceTimersByTime(1);
+  });
+  expect(screen.getByRole("status")).toBe(status);
+  expect(status.textContent).toBe("Loading settings");
+  expect(document.querySelector(".modal-loading")).not.toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("while it loads, Escape closes it and the screen has focus", async () => {
+  stubMedia({ wide: true });
+  backend({ get_reminder_settings: never });
+  const { onClose } = mount();
+  const modal = document.querySelector(".modal") as HTMLElement;
+  await waitFor(() => expect(document.activeElement).toBe(modal));
+  fireEvent.keyDown(modal, { key: "Escape" });
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("settings that fail to load say so instead of spinning", async () => {
+  backend({ get_reminder_settings: () => Promise.reject(new Error("db locked")) });
+  mount();
+  await waitFor(() =>
+    expect(screen.getByRole("status").textContent).toBe(
+      "Couldn’t load settings. Open Settings again to retry.",
+    ),
+  );
+  expect(document.querySelector(".modal-loading")).toBeNull();
 });

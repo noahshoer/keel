@@ -301,13 +301,15 @@ it("picking a view in the drawer closes it once the view has loaded", async () =
   await waitFor(() => expect(container.querySelector(".app")?.className).toBe("app"));
 });
 
-it("the gear opens Settings and × closes it", async () => {
+it("the gear opens Settings and Back closes it (the phone's one way out)", async () => {
   await start();
   expect(document.querySelector(".modal")).toBeNull();
   fireEvent.click(sidebar().querySelector(".settings-btn") as HTMLElement);
   await screen.findByText("Task reminders");
   expect(document.querySelector(".modal-title")?.textContent).toBe("Settings");
-  fireEvent.click(within(document.querySelector(".modal-head") as HTMLElement).getByTitle("Close"));
+  fireEvent.click(
+    within(document.querySelector(".modal-head") as HTMLElement).getByRole("button", { name: "Back" }),
+  );
   expect(document.querySelector(".modal")).toBeNull();
 });
 
@@ -326,7 +328,9 @@ it("a mark picked in Settings is the one rows complete with", async () => {
   fireEvent.click(sidebar().querySelector(".settings-btn") as HTMLElement);
   await screen.findByText("Task reminders");
   fireEvent.click(screen.getByTitle("Pine"));
-  fireEvent.click(within(document.querySelector(".modal-head") as HTMLElement).getByTitle("Close"));
+  fireEvent.click(
+    within(document.querySelector(".modal-head") as HTMLElement).getByRole("button", { name: "Back" }),
+  );
   const row = screen.getByText("Do laundry").closest(".task-row") as HTMLElement;
   // The pine's viewBox, as DoneMark draws it in the circle.
   expect(row.querySelector(".check svg.done-mark")?.getAttribute("viewBox")).toBe("20 12 24 22");

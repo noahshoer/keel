@@ -160,7 +160,7 @@ export function SearchPane({
           <input
             className="search-input"
             type="search"
-            placeholder="Search tasks, descriptions and labels"
+            placeholder="Search tasks"
             // biome-ignore lint/a11y/noAutofocus: the Search view exists to type into (as in the Dioxus UI).
             autoFocus
             spellCheck={false}

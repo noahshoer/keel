@@ -86,8 +86,8 @@ export function TaskRow({
 }: {
   row: CardRow;
   today: string;
-  /** The task's project and section, on every row. */
-  location: RowLocation;
+  /** The task's project and section; null on a page that already says them (`rowLocation`). */
+  location: RowLocation | null;
   /** Every label; a task's are grouped by their colors. */
   labels: Label[];
   /** Every task reminder; the row shows its own. */
@@ -207,14 +207,17 @@ export function TaskRow({
     </div>
   ) : null;
   const labelRow = groups.length > 0 ? <RowLabels groups={groups} /> : null;
-  const project = (
-    <span className="task-project row-shrink">
-      <span className="task-project-name">{location.project}</span>
-      {location.section !== null ? (
-        <span className="task-project-section">{` / ${location.section}`}</span>
-      ) : null}
-    </span>
-  );
+  // With one bottom row, the when group or else the labels share it with the project.
+  const bottom = whenGroup ?? labelRow;
+  const project =
+    location === null ? null : (
+      <span className="task-project row-shrink">
+        <span className="task-project-name">{location.project}</span>
+        {location.section !== null ? (
+          <span className="task-project-section">{` / ${location.section}`}</span>
+        ) : null}
+      </span>
+    );
 
   return (
     // One root per row (keyed rows reorder cleanly when a priority changes).
@@ -264,12 +267,12 @@ export function TaskRow({
                 {project}
               </div>
             </>
-          ) : (
+          ) : bottom !== null || project !== null ? (
             <div className="task-bottom">
-              {whenGroup ?? labelRow}
+              {bottom}
               {project}
             </div>
-          )}
+          ) : null}
         </div>
         <div className="task-actions">
           <button

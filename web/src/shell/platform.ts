@@ -23,9 +23,9 @@ export function currentPlatform(): Platform {
 
 /** The search page's hint: the shortcut only where there are keys. */
 export function searchHint(p: Platform): string {
-  if (p === "touch") return "Every word must match, in any order.";
-  if (p === "mac") return "Every word must match, in any order. Press / or ⌘K anytime to search.";
-  return "Every word must match, in any order. Press / or Ctrl+K anytime to search.";
+  const base = "Searches titles, descriptions and labels. Every word must match, in any order.";
+  if (p === "touch") return base;
+  return `${base} Press / or ${p === "mac" ? "⌘K" : "Ctrl+K"} anytime to search.`;
 }
 
 /** The search row's tooltip. */

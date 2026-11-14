@@ -12,10 +12,14 @@ it("reads the platform from the navigator", () => {
 });
 
 it("the search hint names this platform's keys", () => {
-  expect(searchHint("touch")).toBe("Every word must match, in any order.");
-  expect(searchHint("mac")).toBe("Every word must match, in any order. Press / or ⌘K anytime to search.");
+  expect(searchHint("touch")).toBe(
+    "Searches titles, descriptions and labels. Every word must match, in any order.",
+  );
+  expect(searchHint("mac")).toBe(
+    "Searches titles, descriptions and labels. Every word must match, in any order. Press / or ⌘K anytime to search.",
+  );
   expect(searchHint("other")).toBe(
-    "Every word must match, in any order. Press / or Ctrl+K anytime to search.",
+    "Searches titles, descriptions and labels. Every word must match, in any order. Press / or Ctrl+K anytime to search.",
   );
   expect(searchTooltip("touch")).toBe("Search");
   expect(searchTooltip("mac")).toBe("Search (/ or ⌘K)");

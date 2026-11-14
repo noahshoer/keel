@@ -297,9 +297,9 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-r
 .icon-btn { border: none; background: none; cursor: pointer; color: var(--icon); padding: 5px; border-radius: var(--r-full);
   display: inline-flex; align-items: center; justify-content: center; }
 @media (hover: hover) { .icon-btn:hover { background: var(--icon-hover); color: var(--text); } }
-/* Pressed, an icon grows with its highlight and settles back on release. */
+/* Pressed, a button's contents dim (HIG: pressed controls dim or highlight, they don't grow); on touch its highlight shows too (below). */
 .icon-btn, .view-toggle, .tv-round { -webkit-tap-highlight-color: transparent; }
-.icon-btn:active, .view-toggle:active, .tv-round:active { transform: scale(1.18); }
+.icon-btn:active > *, .view-toggle:active > *, .tv-round:active > * { opacity: .45; }
 
 /* Main pane: a rounded card floating on the app background */
 .main { --page-bg: var(--page); flex: 1; min-width: 0; display: flex; overflow: hidden; background: var(--page-bg); margin: 8px 8px 8px 0;
@@ -1308,8 +1308,16 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 32px); }
 .modal .pop-backdrop { z-index: 64; }
 .modal .popover { z-index: 70; }
-.modal-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.modal-head { display: flex; align-items: center; min-height: 44px; }
 .modal-close { margin-left: auto; }
+/* Settings renders either Back or × (Settings.tsx); Back shows wherever it's rendered. */
+.modal .back-btn { display: inline-flex; }
+/* Settings while it loads (shown after 300ms): a small spinner under the title. */
+.modal-loading { width: 22px; height: 22px; margin: 40px auto 0; border-radius: 50%; border: 2.5px solid var(--divider);
+  border-top-color: var(--muted); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.modal-status { text-align: center; margin: 24px 0 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .modal-head .icon-btn { width: 44px; height: 44px; }
 .modal-head svg { width: 24px; height: 24px; }
 .modal-title { margin: 0 0 16px; font-size: min(34rem / 17, 40px); line-height: calc(41 / 34); font-weight: 700; }
@@ -1360,7 +1368,6 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .modal-scrim { padding: 8vh 12px 12px; }
   .modal { width: 560px; max-width: 100%; height: auto; max-height: 84vh; padding: 16px 24px 24px; border-radius: 24px;
     box-shadow: var(--shadow-lg); animation: pop-in .2s var(--ease); }
-  .modal .back-btn { display: none; }
   .modal-title { font-size: min(24rem / 17, 40px); line-height: calc(29 / 24); }
   .modal-section { font-size: calc(13rem / 17); line-height: calc(18 / 13); padding: 0 12px; margin-top: 16px; }
   .settings-card { border-radius: 16px; }
@@ -1432,7 +1439,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .icon-btn:active, .view-toggle:active, .tv-round:active { transform: none; }
+  /* iOS keeps its activity indicator turning under Reduce Motion; a still ring reads as broken. */
+  .modal-loading { animation: spin 1.6s linear infinite !important; }
 }
 /* Touch: tapped controls keep WebKit's sticky :hover, so hover styles are
    mouse-only (above); a brief press state gives touch its feedback. */
@@ -1572,6 +1580,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
     transform-origin: left top; translate: calc(var(--title-move, 0) * 36px) calc(var(--title-move, 0) * var(--title-lift, 34px) * -1);
     scale: calc(1 - var(--title-move, 0) * (1 - var(--title-scale-to, 0.5882))); }
   .list-body { padding-top: var(--head-h); }
+  /* A page with no line under its title (a project, the Inbox, a label) starts its tasks (or its empty state) as far below the
+     title as Today's date line leaves them (.view-sub's margin), not right against it. */
+  .list-body > :is(.task-card, [data-drop-zone], .presence):first-child { margin-top: 12px; }
 }
 
 /* Arranged pages (filter and sort): a sub-heading under a title line, and the empty filter. */

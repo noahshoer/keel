@@ -21,7 +21,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 1 | [01-typeface.md](hig-design/01-typeface.md) | Inter or San Francisco on Apple platforms | — | done (decision only: Inter, 2026-11-13; [artifact](https://claude.ai/artifact/LHoc2yAE6Non2atr2YLEqn)) |
 | 2 | [02-dynamic-type.md](hig-design/02-dynamic-type.md) | Text follows the iPhone's text size | 1 | done (design/hig, 2026-11-13; option B + layout fixes; [artifact](https://claude.ai/artifact/Kkuvnv3xKsrRF9EKu77w74), [plan](2026-11-13-dynamic-type.md)) |
 | 3 | [03-voiceover-names.md](hig-design/03-voiceover-names.md) | Check circles say the task; distinct ••• names | — | done (design/hig, 2026-11-14; [artifact](https://claude.ai/artifact/JKVL1i8h1sQWUFML6XbJ44), [plan](2026-11-13-voiceover-names.md)) |
-| 4 | [04-small-polish.md](hig-design/04-small-polish.md) | Settings dismiss and loading, press feedback, spacing, Search placeholder | — | todo |
+| 4 | [04-small-polish.md](hig-design/04-small-polish.md) | Settings dismiss and loading, press feedback, spacing, Search placeholder | — | done (design/hig, 2026-11-14; option A; [artifact](https://claude.ai/artifact/SZJSj2irEmunsP56sHgi8R), [plan](2026-11-14-small-polish.md)) |
 | 5 | [05-quick-add.md](hig-design/05-quick-add.md) | Date pill stays in view; date and priority look different | — | todo |
 | 6 | [06-add-rows.md](hig-design/06-add-rows.md) | One style for "Add …" rows | — | todo |
 | 7 | [07-settings-footers.md](hig-design/07-settings-footers.md) | Settings explanations as section footers | — | todo |
@@ -41,3 +41,29 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 - Steps 10 and 11 build the shared sheet and menu that step 12 fills and step 15 reuses.
 - Navigation (14) comes before the top bar (15), because a tab bar removes the ☰ button and changes what the top bar holds. It waits for steps 1–2 so the prototype uses final type sizes.
 - The floating + stays: it was Noah's pick (issue #13, option A).
+
+## Open items
+
+What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
+
+**Phone checks (only the phone can show)**
+- Step 4: the pressed dim under a real finger; the Settings spinner on a slow first open; Settings' swipe back while it loads; the 12 pt title gap and the + room with real data.
+
+**Bugs found along the way (not caused by a step)**
+- The header stalls half-collapsed on a short page (Home with Completed shown at 375 scrolls ~30 px; the shrinking title sits beside ☰ under the icons). `web/src/screens/headScroll.ts`. Fits step 15 (top bar).
+- A card on a project page can show another project's parent as a grey context head (a sub-task moved on its own), with nothing saying which project it's from. `CardHead` in `web/src/lists/CardList.tsx`.
+- `scripts/sim-checks/head-collapse.js` opens projects the iPhone 17 simulator's test data no longer has ("Home improvement projects for…", "Supercali…") and stops after its first check.
+- `Sidebar.test.tsx > editing and deleting a filter` flaked once under the full `pnpm check` (container null in `pickFromMenu`); passes alone.
+
+**Design nits left from step 4's reviews**
+- "Completed" is 14 px beside 17 px section headings. Fits step 6 (add rows) or 10 (sheets).
+- The desktop title gap is still 2 px at 900 px and up (step 4 only moved the phone's).
+- "Search tasks" clips again from AX3 on a 375 pt phone (the field's text has no size cap).
+- Focus falls to `body` when the window crosses 900 px with Settings' dismiss button focused (Back and × swap). Fits step 7 (Settings).
+- The light theme's spinner track is faint (`--divider`); the pressed dim has no fade-back.
+
+**Code cleanups deferred from step 4's /simplify**
+- Pass the page's row rule as mapped props instead of `RowPageContext`.
+- A `{ name, sub }` shape for a row's location, instead of `rowLocation` putting a lone section in `project`.
+- Turn `.fab-spacer` into `.list-body` bottom padding.
+- Collapse TaskRow's two bottom-row branches (and maybe `bottomLayout`).
