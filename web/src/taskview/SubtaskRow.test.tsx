@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { Task } from "../bindings";
 import { makeTask } from "../ipc/fixtures";
@@ -36,16 +36,16 @@ const sent = () =>
 it("a repeating sub-task done this round shows done, and its circle undoes it", () => {
   const c = show(task(), true);
   expect(c.querySelector(".tv-sub.done")).not.toBeNull();
-  const circle = c.querySelector("button.check.done") as HTMLButtonElement;
-  expect(circle.title).toBe("Mark as not done");
+  const circle = within(c).getByRole("button", { name: "Reopen Push ups" });
+  expect(circle.className).toContain("done");
   fireEvent.click(circle);
   expect(sent()).toEqual({ type: "task_uncomplete", id: "s" });
 });
 
 it("a checked sub-task's circle reopens it", () => {
   const c = show(task({ checked: true }), true);
-  const circle = c.querySelector("button.check.done") as HTMLButtonElement;
-  expect(circle.title).toBe("Mark as not done");
+  const circle = within(c).getByRole("button", { name: "Reopen Push ups" });
+  expect(circle.className).toContain("done");
   fireEvent.click(circle);
   // Reopening plays no vibration.
   expect(invoke).toHaveBeenCalledOnce();
@@ -53,8 +53,8 @@ it("a checked sub-task's circle reopens it", () => {
 
 it("an open sub-task's circle completes it", () => {
   const c = show(task(), false);
-  const circle = c.querySelector("button.check") as HTMLButtonElement;
-  expect(circle.title).toBe("Complete sub-task");
+  const circle = within(c).getByRole("button", { name: "Complete Push ups" });
+  expect(circle.title).toBe("Complete Push ups");
   fireEvent.click(circle);
   expect(sent()).toEqual({ type: "task_complete", id: "s" });
   expect(invoke).toHaveBeenCalledWith("haptic", { kind: "complete" });

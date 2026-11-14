@@ -124,7 +124,9 @@ it("the header has Close and More, with no name and no Back at the top", async (
   await show(["t-trip"]);
   expect(top().querySelector(".tv-head .tv-close.tv-round")?.getAttribute("title")).toBe("Close");
   expect(top().querySelector(".tv-crumb")).toBeNull();
-  expect(top().querySelector(".tv-head-actions .tv-more")?.getAttribute("title")).toBe("More");
+  expect(within(top()).getByRole("button", { name: "Task options" })).toBe(
+    top().querySelector(".tv-head-actions .tv-more"),
+  );
   expect(top().querySelector(".tv-back")).toBeNull();
   expect(titleField().value).toBe("Pack for the trip");
   expect(top().getAttribute("aria-hidden")).toBe("false");
@@ -157,7 +159,7 @@ it("the sub-task card counts, toggles completed, and strikes the checked row", a
   expect(rows()).toEqual(["Find the passport", "Pack the bag", "Print the tickets"]);
   const done = top().querySelector(".tv-sub.done") as HTMLElement;
   expect(done.querySelector(".task-content")?.textContent).toBe("Find the passport");
-  expect(done.querySelector("button.check.done")?.getAttribute("title")).toBe("Mark as not done");
+  expect(within(done).getByRole("button", { name: "Reopen Find the passport" }).className).toContain("done");
 });
 
 it("set fields are rows in order; missing ones are pills", async () => {
@@ -388,8 +390,8 @@ it("Enter in the title leaves it, which saves", async () => {
 it("a double tap on the title circle completes once and goes back", async () => {
   await show(["t-trip", "t-bag"]);
   const sent = spyActions();
-  const circle = top().querySelector(".tv-titleline button.check") as HTMLButtonElement;
-  expect(circle.getAttribute("title")).toBe("Complete task");
+  const titleLine = top().querySelector(".tv-titleline") as HTMLElement;
+  const circle = within(titleLine).getByRole("button", { name: "Complete Pack the bag" });
   fireEvent.click(circle);
   fireEvent.click(circle);
   await waitFor(() => expect(stack()).toBe("t-trip"));
@@ -428,8 +430,9 @@ it("a repeating sub-task done for today shows done in its own view, and its circ
   );
   await show(["t-trip", "t-bag"]);
   const sent = spyActions();
-  const circle = top().querySelector(".tv-titleline button.check.done") as HTMLButtonElement;
-  expect(circle.title).toBe("Mark as not done");
+  const titleLine = top().querySelector(".tv-titleline") as HTMLElement;
+  const circle = within(titleLine).getByRole("button", { name: "Reopen Pack the bag" });
+  expect(circle.className).toContain("done");
   fireEvent.click(circle);
   await waitFor(() => expect(sent).toEqual([{ type: "task_uncomplete", id: "t-bag" }]));
 });
@@ -437,7 +440,7 @@ it("a repeating sub-task done for today shows done in its own view, and its circ
 it("a sub-task's circle completes it and the view stays", async () => {
   await show(["t-trip"]);
   const row = within(top()).getByText("Print the tickets").closest(".tv-sub") as HTMLElement;
-  fireEvent.click(within(row).getByTitle("Complete sub-task"));
+  fireEvent.click(within(row).getByRole("button", { name: "Complete Print the tickets" }));
   await waitFor(async () => expect((await task("t-tickets"))?.checked).toBe(true));
   await waitFor(() => expect(within(top()).queryByText("Print the tickets")).toBeNull());
   expect(stack()).toBe("t-trip");
@@ -448,7 +451,7 @@ it("a checked sub-task's circle reopens it", async () => {
   await show(["t-trip"]);
   fireEvent.click(within(top()).getByText("Show completed"));
   const row = within(top()).getByText("Find the passport").closest(".tv-sub") as HTMLElement;
-  fireEvent.click(within(row).getByTitle("Mark as not done"));
+  fireEvent.click(within(row).getByRole("button", { name: "Reopen Find the passport" }));
   await waitFor(async () => expect((await task("t-passport"))?.checked).toBe(false));
 });
 

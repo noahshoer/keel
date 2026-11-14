@@ -95,7 +95,13 @@ export type PageEditing =
   | { kind: "name"; name: string; rename: (name: string) => void }
   | { kind: "filter"; filter: Filter; save: (name: string, query: string) => void };
 
-type PageActions = { warning: string; remove: () => void; editing: PageEditing };
+type PageActions = {
+  warning: string;
+  remove: () => void;
+  editing: PageEditing;
+  /** What VoiceOver calls the page's •••: "Project options" and so on. */
+  menuName: string;
+};
 
 /** What a view's page offers: only a project, label or filter has actions. */
 export function pageActions(
@@ -107,19 +113,29 @@ export function pageActions(
     const project = lists.projects.find((p) => p.id === view.id);
     if (!project) return null;
     const { warning, rename, remove } = projectActions(project, context);
-    return { warning, remove, editing: { kind: "name", name: project.name, rename } };
+    return {
+      warning,
+      remove,
+      editing: { kind: "name", name: project.name, rename },
+      menuName: "Project options",
+    };
   }
   if (view.kind === "label") {
     const label = lists.labels.find((l) => l.name.toLowerCase() === view.name.toLowerCase());
     if (!label) return null;
     const { warning, rename, remove } = labelActions(label, context);
-    return { warning, remove, editing: { kind: "name", name: label.name, rename } };
+    return {
+      warning,
+      remove,
+      editing: { kind: "name", name: label.name, rename },
+      menuName: "Label options",
+    };
   }
   if (view.kind === "filter") {
     const filter = lists.filters.find((f) => f.id === view.id);
     if (!filter) return null;
     const { warning, save, remove } = filterActions(filter, context);
-    return { warning, remove, editing: { kind: "filter", filter, save } };
+    return { warning, remove, editing: { kind: "filter", filter, save }, menuName: "Filter options" };
   }
   return null;
 }

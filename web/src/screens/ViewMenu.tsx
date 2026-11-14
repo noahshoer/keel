@@ -9,7 +9,7 @@ export function ViewMenu({
   onEdit,
   onDelete,
   lead,
-  label = "More",
+  label,
   className = "icon-btn view-more",
 }: {
   warning: string;
@@ -17,8 +17,8 @@ export function ViewMenu({
   onDelete: () => void;
   /** An action ahead of Edit and Delete. */
   lead?: PopupLead | undefined;
-  /** The button's name. */
-  label?: string;
+  /** The button's name, which VoiceOver reads. */
+  label: string;
   className?: string;
 }) {
   const [step, setStep] = useState<PopupStep>("closed");

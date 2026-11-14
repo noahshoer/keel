@@ -3,6 +3,7 @@
 // streak, its own "x/y", and a ›. The rest of the row opens its view.
 import type { Id, SubtaskLine } from "../bindings";
 import { completeTask, uncompleteTask } from "../ipc/actions";
+import { checkLabels } from "../lists/checkName";
 import { CHECK_CLASS } from "../lists/chips";
 import { SubtaskProgress } from "../lists/SubtaskProgress";
 import { haptic } from "../shell/haptics";
@@ -26,7 +27,7 @@ export function SubtaskRow({
       <button
         type="button"
         className={done ? "check done" : CHECK_CLASS[t.priority]}
-        title={done ? "Mark as not done" : "Complete sub-task"}
+        {...checkLabels(t.content, done)}
         onClick={() => {
           if (!nav.holdCircles()) return;
           if (!done) haptic("complete");

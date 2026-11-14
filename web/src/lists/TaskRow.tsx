@@ -30,6 +30,7 @@ import {
   TrashIcon,
 } from "../shell/icons";
 import { useTaskNav } from "../taskview/nav-context";
+import { checkLabels } from "./checkName";
 import { CHECK_CLASS, dueChip } from "./chips";
 import { CompletionIconContext, FILL_MS, nextOnTap, OFF_MS, type Phase, sleep } from "./completion";
 import { LocationsContext } from "./locations";
@@ -229,7 +230,7 @@ export function TaskRow({
         <button
           type="button"
           className={CHECK_CLASS[task.priority]}
-          title="Complete task"
+          {...checkLabels(task.content, false)}
           onClick={() => void complete()}
         >
           <DoneMark icon={icon} />

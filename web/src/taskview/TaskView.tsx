@@ -38,6 +38,7 @@ import {
   setDoneWithSubtasks,
   uncompleteTask,
 } from "../ipc/actions";
+import { checkLabels } from "../lists/checkName";
 import { CHECK_CLASS } from "../lists/chips";
 import { isTouch } from "../shell/device";
 import { openAndFocus } from "../shell/focus";
@@ -449,8 +450,8 @@ export function TaskView({
             <button
               type="button"
               className="tv-more tv-round"
-              title="More"
-              aria-label="More"
+              title="Task options"
+              aria-label="Task options"
               onClick={() => setMoreOpen((o) => !o)}
             >
               <MoreIcon />
@@ -483,7 +484,7 @@ export function TaskView({
             <button
               type="button"
               className={detail.done ? "check done" : CHECK_CLASS[task.priority]}
-              title={detail.done ? "Mark as not done" : "Complete task"}
+              {...checkLabels(task.content, detail.done)}
               onClick={completeHere}
             >
               <CheckIcon />

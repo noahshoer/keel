@@ -583,6 +583,7 @@ export function MainPane({
             ) : null}
             {actions ? (
               <ViewMenu
+                label={actions.menuName}
                 warning={actions.warning}
                 onEdit={() => {
                   // At the top, where the title is at its full size on the phone.

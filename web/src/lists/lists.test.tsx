@@ -83,6 +83,13 @@ function renderRow(
   return { ...view, onChanged };
 }
 
+it("a row's circle is named for its task, in its tooltip too", () => {
+  const { container } = renderRow(fixture("t-laundry"));
+  const button = screen.getByRole("button", { name: "Complete Do laundry" });
+  expect(button).toBe(circle(container));
+  expect(button.getAttribute("title")).toBe("Complete Do laundry");
+});
+
 it("completing fills the circle, switches the row off, then completes the task", async () => {
   const { container, onChanged } = renderRow(fixture("t-laundry"));
   fireEvent.click(circle(container));
@@ -376,7 +383,7 @@ it("a completed row reopens from its filled check", async () => {
   );
   expect(container.querySelector(".task")?.className).toBe("task completed");
   expect(container.querySelector(".done-when")?.textContent).toBe("Completed · Today");
-  fireEvent.click(screen.getByTitle("Mark as not done"));
+  fireEvent.click(screen.getByRole("button", { name: "Reopen Take out the bins" }));
   await tick(0);
   expect((await invoke("all_tasks", {})).find((t) => t.id === "t-done")?.checked).toBe(false);
   expect(onChanged).toHaveBeenCalled();

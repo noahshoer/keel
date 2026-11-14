@@ -6,6 +6,7 @@ import { dueLabel } from "../core";
 import { deleteTask, uncompleteTask } from "../ipc/actions";
 import { CheckIcon, TrashIcon } from "../shell/icons";
 import { useTaskNav } from "../taskview/nav-context";
+import { checkLabels } from "./checkName";
 
 export function CompletedRow({
   task,
@@ -27,7 +28,7 @@ export function CompletedRow({
         <button
           type="button"
           className="check done"
-          title="Mark as not done"
+          {...checkLabels(task.content, true)}
           onClick={() => {
             uncompleteTask(task.id).then(onChanged, onChanged);
           }}

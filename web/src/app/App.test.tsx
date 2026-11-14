@@ -417,3 +417,20 @@ it("opening Search and leaving at once doesn't focus the box after the app is go
   expect(lookup).not.toHaveBeenCalled();
   lookup.mockRestore();
 });
+
+it("every button has a name: Today, the task view and its •••, a project page and its •••", async () => {
+  setWidth(1024);
+  const { container } = render(<App />);
+  await screen.findByText("Do laundry");
+  const nameless = () =>
+    screen.queryAllByRole("button", { name: "", hidden: true }).map((b) => b.outerHTML.slice(0, 120));
+  expect(nameless()).toEqual([]);
+  fireEvent.click(rowOf(container, "t-laundry").querySelector(".task-body") as HTMLElement);
+  fireEvent.click(await screen.findByRole("button", { name: "Task options" }));
+  expect(nameless()).toEqual([]);
+  fireEvent.click(container.querySelector(".tv-scrim") as HTMLElement);
+  await waitFor(() => expect(container.querySelector(".tv-sheet")).toBeNull());
+  fireEvent.click(within(container.querySelector(".sidebar") as HTMLElement).getByText("Home"));
+  fireEvent.click(await screen.findByRole("button", { name: "Project options" }));
+  expect(nameless()).toEqual([]);
+});

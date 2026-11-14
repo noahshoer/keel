@@ -20,7 +20,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 |---|---|---|---|---|
 | 1 | [01-typeface.md](hig-design/01-typeface.md) | Inter or San Francisco on Apple platforms | — | done (decision only: Inter, 2026-11-13; [artifact](https://claude.ai/artifact/LHoc2yAE6Non2atr2YLEqn)) |
 | 2 | [02-dynamic-type.md](hig-design/02-dynamic-type.md) | Text follows the iPhone's text size | 1 | done (design/hig, 2026-11-13; option B + layout fixes; [artifact](https://claude.ai/artifact/Kkuvnv3xKsrRF9EKu77w74), [plan](2026-11-13-dynamic-type.md)) |
-| 3 | [03-voiceover-names.md](hig-design/03-voiceover-names.md) | Check circles say the task; distinct ••• names | — | todo |
+| 3 | [03-voiceover-names.md](hig-design/03-voiceover-names.md) | Check circles say the task; distinct ••• names | — | done (design/hig, 2026-11-14; [artifact](https://claude.ai/artifact/JKVL1i8h1sQWUFML6XbJ44), [plan](2026-11-13-voiceover-names.md)) |
 | 4 | [04-small-polish.md](hig-design/04-small-polish.md) | Settings dismiss and loading, press feedback, spacing, Search placeholder | — | todo |
 | 5 | [05-quick-add.md](hig-design/05-quick-add.md) | Date pill stays in view; date and priority look different | — | todo |
 | 6 | [06-add-rows.md](hig-design/06-add-rows.md) | One style for "Add …" rows | — | todo |

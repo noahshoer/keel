@@ -192,7 +192,7 @@ it("a long press or right click on a section's header opens the same popup", asy
 
 it("the project's ••• has Add section first, which opens the name field", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Project options" }));
   const entries = [...(popup() as HTMLElement).querySelectorAll(".menu-label")].map((e) => e.textContent);
   expect(entries).toEqual(["Add section", "Edit", "Delete"]);
   fireEvent.click(within(popup() as HTMLElement).getByText("Add section"));
@@ -206,7 +206,7 @@ it("the project's ••• has Add section first, which opens the name field", 
 
 it("a label or filter page's ••• has no Add section", async () => {
   await show({ kind: "label", name: "errand" });
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Label options" }));
   const entries = [...(popup() as HTMLElement).querySelectorAll(".menu-label")].map((e) => e.textContent);
   expect(entries).toEqual(["Edit", "Delete"]);
 });
@@ -365,6 +365,11 @@ it("a filter with two comma groups titles both", async () => {
   ]);
   const single = await show({ kind: "filter", id: "f-p1", name: "Important", query: "p1" });
   expect(single.container.querySelector(".section-title")).toBeNull();
+});
+
+it("a filter page's ••• is named Filter options", async () => {
+  await show({ kind: "filter", id: "f-p1", name: "Important", query: "p1" });
+  expect(screen.getByRole("button", { name: "Filter options" })).toBeTruthy();
 });
 
 it("a saved filter that can't run says why", async () => {
@@ -670,17 +675,17 @@ it("two-label task shows twice and leaves twice", async () => {
 it("the menu offers Add section unless headings replace sections", async () => {
   const home = { kind: "project", id: "p-home", name: "Home" } as const;
   const first = await show(home);
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Project options" }));
   expect(within(popup() as HTMLElement).queryByText("Add section")).not.toBeNull();
   first.unmount();
   await arrangeView(homePlace, arrangement({ order: [{ field: "priority", reversed: false }] }));
   const ordered = await show(home);
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Project options" }));
   expect(within(popup() as HTMLElement).queryByText("Add section")).not.toBeNull();
   ordered.unmount();
   await arrangeView(homePlace, arrangement({ groups: ["label"] }));
   await show(home);
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Project options" }));
   expect(within(popup() as HTMLElement).queryByText("Add section")).toBeNull();
 });
 
