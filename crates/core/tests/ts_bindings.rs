@@ -23,6 +23,7 @@ use keel_core::model::{
     Due, Duration, DurationUnit, Filter, Label, Priority, Project, Reminder, ReminderType, Section,
     Task, ViewStyle,
 };
+use keel_core::page::{PageCards, PageGroup, PageHeading, PageInput, PageKind};
 use keel_core::quickadd::{QuickAdd, Span, SpanKind};
 use keel_core::recurrence::Recurrence;
 use keel_core::reminders::{PlannedReminder, ReminderSettings};
@@ -109,6 +110,11 @@ fn bindings_cover_ipc_types() {
         LabelGroup,
         ProjectCount,
         SidebarCounts,
+        PageKind,
+        PageInput,
+        PageHeading,
+        PageGroup,
+        PageCards,
         DateGroup,
         DateGroupMode,
         Progress,

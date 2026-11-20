@@ -4,11 +4,11 @@
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-use crate::arrange::{apply_filter, arrange, ArrangeNames, PlacedArrangement, ViewPlace};
+use crate::arrange::{ArrangeNames, PlacedArrangement, ViewPlace};
 use crate::calendar::{MONTHS_SHORT, WEEKDAYS_LONG};
 use crate::ids::Id;
-use crate::model::Section;
 use crate::model::{contains_name, parse_ymd_prefix, ymd, Due, Label, Task};
+use crate::page::{self, PageInput, PageKind};
 use crate::streak;
 
 /// Which colored due chip a date gets, relative to today.
@@ -227,18 +227,11 @@ pub struct CountPages<'a> {
     pub arrangements: &'a [PlacedArrangement],
 }
 
-/// A page with a number in the sidebar.
-enum CountedPage<'a> {
-    Today,
-    Upcoming,
-    Project(&'a Id),
-}
-
 /// The numbers beside the sidebar's rows: how many cards each page draws.
-/// Each page is read as it is drawn: its tasks (open ones due by today; also
-/// the next `upcoming_days` days; a project's open tasks), its saved filter,
-/// its groups (date groups, sections, or the arrangement's headings) and
-/// [`cards`] per group. With `show_subtasks` on, every listed task counts.
+/// Each page is read as it is drawn ([`crate::page`]): its tasks (open ones
+/// due by today; also the next `upcoming_days` days; a project's open tasks),
+/// its saved arrangement, its groups and their cards. With `show_subtasks` on,
+/// every listed task counts.
 pub fn sidebar_counts(
     all: &[Task],
     pages: &CountPages,
@@ -257,8 +250,24 @@ pub fn sidebar_counts(
         tasks.sort_by_key(|(d, _)| *d);
         tasks.into_iter().map(|(_, t)| t.clone()).collect()
     };
-    let count = |page: CountedPage, tasks: Vec<Task>| {
-        page_count(page, tasks, all, pages, today, show_subtasks)
+    let count = |kind: PageKind, place: ViewPlace, tasks: Vec<Task>| -> usize {
+        let arrangement = pages
+            .arrangements
+            .iter()
+            .find(|p| p.place == place)
+            .map(|p| p.arrangement.clone());
+        let input = PageInput {
+            kind,
+            tasks,
+            filter_groups: Vec::new(),
+            arrangement,
+            show_subtasks,
+        };
+        let page = page::draw(input, all, &pages.names, today, &|_| ());
+        page.groups
+            .iter()
+            .map(|g| page::drawn(&g.cards, page.mode))
+            .sum()
     };
     // Each project's open tasks, projects in first-seen order.
     let mut by_project: Vec<(&Id, Vec<Task>)> = Vec::new();
@@ -272,111 +281,26 @@ pub fn sidebar_counts(
         .into_iter()
         .map(|(id, tasks)| ProjectCount {
             project_id: id.clone(),
-            count: count(CountedPage::Project(id), tasks),
+            count: count(
+                PageKind::Project { id: id.clone() },
+                ViewPlace::Project { id: id.clone() },
+                tasks,
+            ),
         })
         .filter(|c| c.count > 0)
         .collect();
     SidebarCounts {
         today: count(
-            CountedPage::Today,
+            PageKind::Today,
+            ViewPlace::Today,
             due_before(today + chrono::Duration::days(1)),
         ),
         upcoming: count(
-            CountedPage::Upcoming,
+            PageKind::Upcoming,
+            ViewPlace::Upcoming,
             due_before(today + chrono::Duration::days(upcoming_days)),
         ),
         projects,
-    }
-}
-
-/// How many cards `page` draws from `tasks` (see [`sidebar_counts`]).
-fn page_count(
-    page: CountedPage,
-    tasks: Vec<Task>,
-    all: &[Task],
-    pages: &CountPages,
-    today: NaiveDate,
-    show_subtasks: bool,
-) -> usize {
-    let place = match page {
-        CountedPage::Today => ViewPlace::Today,
-        CountedPage::Upcoming => ViewPlace::Upcoming,
-        CountedPage::Project(id) => ViewPlace::Project { id: id.clone() },
-    };
-    let arrangement = pages
-        .arrangements
-        .iter()
-        .find(|p| p.place == place)
-        .map(|p| &p.arrangement)
-        .filter(|a| !a.is_default());
-    let filtered = arrangement.is_some_and(|a| a.flags().filtered);
-    let mode = match page {
-        _ if show_subtasks => CardMode::Grouped,
-        // A filtered project page draws a matched sub-task under its parent.
-        CountedPage::Project(_) if !filtered => CardMode::TopLevel,
-        _ => CardMode::Heads,
-    };
-    let own_groups = |tasks: Vec<Task>| match page {
-        CountedPage::Today => day_groups(DateGroupMode::Today, tasks, today),
-        CountedPage::Upcoming => day_groups(DateGroupMode::Upcoming, tasks, today),
-        CountedPage::Project(id) => section_groups(id, tasks, pages.names.sections),
-    };
-    let groups: Vec<Vec<Task>> = match arrangement {
-        None => own_groups(tasks),
-        // Without headings the page keeps its own groups, holding what the
-        // filter kept.
-        Some(a) if a.groups.is_empty() => {
-            own_groups(apply_filter(tasks, &a.filter, &pages.names, today).0)
-        }
-        Some(a) => arrange(tasks, a, &pages.names, today)
-            .groups
-            .into_iter()
-            .map(|g| g.tasks)
-            .collect(),
-    };
-    groups
-        .into_iter()
-        .map(|g| drawn(&card_shapes(g, all, mode, today, |_| ()), mode))
-        .sum()
-}
-
-/// Today's or Upcoming's date groups.
-fn day_groups(mode: DateGroupMode, tasks: Vec<Task>, today: NaiveDate) -> Vec<Vec<Task>> {
-    date_groups(mode, tasks, today)
-        .into_iter()
-        .map(|g| g.tasks)
-        .collect()
-}
-
-/// A project's unsectioned tasks, then each of its sections' tasks.
-fn section_groups(project: &Id, tasks: Vec<Task>, sections: &[Section]) -> Vec<Vec<Task>> {
-    let own: Vec<&Section> = sections
-        .iter()
-        .filter(|s| &s.project_id == project)
-        .collect();
-    let in_section = |t: &Task, s: &Section| t.section_id.as_ref() == Some(&s.id);
-    let mut groups = vec![tasks
-        .iter()
-        .filter(|t| !own.iter().any(|s| in_section(t, s)))
-        .cloned()
-        .collect()];
-    groups.extend(
-        own.iter()
-            .map(|s| tasks.iter().filter(|t| in_section(t, s)).cloned().collect()),
-    );
-    groups
-}
-
-/// How many entries one group's cards add to the page's count: one per card
-/// while sub-tasks are hidden (a grey context head too, since it's drawn);
-/// with them shown, every listed task that matched, not a context head.
-fn drawn(cards: &[Shaped<()>], mode: CardMode) -> usize {
-    match mode {
-        CardMode::Grouped => cards
-            .iter()
-            .map(|c| usize::from(c.head_matches) + c.rows.len())
-            .sum(),
-        CardMode::TopLevel | CardMode::Heads => cards.len(),
     }
 }
 
@@ -497,24 +421,30 @@ pub fn cards(matched: Vec<Task>, all: &[Task], mode: CardMode, today: NaiveDate)
     };
     card_shapes(matched, all, mode, today, row)
         .into_iter()
-        .map(|c| Card {
-            head: c.head,
-            head_matches: c.head_matches,
-            rows: c.rows,
-        })
+        .map(Card::from)
         .collect()
 }
 
 /// A card built from rows of any kind: [`cards`] makes `CardRow`s, and the
 /// sidebar counts cards without working out each row's progress.
-struct Shaped<R> {
-    head: R,
-    head_matches: bool,
-    rows: Vec<R>,
+pub(crate) struct Shaped<R> {
+    pub head: R,
+    pub head_matches: bool,
+    pub rows: Vec<R>,
+}
+
+impl From<Shaped<CardRow>> for Card {
+    fn from(c: Shaped<CardRow>) -> Card {
+        Card {
+            head: c.head,
+            head_matches: c.head_matches,
+            rows: c.rows,
+        }
+    }
 }
 
 /// [`cards`]' grouping, with `row` making each row.
-fn card_shapes<R>(
+pub(crate) fn card_shapes<R>(
     mut matched: Vec<Task>,
     all: &[Task],
     mode: CardMode,

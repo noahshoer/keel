@@ -18,6 +18,7 @@ use keel_core::filter;
 use keel_core::ids::Id;
 use keel_core::import::todoist::ImportSummary;
 use keel_core::model::{Label, Project, Reminder, Section, Task};
+use keel_core::page::{self, PageInput};
 use keel_core::quickadd;
 use keel_core::recurrence::Recurrence;
 use keel_core::reminders::{self, ReminderSettings};
@@ -157,6 +158,29 @@ pub fn sidebar_counts(
         i64::from(upcoming_days),
         show_subtasks,
     ))
+}
+
+/// `page::page_cards`: how a list page draws its tasks.
+#[wasm_bindgen(js_name = pageCards, unchecked_return_type = "import('../../bindings').PageCards")]
+pub fn page_cards(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').PageInput")] page: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] all: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+    today: &str,
+) -> Result<JsValue, JsError> {
+    let page: PageInput = input("page", page)?;
+    let all: Vec<Task> = input("all", all)?;
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    let names = ArrangeNames {
+        projects: &projects,
+        sections: &sections,
+        labels: &labels,
+    };
+    output(&page::page_cards(page, &all, &names, date(today)?))
 }
 
 /// `views::label_choices`: the labels picker's rows.

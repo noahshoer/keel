@@ -489,7 +489,7 @@ fn order_rank(field: SortField, task: &Task, names: &ArrangeNames) -> Option<Ran
 /// Keeps the tasks the arrangement's filter matches. A blank filter keeps
 /// everything; a filter that doesn't read (a syntax error or an unknown name)
 /// keeps everything too and returns what is wrong with it.
-pub(crate) fn apply_filter(
+fn apply_filter(
     tasks: Vec<Task>,
     query: &str,
     names: &ArrangeNames,

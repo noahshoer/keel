@@ -6,6 +6,7 @@ pub mod filter;
 pub mod ids;
 pub mod import;
 pub mod model;
+pub mod page;
 pub mod phrases;
 pub mod quickadd;
 pub mod recurrence;

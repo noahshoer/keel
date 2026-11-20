@@ -62,6 +62,7 @@ export {
   monthView,
   movesOccurrence,
   newNames,
+  pageCards,
   pickSetting,
   progress,
   progressLong,
