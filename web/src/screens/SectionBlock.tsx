@@ -18,12 +18,13 @@ import { blankValues, cards } from "../core";
 import { AddTask } from "../editor/AddTask";
 import { TASK_DROP } from "../gestures/drag";
 import { addSection, addSectionGetId, deleteSection, moveTask, renameSection } from "../ipc/actions";
+import { AddRow } from "../lists/AddRow";
 import { CardList } from "../lists/CardList";
 import { DropZone } from "../lists/DropZone";
 import { locationsOf } from "../lists/rowLayout";
 import { ShowSubtasksContext } from "../lists/showSubtasks";
 import { useCloseOnClickOutside } from "../shell/clickOutside";
-import { PlusIcon } from "../shell/icons";
+import { closeAndFocus } from "../shell/focus";
 import { RowMenu } from "../shell/RowMenu";
 import { ViewMenu } from "./ViewMenu";
 
@@ -162,7 +163,7 @@ export function AddSection({
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  const row = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLButtonElement>(null);
   // A click outside the field puts the row back, and drops what was typed.
   useCloseOnClickOutside(form, () => {
     setOpen(false);
@@ -207,21 +208,15 @@ export function AddSection({
   }, [opener]);
   if (!open) {
     return (
-      // biome-ignore lint/a11y/useKeyWithClickEvents: the Dioxus divider is a plain div; keyboard users have the section forms.
-      // biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI (app.css styles it).
-      <div
+      <AddRow
         ref={row}
         className="add-section-row"
+        label="Add section"
         data-drop-zone=""
         data-drop-new=""
         data-drop-project={projectId}
         onClick={openField}
-      >
-        <span className="plus">
-          <PlusIcon size={14} />
-        </span>
-        Add section
-      </div>
+      />
     );
   }
   return (
@@ -238,9 +233,11 @@ export function AddSection({
             ? addSection(projectId, n)
             : addSectionGetId(projectId, n).then((id) => moveTask(task, projectId, id));
         made.then(() => {
-          setName("");
-          setOpen(false);
-          setWaiting(null);
+          closeAndFocus(() => {
+            setName("");
+            setOpen(false);
+            setWaiting(null);
+          }, row);
           onChanged();
         }, onChanged);
       }}
@@ -252,10 +249,11 @@ export function AddSection({
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            setOpen(false);
-            setWaiting(null);
-          }
+          if (e.key === "Escape")
+            closeAndFocus(() => {
+              setOpen(false);
+              setWaiting(null);
+            }, row);
         }}
       />
       {waiting !== null ? (

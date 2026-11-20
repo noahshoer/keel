@@ -59,6 +59,20 @@ it("on touch, keeps the row's place in the list while the card is open, so the l
   expect(screen.getAllByPlaceholderText(PLACEHOLDER)).toHaveLength(1);
 });
 
+it("the row is the shared Add button", () => {
+  const { container } = add(false);
+  const row = container.querySelector(".add-task-row");
+  expect(row?.tagName).toBe("BUTTON");
+  expect(row?.classList.contains("add-row")).toBe(true);
+});
+
+it("Escape in the editor hands the focus back to the row", () => {
+  const { container } = add(false);
+  fireEvent.click(screen.getByText("Add task"));
+  fireEvent.keyDown(screen.getByPlaceholderText(PLACEHOLDER), { key: "Escape" });
+  expect(document.activeElement).toBe(container.querySelector(".add-task-row"));
+});
+
 it("on a desktop, the editor takes the row's place", () => {
   const { container } = add(false);
   fireEvent.click(screen.getByText("Add task"));

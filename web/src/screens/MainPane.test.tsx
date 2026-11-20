@@ -112,6 +112,8 @@ it("a project shows unsectioned tasks, then its sections with counts", async () 
   expect(contents(container)).toEqual(["Buy groceries", "Do laundry"]);
   // Always drawn, like "+ Add task": a plus and its label, no hover-only divider.
   const add = container.querySelector(".add-section-row");
+  expect(add?.tagName).toBe("BUTTON");
+  expect(add?.classList.contains("add-row")).toBe(true);
   expect(add?.textContent).toBe("Add section");
   expect(add?.querySelector(".plus")).not.toBeNull();
   expect(container.querySelector(".add-section-line")).toBeNull();
@@ -173,6 +175,8 @@ it("adding a section from the divider", async () => {
   expect(document.activeElement).toBe(input);
   fireEvent.keyDown(input, { key: "Escape" });
   expect(container.querySelector(".add-section-row")).not.toBeNull();
+  // Escape hands the focus back to the row it came from.
+  expect(document.activeElement).toBe(container.querySelector(".add-section-row"));
   fireEvent.click(screen.getByText("Add section"));
   const again = screen.getByPlaceholderText("Name this section, then Enter");
   fireEvent.change(again, { target: { value: "Garden" } });
@@ -369,7 +373,7 @@ it("a task is draggable at the top level only, and a project without sections ha
   // With no sections, the only place to drop is Add section: it starts the first one.
   const none = await show({ kind: "project", id: "p-trip", name: "Trip" });
   const zones = [...none.container.querySelectorAll("[data-drop-zone]")];
-  expect(zones.map((z) => z.className)).toEqual(["add-section-row"]);
+  expect(zones.map((z) => z.className)).toEqual(["add-row add-section-row"]);
 });
 
 it("a filter with two comma groups titles both", async () => {

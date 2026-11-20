@@ -5,7 +5,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { EditorValues, Label, Project, Section } from "../bindings";
 import { localToday } from "../clock";
+import { AddRow } from "../lists/AddRow";
 import { isTouch } from "../shell/device";
+import { closeAndFocus } from "../shell/focus";
 import { PlusIcon } from "../shell/icons";
 import { addFromEditor } from "./save";
 import { TaskEditor } from "./TaskEditor";
@@ -28,6 +30,7 @@ export function AddTask({
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
   const [touch] = useState(isTouch);
   const title = useRef<HTMLTextAreaElement>(null);
   // The view's own row also gets a round button floating over the page, in the
@@ -43,22 +46,10 @@ export function AddTask({
     title.current?.focus();
   };
   const rowClass = main ? "add-task-row view-add" : "add-task-row";
-  const rowContent = (
-    <>
-      <span className="plus">
-        <PlusIcon size={14} />
-      </span>
-      Add task
-    </>
-  );
   if (!open) {
     return (
       <>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: the Dioxus row is a plain div (app.css styles it). */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI. */}
-        <div className={rowClass} onClick={openEditor}>
-          {rowContent}
-        </div>
+        <AddRow ref={row} className={rowClass} label="Add task" onClick={openEditor} />
         {main ? <span ref={anchor} hidden /> : null}
         {page !== null
           ? createPortal(
@@ -81,7 +72,7 @@ export function AddTask({
       onSubmit={(v) => {
         addFromEditor(v, projects, sections, labels, localToday()).then(onChanged, onChanged);
       }}
-      onCancel={() => setOpen(false)}
+      onCancel={() => closeAndFocus(() => setOpen(false), row)}
       onChanged={onChanged}
       titleRef={title}
     />
@@ -92,9 +83,7 @@ export function AddTask({
   if (!touch) return editor;
   return (
     <>
-      <div className={rowClass} aria-hidden="true">
-        {rowContent}
-      </div>
+      <AddRow ref={row} className={rowClass} label="Add task" inert aria-hidden="true" />
       {editor}
     </>
   );

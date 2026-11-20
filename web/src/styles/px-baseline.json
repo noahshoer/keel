@@ -697,7 +697,7 @@
   },
   {
     "media": ["(pointer: coarse)"],
-    "selector": ".add-task-row, .add-section-row",
+    "selector": ".add-row",
     "prop": "font-size",
     "px": 17
   },
@@ -974,6 +974,18 @@
   {
     "media": ["(pointer: coarse)"],
     "selector": ".section-title.section-row .muted",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".section-title.completed-title",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".section-title.completed-title .muted",
     "prop": "font-size",
     "px": 15
   },

@@ -23,7 +23,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 3 | [03-voiceover-names.md](hig-design/03-voiceover-names.md) | Check circles say the task; distinct ••• names | — | done (design/hig, 2026-11-14; [artifact](https://claude.ai/artifact/JKVL1i8h1sQWUFML6XbJ44), [plan](2026-11-13-voiceover-names.md)) |
 | 4 | [04-small-polish.md](hig-design/04-small-polish.md) | Settings dismiss and loading, press feedback, spacing, Search placeholder | — | done (design/hig, 2026-11-14; option A; [artifact](https://claude.ai/artifact/SZJSj2irEmunsP56sHgi8R), [plan](2026-11-14-small-polish.md)) |
 | 5 | [05-quick-add.md](hig-design/05-quick-add.md) | Date pill stays in view; date and priority look different | — | done (design/hig, 2026-11-19; A, tomorrow teal, reminders pink; [artifact](https://claude.ai/artifact/Wkr6D9hm8FyziaSXPvXZZ8), [plan](2026-11-14-quick-add-pills.md)) |
-| 6 | [06-add-rows.md](hig-design/06-add-rows.md) | One style for "Add …" rows | — | todo |
+| 6 | [06-add-rows.md](hig-design/06-add-rows.md) | One style for "Add …" rows | — | done (design/hig, 2026-11-20; A; [plan](2026-11-19-add-rows.md), [artifact](https://claude.ai/artifact/PA3tkjyV2qwgPUBMRotfjG)) |
 | 7 | [07-settings-footers.md](hig-design/07-settings-footers.md) | Settings explanations as section footers | — | todo |
 | 8 | [08-counts.md](hig-design/08-counts.md) | Drawer counts match the page | — | todo |
 | 9 | [09-sidebar-forms.md](hig-design/09-sidebar-forms.md) | Sidebar add forms, rename, delete question, theme button | — | todo |
@@ -56,7 +56,7 @@ What finished steps left behind. A step that touches the same code picks its ite
 - `Sidebar.test.tsx > editing and deleting a filter` flaked once under the full `pnpm check` (container null in `pickFromMenu`); passes alone.
 
 **Design nits left from step 4's reviews**
-- "Completed" is 14 px beside 17 px section headings. Fits step 6 (add rows) or 10 (sheets).
+- ~~"Completed" is 14 px beside 17 px section headings.~~ Done in step 6.
 - The desktop title gap is still 2 px at 900 px and up (step 4 only moved the phone's).
 - "Search tasks" clips again from AX3 on a 375 pt phone (the field's text has no size cap).
 - Focus falls to `body` when the window crosses 900 px with Settings' dismiss button focused (Back and × swap). Fits step 7 (Settings).

@@ -302,7 +302,11 @@ it("an Inbox task has no project row, and a + Project pill", async () => {
 it("without sub-tasks there's no count, only Add sub-task", async () => {
   await show(["t-inbox"]);
   expect(top().querySelector(".tv-sub-head")?.textContent).toBe("Sub-tasks");
-  expect(top().querySelector(".tv-subtasks .tv-add-sub")?.textContent).toBe("Add sub-task");
+  const add = top().querySelector(".tv-subtasks .tv-add-sub");
+  expect(add?.textContent).toBe("Add sub-task");
+  expect(add?.tagName).toBe("BUTTON");
+  expect(add?.classList.contains("add-row")).toBe(true);
+  expect(add?.querySelector(".plus")).not.toBeNull();
   expect(top().querySelector(".tv-sub")).toBeNull();
 });
 
@@ -514,6 +518,14 @@ it("a task without sub-tasks has no Done with sub-tasks item", async () => {
   await show(["t-inbox"]);
   fireEvent.click(top().querySelector(".tv-more") as HTMLElement);
   expect(within(top()).queryByText("Done with sub-tasks")).toBeNull();
+});
+
+it("Escape in the sub-task editor hands the focus back to Add sub-task", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(top().querySelector(".tv-add-sub") as HTMLElement);
+  const title = top().querySelector(".tv-add-editor .editor textarea") as HTMLTextAreaElement;
+  fireEvent.keyDown(title, { key: "Escape" });
+  expect(document.activeElement).toBe(top().querySelector(".tv-add-sub"));
 });
 
 it("Add sub-task opens the editor; Enter adds under this task and it stays open", async () => {

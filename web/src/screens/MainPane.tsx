@@ -654,7 +654,7 @@ export function MainPane({
                 {body}
                 {showCompleted && toggle && !search ? (
                   <>
-                    <div className="section-title">
+                    <div className="section-title completed-title">
                       Completed
                       <span className="muted">{loaded.completed.length}</span>
                     </div>

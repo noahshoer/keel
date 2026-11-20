@@ -203,7 +203,6 @@ const ICONS: Array<[selector: string, px: number, cap: number]> = [
   // The streak's best and goal are badges beside the "0 day streak" text.
   [".tv-field-btn .tv-streak-stat svg", 16, (16 * 22) / 15],
   [".tv-sub .card-chev svg", 16, 28],
-  [".tv-add-sub svg", 14, 28],
   [".on-keyboard .chip-btn svg", 16, (16 * 22) / 15],
   // The streak's flame beside its 13px number in a row's title.
   [".task-title .streak svg", 16, (16 * 22) / 13],
