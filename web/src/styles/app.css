@@ -824,6 +824,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .icon-btn::after, .search-clear::after, .view-toggle::after, .tv-toggle::after, .btn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
   .view-toggle::after, .tv-toggle::after, .btn::after { width: max(100%, 44px); }
   .chip-btn, .tv-pill, .menu-item, .label-opt, .label-color-btn { min-height: 44px; }
+  /* Settings' menus keep the 44 pt target inside their row's padding, so a row is 44 pt like iOS's. */
+  .settings-card .chip-btn { margin-block: -8px; }
   .label-swatch { width: 44px; height: 44px; }
   .label-swatch span { width: 26px; height: 26px; }
   .task-project { font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); }
@@ -1328,19 +1330,18 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .modal-title { margin: 0 0 16px; font-size: min(34rem / 17, 40px); line-height: calc(41 / 34); font-weight: 700; }
 .modal-section { margin: 16px 0 6px; padding: 0 16px; font-size: calc(14rem / 17); line-height: calc(19 / 14); font-weight: 600; color: var(--secondary); }
 .settings-card { background: var(--bg); border-radius: var(--r-card); padding: 2px 0; }
-.settings-card .setting-group { padding: 0; }
 .settings-card .chip-btn { height: auto; border: none; background: none; color: var(--secondary); font-size: min(15rem / 17, 22px); padding: 0; }
 .settings-card .chip-btn .icon { display: none; }
 .settings-card .chip-btn .chip-caret .icon { display: inline-flex; }
 .settings-card .upcoming-list, .settings-card .upcoming-empty, .settings-card .import-results, .settings-card .setting-warning { margin-left: 16px; margin-right: 16px; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 16px; }
-.setting-text { min-width: 0; }
-.setting-name { font-size: calc(16rem / 17); }
+.setting-text { display: flex; align-items: center; min-width: 0; }
+.setting-name { min-width: 0; font-size: calc(16rem / 17); }
 .setting-hint { font-size: calc(14rem / 17); line-height: calc(19 / 14); color: var(--secondary); margin-top: 2px; }
 .setting-warning { margin: 8px 0 4px; padding: 8px 10px; border-radius: var(--r); font-size: calc(12.5rem / 17);
   background: var(--p1-bg); color: var(--p1); }
 .setting-group { transition: opacity .16s var(--ease); }
-.setting-group.disabled { opacity: .45; pointer-events: none; }
+.setting-group.disabled { opacity: .45; }
 .switch { position: relative; width: 40px; height: 24px; flex-shrink: 0; border: none; border-radius: 999px;
   background: var(--border-strong); cursor: pointer; padding: 0; transition: background-color .18s var(--ease); }
 .switch .knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
@@ -1359,9 +1360,19 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .import-results li { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
 .import-results li.ok .icon { color: var(--accent); }
 .import-results li.bad { color: var(--due-overdue); }
-.modal-foot { display: flex; gap: 8px; align-items: flex-start; margin: 16px 16px 0; font-size: calc(13rem / 17);
-  color: var(--muted); line-height: calc(17 / 13); }
-.modal-foot .icon { flex-shrink: 0; margin-top: 1px; }
+/* A card's footer (HIG grouped list): what its settings do, under the card, inset like the heading. */
+.setting-foot { margin: 6px 0 0; padding: 0 16px; font-size: calc(13rem / 17); line-height: calc(18 / 13); color: var(--secondary); }
+/* The next card in the same section starts a gap below the footer. */
+.setting-foot + .setting-group { margin-top: 16px; }
+/* The ⓘ beside a setting's name: the ring is the button, and its 44 pt target reaches past it without taking room. */
+.info-btn { position: relative; display: inline-flex; flex-shrink: 0; margin-left: 8px; padding: 0; border: none; background: none;
+  color: var(--accent-text); cursor: pointer; }
+.info-btn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.info-dot { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; border-radius: 50%;
+  border: 1.5px solid currentColor; font-size: calc(12rem / 17); font-weight: 700; line-height: 1; }
+.popover.info-tip { width: 280px; max-width: calc(100vw - 32px); padding: 12px 14px; font-size: calc(15rem / 17);
+  line-height: calc(20 / 15); color: var(--text); }
+.info-tip-title { display: block; margin-bottom: 2px; font-weight: 600; }
 
 /* Scrollbars: thin and rounded */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -1379,6 +1390,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .setting-row { min-height: 36px; padding: 6px 12px; }
   .setting-name { font-size: calc(14rem / 17); }
   .setting-hint { font-size: calc(13rem / 17); line-height: calc(18 / 13); }
+  .setting-foot { padding: 0 12px; }
 }
 /* Narrow windows and phones: the sidebar becomes a slide-over drawer (opened
    by the header's hamburger) and the main pane goes full-bleed. */
@@ -1659,4 +1671,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   [data-text-size="ax"] .setting-name { overflow-wrap: anywhere; hyphens: auto; }
   /* Settings rows with a menu put its value under the name; a switch stays beside it. */
   [data-text-size="ax"] .setting-row:not(:has(> .switch)) { flex-direction: column; align-items: flex-start; gap: 4px; }
+  /* Stacked, the menu's chip keeps its own 44 pt rather than reaching over the name above it. */
+  [data-text-size="ax"] .settings-card .chip-btn { margin-block: 0; }
+  /* The ⓘ's note takes the width, like the other popovers on touch, so large text keeps its lines. */
+  [data-text-size="ax"] .popover.info-tip { width: calc(100vw - 16px); max-width: none; }
 }

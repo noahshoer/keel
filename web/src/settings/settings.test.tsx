@@ -5,7 +5,7 @@ import type { CommandName } from "../ipc/commands";
 import { mockHandlers } from "../ipc/mock";
 import { savedIcon } from "../lists/completion";
 import { ShowSubtasksContext, savedShowSubtasks } from "../lists/showSubtasks";
-import { stubMedia } from "../test/media";
+import { stubMedia, stubMediaLive } from "../test/media";
 import { loadCoreForTests } from "../test/wasm";
 import { Settings } from "./Settings";
 
@@ -73,31 +73,95 @@ it("shows every section with the stored values", async () => {
     expect(screen.getByText(h)).toBeTruthy();
   expect(reminderSwitch().className).toBe("switch on");
   expect(reminderSwitch().getAttribute("aria-checked")).toBe("true");
-  expect(screen.getByText("On")).toBeTruthy();
+  // The switch says On or Off itself; the row carries no subtitle repeating it.
+  expect(screen.queryByText("On")).toBeNull();
   expect(screen.getByTitle("Default reminder").textContent).toContain("At the due time");
   expect(screen.getByTitle("Tasks without a time").textContent).toContain("9 AM");
   expect(screen.getByTitle("Daily summary").textContent).toContain("Off");
   expect(diagSwitch().getAttribute("aria-checked")).toBe("false");
   // The focus effect runs after the commit that shows the values, so wait for it.
   await waitFor(() => expect(document.activeElement).toBe(document.querySelector(".modal")));
-  await waitFor(() =>
-    expect(document.querySelector(".modal-foot")?.textContent).toBe(
-      "Reminders appear while Keel is open on this computer.",
-    ),
-  );
+  await waitFor(() => expect(feet()[0]).toBe("Reminders appear while Keel is open on this computer."));
 });
 
-it("runs Notifications, Appearance, Import, Diagnostics, each in one card", async () => {
+/** Each footer's text, in page order. */
+const feet = () => [...document.querySelectorAll(".setting-foot")].map((f) => f.textContent);
+
+it("runs Notifications, Coming up, Appearance, Import, Diagnostics, each heading over a card", async () => {
   backend();
   render(<Settings onClose={() => {}} onImported={() => {}} icon="wave" setIcon={() => {}} />);
   await screen.findByText("Task reminders");
   const heads = [...document.querySelectorAll(".modal-section")];
-  expect(heads.map((h) => h.textContent)).toEqual(["Notifications", "Appearance", "Import", "Diagnostics"]);
+  expect(heads.map((h) => h.textContent)).toEqual([
+    "Notifications",
+    "Coming up",
+    "Appearance",
+    "Import",
+    "Diagnostics",
+  ]);
   for (const head of heads) expect(head.nextElementSibling?.className).toBe("settings-card");
-  expect(document.querySelectorAll(".settings-card")).toHaveLength(4);
+  expect(document.querySelectorAll(".settings-card")).toHaveLength(6);
   for (const row of document.querySelectorAll(".setting-row")) {
     expect(row.closest(".settings-card")).not.toBeNull();
   }
+});
+
+it("explanations sit in footers under their cards, not in the rows", async () => {
+  backend({ reminders_when_closed: async () => true });
+  await open();
+  await waitFor(() => expect(feet()).toHaveLength(5));
+  expect(document.querySelector(".setting-row .setting-hint")).toBeNull();
+  expect(feet()).toEqual([
+    "Reminders arrive even when Keel is closed.",
+    "The default reminder is sent for each task with a due time. A task can add its own too.",
+    "When off, a task shows its sub-task count instead.",
+    "In Todoist, open a project → ⋯ → Manage data → Export as CSV. Each file becomes a new project.",
+    "Writes a log for bug reports. Off by default.",
+  ]);
+  for (const foot of document.querySelectorAll(".setting-foot"))
+    expect(foot.previousElementSibling?.className).toBe("settings-card");
+  // The completion mark explains itself with its pictures.
+  expect(screen.queryByText(/Fills the circle/)).toBeNull();
+  // The page-bottom note became the switch's footer.
+  expect(document.querySelector(".modal-foot")).toBeNull();
+});
+
+it("each switch is described by its footer, for VoiceOver", async () => {
+  backend({ reminders_when_closed: async () => true });
+  await open();
+  await waitFor(() => expect(feet()).toHaveLength(5));
+  const describedBy = (el: Element) =>
+    document.getElementById(el.getAttribute("aria-describedby") ?? "")?.textContent;
+  expect(describedBy(reminderSwitch())).toBe("Reminders arrive even when Keel is closed.");
+  expect(describedBy(screen.getByTitle("Show sub-tasks in lists"))).toBe(
+    "When off, a task shows its sub-task count instead.",
+  );
+  expect(describedBy(diagSwitch())).toBe("Writes a log for bug reports. Off by default.");
+});
+
+it("the ⓘ beside Tasks without a time opens a short note; Escape closes it before Settings", async () => {
+  backend();
+  const { onClose } = await open();
+  const info = screen.getByRole("button", { name: "About tasks without a time" });
+  expect(info.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(info);
+  expect(info.getAttribute("aria-expanded")).toBe("true");
+  const tip = document.querySelector(".popover.info-tip");
+  expect(info.getAttribute("aria-controls")).toBe(tip?.id);
+  expect(tip?.textContent).toBe(
+    "Tasks without a timeSent on the due day, at the time you pick here. Deadlines with no due time get one that day too.",
+  );
+  fireEvent.keyDown(document.querySelector(".modal") as HTMLElement, { key: "Escape" });
+  expect(document.querySelector(".popover.info-tip")).toBeNull();
+  expect(onClose).not.toHaveBeenCalled();
+  // A second tap closes it too, and a menu opening takes its place.
+  fireEvent.click(info);
+  fireEvent.click(info);
+  expect(document.querySelector(".popover.info-tip")).toBeNull();
+  fireEvent.click(info);
+  fireEvent.click(screen.getByTitle("Daily summary"));
+  expect(document.querySelector(".popover.info-tip")).toBeNull();
+  expect(document.querySelector(".popover.menu")).toBeTruthy();
 });
 
 it("Back closes it too, for the phone's full screen", async () => {
@@ -112,11 +176,7 @@ it("Back closes it too, for the phone's full screen", async () => {
 it("the delivery note follows reminders_when_closed", async () => {
   backend({ reminders_when_closed: async () => true });
   await open();
-  await waitFor(() =>
-    expect(document.querySelector(".modal-foot")?.textContent).toBe(
-      "Reminders arrive even when Keel is closed.",
-    ),
-  );
+  await waitFor(() => expect(feet()[0]).toBe("Reminders arrive even when Keel is closed."));
 });
 
 it("turning reminders off saves them off and greys the group", async () => {
@@ -126,7 +186,10 @@ it("turning reminders off saves them off and greys the group", async () => {
   await waitFor(() => expect(saves(calls)).toHaveLength(1));
   expect(saves(calls)[0]?.enabled).toBe(false);
   expect(reminderSwitch().className).toBe("switch");
-  expect(document.querySelector(".setting-group")?.className).toBe("setting-group disabled");
+  expect(document.querySelector(".setting-group")?.className).toBe("setting-group disabled"); // Out of Tab's and VoiceOver's reach too, not only the pointer's.
+  expect(document.querySelector(".setting-group")?.hasAttribute("inert")).toBe(true);
+  fireEvent.click(reminderSwitch());
+  await waitFor(() => expect(document.querySelector(".setting-group")?.hasAttribute("inert")).toBe(false));
 });
 
 it("turning on while the system denies shows the warning and saves nothing", async () => {
@@ -147,7 +210,8 @@ it("turning on while the system denies shows the warning and saves nothing", asy
   );
   expect(saves(calls)).toHaveLength(0);
   expect(reminderSwitch().className).toBe("switch");
-  expect(screen.getByText("Blocked by the system")).toBeTruthy();
+  // The switch's footer says so in place of the delivery note.
+  expect(feet()[0]).toBe("Notifications are blocked for Keel in your system settings.");
 });
 
 it("turning on asks the system, then saves them on", async () => {
@@ -195,7 +259,8 @@ it("a failed save shows its error", async () => {
 it("sends a test notification", async () => {
   const calls = backend();
   await open();
-  fireEvent.click(screen.getByText("Send test notification"));
+  // "Send" on screen, beside its row's name; VoiceOver hears the whole thing.
+  fireEvent.click(screen.getByRole("button", { name: "Send test notification" }));
   await waitFor(() => expect(calls.some((c) => c.cmd === "test_notification")).toBe(true));
 });
 
@@ -393,4 +458,14 @@ it("settings that fail to load say so instead of spinning", async () => {
     ),
   );
   expect(document.querySelector(".modal-loading")).toBeNull();
+});
+
+it("keeps focus on the dismiss button when the window crosses 900px (× becomes Back)", async () => {
+  backend();
+  const media = stubMediaLive({ wide: true });
+  await open();
+  screen.getByTitle("Close").focus();
+  act(() => media.setWide(false));
+  const back = screen.getByRole("button", { name: "Back" });
+  expect(document.activeElement).toBe(back);
 });

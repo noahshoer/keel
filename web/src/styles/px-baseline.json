@@ -1207,15 +1207,15 @@
   },
   {
     "media": [],
-    "selector": ".modal-foot",
+    "selector": ".setting-foot",
     "prop": "font-size",
     "px": 13
   },
   {
     "media": [],
-    "selector": ".modal-foot",
+    "selector": ".setting-foot",
     "prop": "line-height",
-    "px": 17
+    "px": 18
   },
   {
     "media": ["(min-width: 900px)"],

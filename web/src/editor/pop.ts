@@ -18,6 +18,8 @@ export type Pop =
   | "offset"
   | "allday"
   | "summary"
+  // Settings' ⓘ beside "Tasks without a time".
+  | "allday-info"
   | null;
 
 /** What every picker takes to open and close itself. */

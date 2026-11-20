@@ -24,7 +24,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 4 | [04-small-polish.md](hig-design/04-small-polish.md) | Settings dismiss and loading, press feedback, spacing, Search placeholder | — | done (design/hig, 2026-11-14; option A; [artifact](https://claude.ai/artifact/SZJSj2irEmunsP56sHgi8R), [plan](2026-11-14-small-polish.md)) |
 | 5 | [05-quick-add.md](hig-design/05-quick-add.md) | Date pill stays in view; date and priority look different | — | done (design/hig, 2026-11-19; A, tomorrow teal, reminders pink; [artifact](https://claude.ai/artifact/Wkr6D9hm8FyziaSXPvXZZ8), [plan](2026-11-14-quick-add-pills.md)) |
 | 6 | [06-add-rows.md](hig-design/06-add-rows.md) | One style for "Add …" rows | — | done (design/hig, 2026-11-20; A; [plan](2026-11-19-add-rows.md), [artifact](https://claude.ai/artifact/PA3tkjyV2qwgPUBMRotfjG)) |
-| 7 | [07-settings-footers.md](hig-design/07-settings-footers.md) | Settings explanations as section footers | — | todo |
+| 7 | [07-settings-footers.md](hig-design/07-settings-footers.md) | Settings explanations as section footers | — | done (design/hig, 2026-11-20; footers + ⓘ; [artifact](https://claude.ai/artifact/QB2PEdVYJE2mLszyFFqufM), [plan](2026-11-20-settings-footers.md)) |
 | 8 | [08-counts.md](hig-design/08-counts.md) | Drawer counts match the page | — | todo |
 | 9 | [09-sidebar-forms.md](hig-design/09-sidebar-forms.md) | Sidebar add forms, rename, delete question, theme button | — | todo |
 | 10 | [10-sheets.md](hig-design/10-sheets.md) | One sheet anatomy for filter, sort and pickers | — | todo |
@@ -47,6 +47,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
 
 **Phone checks (only the phone can show)**
+- Step 7: the footers and the ⓘ note at the largest text size; the footer while iOS blocks notifications; a finger on the ⓘ.
 - Step 4: the pressed dim under a real finger; the Settings spinner on a slow first open; Settings' swipe back while it loads; the 12 pt title gap and the + room with real data.
 
 **Bugs found along the way (not caused by a step)**
@@ -59,7 +60,7 @@ What finished steps left behind. A step that touches the same code picks its ite
 - ~~"Completed" is 14 px beside 17 px section headings.~~ Done in step 6.
 - The desktop title gap is still 2 px at 900 px and up (step 4 only moved the phone's).
 - "Search tasks" clips again from AX3 on a 375 pt phone (the field's text has no size cap).
-- Focus falls to `body` when the window crosses 900 px with Settings' dismiss button focused (Back and × swap). Fits step 7 (Settings).
+- ~~Focus falls to `body` when the window crosses 900 px with Settings' dismiss button focused (Back and × swap).~~ Step 7: doesn't reproduce; guarded by a test.
 - The light theme's spinner track is faint (`--divider`); the pressed dim has no fade-back.
 
 **Code cleanups deferred from step 4's /simplify**

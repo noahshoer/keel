@@ -2,7 +2,7 @@
 // preferences, the completion mark, the Todoist import and diagnostics
 // logging. A full screen on the phone, a dialog on desktop. Notifications are
 // per device, so these never sync.
-import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
 import type { MenuKind, PlannedReminder, ReminderSettings, SettingMenu } from "../bindings";
 import { localToday } from "../clock";
 import { importLine, pickSetting, reminderMenus, upcomingWhen } from "../core";
@@ -16,22 +16,19 @@ import { COMPLETION_ICONS, type CompletionIcon, iconLabel, saveIcon } from "../l
 import { ShowSubtasksContext, saveShowSubtasks } from "../lists/showSubtasks";
 import { NARROW_QUERY } from "../shell/device";
 import {
-  BellSmallIcon,
   CalendarSmallIcon,
   CheckSmallIcon,
   ChevronLeftIcon,
   ClockSmallIcon,
   DoneMark,
-  MonitorIcon,
   NoDateIcon,
   SunIcon,
   XIcon,
 } from "../shell/icons";
 import { useWideLayout } from "../shell/platform";
-import { deliveryNote, permissionHint, projectNameOf, turnOn } from "./rules";
+import { InfoTip } from "./InfoTip";
+import { BLOCKED, projectNameOf, remindersFoot, turnOn } from "./rules";
 import { useDelayed } from "./useDelayed";
-
-const BLOCKED = "Notifications are blocked. Allow them for Keel in your system settings, then try again.";
 
 /** Loads the coming-up list (empty when it fails). */
 const upcomingInto = (set: (r: PlannedReminder[]) => void): Promise<void> =>
@@ -60,15 +57,18 @@ function Loading({ failed }: { failed: boolean }) {
   );
 }
 
-/** One setting: its name and hint on the left, its control (the children) on the right. */
+/**
+ * One setting: its name on the left (with an ⓘ when it has one), its control (the children)
+ * on the right. What it does is said in its card's footer, not here.
+ */
 function SettingRow({
   name,
-  hint,
+  info,
   className = "setting-row",
   children,
 }: {
   name: string;
-  hint: ReactNode;
+  info?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
@@ -76,10 +76,19 @@ function SettingRow({
     <div className={className}>
       <div className="setting-text">
         <div className="setting-name">{name}</div>
-        <div className="setting-hint">{hint}</div>
+        {info}
       </div>
       {children}
     </div>
+  );
+}
+
+/** A card's footer: what its settings do, in a sentence or two (HIG grouped-list footer). */
+function SettingFoot({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p className="setting-foot" id={id}>
+      {children}
+    </p>
   );
 }
 
@@ -92,11 +101,7 @@ function CompletionSetting({
   setIcon: (i: CompletionIcon) => void;
 }) {
   return (
-    <SettingRow
-      className="setting-row completion-setting"
-      name="Completion mark"
-      hint="Fills the circle when you complete a task"
-    >
+    <SettingRow className="setting-row completion-setting" name="Completion mark">
       <div className="mark-choices">
         {COMPLETION_ICONS.map((i) => (
           <button
@@ -121,13 +126,25 @@ function CompletionSetting({
   );
 }
 
-function Switch({ on, title, onClick }: { on: boolean; title: string; onClick: () => void }) {
+function Switch({
+  on,
+  title,
+  describedBy,
+  onClick,
+}: {
+  on: boolean;
+  title: string;
+  /** The footer that explains it. */
+  describedBy?: string | undefined;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
       className={on ? "switch on" : "switch"}
       role="switch"
       aria-checked={on}
+      aria-describedby={describedBy}
       title={title}
       onClick={onClick}
     >
@@ -163,6 +180,9 @@ export function Settings({
   const [message, setMessage] = useState<string | null>(null);
   const [open, setOpen] = useState<Pop>(null);
   const modal = useRef<HTMLDivElement>(null);
+  // Each footer's id, for the control it explains.
+  const base = useId();
+  const footId = (name: string) => `${base}-${name}`;
 
   const reloadUpcoming = () => upcomingInto(setUpcoming);
 
@@ -303,6 +323,8 @@ export function Settings({
   if (settings === null) return shell(<Loading failed={failed} />);
 
   const enabled = settings.enabled;
+  const remindersNote = remindersFoot(permission, whenClosed);
+  const remindersFootId = remindersNote !== null ? footId("reminders") : undefined;
   const menus = reminderMenus(settings);
   const pick = (kind: MenuKind) => (value: string) => {
     save(pickSetting(latest.current ?? settings, kind, value));
@@ -387,38 +409,52 @@ export function Settings({
     <>
       <h3 className="modal-section">Notifications</h3>
       <div className="settings-card">
-        <SettingRow name="Task reminders" hint={permissionHint(permission, enabled)}>
-          <Switch on={enabled} title="Task reminders" onClick={toggle} />
+        <SettingRow name="Task reminders">
+          <Switch on={enabled} title="Task reminders" describedBy={remindersFootId} onClick={toggle} />
         </SettingRow>
         {message !== null ? <div className="setting-warning">{message}</div> : null}
-        <div className={enabled ? "setting-group" : "setting-group disabled"}>
-          <SettingRow
-            name="Default reminder"
-            hint="Sent for each task with a due time. A task can add its own reminders too."
-          >
+      </div>
+      {remindersNote !== null ? <SettingFoot id={footId("reminders")}>{remindersNote}</SettingFoot> : null}
+      <div className={enabled ? "setting-group" : "setting-group disabled"} inert={!enabled}>
+        <div className="settings-card">
+          <SettingRow name="Default reminder">
             {menu("offset", "Offset", "Default reminder", menus.offset, <ClockSmallIcon />)}
           </SettingRow>
           <SettingRow
             name="Tasks without a time"
-            hint="Sent on the due day, and for deadlines that day with no due time."
+            info={
+              <InfoTip
+                id="allday-info"
+                title="Tasks without a time"
+                text="Sent on the due day, at the time you pick here. Deadlines with no due time get one that day too."
+                open={open}
+                setOpen={setOpen}
+              />
+            }
           >
             {menu("allday", "AllDay", "Tasks without a time", menus.all_day, <CalendarSmallIcon />)}
           </SettingRow>
-          <SettingRow name="Daily summary" hint="Send how many tasks are due that day at this time.">
+          <SettingRow name="Daily summary">
             {menu("summary", "Summary", "Daily summary", menus.summary, <SunIcon />)}
           </SettingRow>
-          <div className="setting-row">
-            <div className="setting-name">Coming up</div>
+        </div>
+        <SettingFoot>
+          The default reminder is sent for each task with a due time. A task can add its own too.
+        </SettingFoot>
+        <h3 className="modal-section">Coming up</h3>
+        <div className="settings-card">
+          <SettingRow name="Test notification">
             <button
               type="button"
               className="btn btn-cancel"
+              aria-label="Send test notification"
               onClick={() => {
                 invoke("test_notification", {}).catch((e: unknown) => setMessage(String(e)));
               }}
             >
-              Send test notification
+              Send
             </button>
-          </div>
+          </SettingRow>
           {upcoming.length === 0 ? (
             <div className="setting-hint upcoming-empty">
               {enabled ? "No reminders in the next two weeks." : "Turn on reminders to see what's coming up."}
@@ -440,10 +476,11 @@ export function Settings({
       <h3 className="modal-section">Appearance</h3>
       <div className="settings-card">
         <CompletionSetting icon={icon} setIcon={setIcon} />
-        <SettingRow name="Show sub-tasks in lists" hint="Off shows a task with its sub-task count">
+        <SettingRow name="Show sub-tasks in lists">
           <Switch
             on={subtasks.show}
             title="Show sub-tasks in lists"
+            describedBy={footId("subtasks")}
             onClick={() => {
               saveShowSubtasks(!subtasks.show);
               subtasks.setShow(!subtasks.show);
@@ -451,12 +488,10 @@ export function Settings({
           />
         </SettingRow>
       </div>
+      <SettingFoot id={footId("subtasks")}>When off, a task shows its sub-task count instead.</SettingFoot>
       <h3 className="modal-section">Import</h3>
       <div className="settings-card">
-        <SettingRow
-          name="From Todoist"
-          hint="In Todoist, open a project → ⋯ → Manage data → Export as CSV. Each file becomes a new project."
-        >
+        <SettingRow name="From Todoist">
           <label className={importing ? "btn btn-cancel file-btn busy" : "btn btn-cancel file-btn"}>
             {importing ? "Importing…" : "Choose CSV files"}
             <input
@@ -464,6 +499,7 @@ export function Settings({
               accept=".csv,text/csv"
               multiple
               disabled={importing}
+              aria-describedby={footId("import")}
               onChange={(e) => importFiles([...(e.currentTarget.files ?? [])])}
             />
           </label>
@@ -480,18 +516,16 @@ export function Settings({
           </ul>
         ) : null}
       </div>
+      <SettingFoot id={footId("import")}>
+        In Todoist, open a project → ⋯ → Manage data → Export as CSV. Each file becomes a new project.
+      </SettingFoot>
       <h3 className="modal-section">Diagnostics</h3>
       <div className="settings-card">
-        <SettingRow name="Diagnostics logging" hint="Writes a log for bug reports. Off by default.">
-          <Switch on={diagOn} title="Diagnostics logging" onClick={toggleDiag} />
+        <SettingRow name="Diagnostics logging">
+          <Switch on={diagOn} title="Diagnostics logging" describedBy={footId("diag")} onClick={toggleDiag} />
         </SettingRow>
       </div>
-      {whenClosed !== null ? (
-        <p className="modal-foot">
-          {whenClosed ? <BellSmallIcon /> : <MonitorIcon />}
-          {deliveryNote(whenClosed)}
-        </p>
-      ) : null}
+      <SettingFoot id={footId("diag")}>Writes a log for bug reports. Off by default.</SettingFoot>
     </>,
   );
 }

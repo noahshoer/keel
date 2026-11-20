@@ -1,10 +1,13 @@
 import { expect, it } from "vitest";
-import { deliveryNote, permissionHint, projectNameOf, turnOn } from "./rules";
+import { deliveryNote, projectNameOf, remindersFoot, turnOn } from "./rules";
 
-it("the switch's hint says when the system blocks reminders", () => {
-  expect(permissionHint("denied", true)).toBe("Blocked by the system");
-  expect(permissionHint("granted", true)).toBe("On");
-  expect(permissionHint("prompt", false)).toBe("Off");
+it("the switch's footer says when the system blocks reminders, else how they arrive", () => {
+  expect(remindersFoot("denied", true)).toBe("Notifications are blocked for Keel in your system settings.");
+  expect(remindersFoot("denied", null)).toBe("Notifications are blocked for Keel in your system settings.");
+  expect(remindersFoot("granted", true)).toBe(deliveryNote(true));
+  expect(remindersFoot("prompt", false)).toBe(deliveryNote(false));
+  // Not known yet: no footer rather than a guess.
+  expect(remindersFoot("granted", null)).toBeNull();
 });
 
 it("the delivery note describes only this device", () => {
