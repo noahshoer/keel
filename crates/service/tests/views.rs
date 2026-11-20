@@ -1,7 +1,9 @@
 use chrono::NaiveDate;
+use keel_core::arrange::ArrangeNames;
 use keel_core::commands::Action;
 use keel_core::ids::Id;
-use keel_core::model::{Due, Priority};
+use keel_core::model::{Due, Priority, Task};
+use keel_core::views::{self, CardMode, CountPages, DateGroupMode};
 
 mod common;
 use common::{d, Fx, NewTask};
@@ -55,27 +57,65 @@ fn sidebar_counts_match_what_each_view_lists() {
     f.task("far off", &work, Some("2026-12-25"), Priority::None);
     f.task("undated", &work, None, Priority::None);
 
+    // Each number is the cards the page draws from the service's own view.
+    // `drawn` restates the counting rule on purpose, so this checks it too.
     let days = 14;
     let all = f.svc.all_tasks_at(today()).unwrap();
-    let counts = keel_core::views::sidebar_counts(&all, today(), days, true);
+    let projects = f.svc.list_projects().unwrap();
+    let pages = CountPages {
+        names: ArrangeNames {
+            projects: &projects,
+            sections: &[],
+            labels: &[],
+        },
+        arrangements: &[],
+    };
+    let drawn = |groups: Vec<Vec<Task>>, mode: CardMode| -> usize {
+        groups
+            .into_iter()
+            .map(|g| {
+                let cards = views::cards(g, &all, mode, today());
+                match mode {
+                    CardMode::Grouped => cards
+                        .iter()
+                        .map(|c| usize::from(c.head_matches) + c.rows.len())
+                        .sum(),
+                    _ => cards.len(),
+                }
+            })
+            .sum()
+    };
+    let dated = |kind: DateGroupMode, tasks: Vec<Task>| -> Vec<Vec<Task>> {
+        views::date_groups(kind, tasks, today())
+            .into_iter()
+            .map(|g| g.tasks)
+            .collect()
+    };
     let today_view = f.svc.today_view_at(today()).unwrap();
-    assert_eq!(counts.today, today_view.len());
     let window = f.svc.upcoming_view_at(today(), days).unwrap();
-    assert_eq!(
-        counts.upcoming,
-        keel_core::views::upcoming_tasks(today_view, window, today()).len()
-    );
-    let counts = keel_core::views::sidebar_counts(&all, today(), days, false);
-    for project in [&work, &inbox] {
-        let listed = f.svc.project_view_at(project.as_str(), today()).unwrap();
-        let top_level = listed.iter().filter(|t| t.parent_id.is_none()).count();
-        let counted = counts
-            .projects
-            .iter()
-            .find(|c| &c.project_id == project)
-            .map_or(0, |c| c.count);
-        assert_eq!(counted, top_level, "{project:?}");
+    let upcoming = views::upcoming_tasks(today_view.clone(), window, today());
+    for (show, mode, project_mode) in [
+        (true, CardMode::Grouped, CardMode::Grouped),
+        (false, CardMode::Heads, CardMode::TopLevel),
+    ] {
+        let counts = views::sidebar_counts(&all, &pages, today(), days, show);
+        let today_cards = drawn(dated(DateGroupMode::Today, today_view.clone()), mode);
+        assert_eq!(counts.today, today_cards, "today, shown {show}");
+        let upcoming_cards = drawn(dated(DateGroupMode::Upcoming, upcoming.clone()), mode);
+        assert_eq!(counts.upcoming, upcoming_cards, "upcoming, shown {show}");
+        for project in [&work, &inbox] {
+            let listed = f.svc.project_view_at(project.as_str(), today()).unwrap();
+            let counted = counts
+                .projects
+                .iter()
+                .find(|c| &c.project_id == project)
+                .map_or(0, |c| c.count);
+            assert_eq!(counted, drawn(vec![listed], project_mode), "{project:?}");
+        }
     }
+    // The sub-task due today under a parent due later is a card in each group.
+    let hidden = views::sidebar_counts(&all, &pages, today(), days, false);
+    assert_eq!((hidden.today, hidden.upcoming), (3, 4));
 }
 
 #[test]

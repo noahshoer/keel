@@ -71,9 +71,9 @@ it("today splits overdue from today, rows name their project", async () => {
   const { container } = await show({ kind: "today" });
   expect(container.querySelector(".view-title")?.textContent).toBe("Today");
   expect(titles(container)).toEqual(["Overdue", "Today"]);
-  expect(contents(container)).toEqual(["File the taxes", "Do laundry"]);
+  expect(contents(container)).toEqual(["File the taxes", "Do laundry", "Pack for the trip"]);
   // Classes Demo.swift and the sim checks query.
-  expect(container.querySelectorAll(".task-row")).toHaveLength(2);
+  expect(container.querySelectorAll(".task-row")).toHaveLength(3);
   const laundry = screen.getByText("Do laundry").closest(".task-row");
   expect(laundry?.querySelector(".task-count")?.textContent).toBe("0 of 1");
   expect(laundry?.querySelector(".task-project")?.textContent).toBe("Home / Chores");
@@ -81,7 +81,12 @@ it("today splits overdue from today, rows name their project", async () => {
 
 it("the setting shows sub-tasks under their parents, in dated and project lists", async () => {
   const today = await show({ kind: "today" }, false, true);
-  expect(contents(today.container)).toEqual(["File the taxes", "Do laundry", "Wash the sheets"]);
+  expect(contents(today.container)).toEqual([
+    "File the taxes",
+    "Do laundry",
+    "Wash the sheets",
+    "Pack for the trip",
+  ]);
   today.unmount();
   const off = await show({ kind: "project", id: "p-trip", name: "Trip" });
   await screen.findByText("Pack for the trip");
@@ -680,6 +685,7 @@ it("today grouped like Noah's example", async () => {
     "errand",
     "phone",
     "No label",
+    "errand",
   ]);
 });
 
@@ -746,6 +752,7 @@ it("upcoming order only keeps days", async () => {
       "File the taxes",
       "Call the dentist",
       "Do laundry",
+      "Pack for the trip",
       "Buy groceries",
     ]);
     before.unmount();
@@ -761,6 +768,7 @@ it("upcoming order only keeps days", async () => {
       "File the taxes",
       "Do laundry",
       "Call the dentist",
+      "Pack for the trip",
       "Buy groceries",
     ]);
   } finally {
@@ -812,7 +820,7 @@ it("a broken remembered filter marks the chip and the list still shows every tas
   const chip = container.querySelector(".arrange-chip") as HTMLElement;
   expect(chip.classList.contains("problem")).toBe(true);
   expect(chip.title).not.toBe("");
-  expect(contents(container)).toEqual(["File the taxes", "Do laundry"]);
+  expect(contents(container)).toEqual(["File the taxes", "Do laundry", "Pack for the trip"]);
 });
 
 // The filter panel (issue #7).

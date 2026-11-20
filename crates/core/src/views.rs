@@ -1,13 +1,13 @@
 //! Pure date helpers shared by the service views and the UI (Todoist-style
 //! due chips and grouping). `today` is always injected.
 
-use std::collections::HashSet;
-
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
+use crate::arrange::{apply_filter, arrange, ArrangeNames, PlacedArrangement, ViewPlace};
 use crate::calendar::{MONTHS_SHORT, WEEKDAYS_LONG};
 use crate::ids::Id;
+use crate::model::Section;
 use crate::model::{contains_name, parse_ymd_prefix, ymd, Due, Label, Task};
 use crate::streak;
 
@@ -219,49 +219,164 @@ pub struct SidebarCounts {
     pub projects: Vec<ProjectCount>,
 }
 
-/// Counts what each view lists: Today has what's due or overdue, Upcoming also
-/// has the next `upcoming_days` days, and a project has its open tasks. With
-/// `show_subtasks` off, a sub-task counts as its top-level parent's one row and
-/// a project counts only its top-level tasks.
+/// What [`sidebar_counts`] reads besides the tasks: the names a page's
+/// filter and headings read, and every page's saved arrangement.
+#[derive(Default)]
+pub struct CountPages<'a> {
+    pub names: ArrangeNames<'a>,
+    pub arrangements: &'a [PlacedArrangement],
+}
+
+/// A page with a number in the sidebar.
+enum CountedPage<'a> {
+    Today,
+    Upcoming,
+    Project(&'a Id),
+}
+
+/// The numbers beside the sidebar's rows: how many cards each page draws.
+/// Each page is read as it is drawn: its tasks (open ones due by today; also
+/// the next `upcoming_days` days; a project's open tasks), its saved filter,
+/// its groups (date groups, sections, or the arrangement's headings) and
+/// [`cards`] per group. With `show_subtasks` on, every listed task counts.
 pub fn sidebar_counts(
     all: &[Task],
+    pages: &CountPages,
     today: NaiveDate,
     upcoming_days: i64,
     show_subtasks: bool,
 ) -> SidebarCounts {
-    let end = today + chrono::Duration::days(upcoming_days);
-    let mut due_today = HashSet::new();
-    let mut upcoming = HashSet::new();
-    let mut projects: Vec<ProjectCount> = Vec::new();
-    for t in all.iter().filter(|t| !t.is_deleted && !is_done(t, today)) {
-        if let Some(d) = due_date_of(t) {
-            let row = if show_subtasks {
-                &t.id
-            } else {
-                &root(t, all).id
-            };
-            if d <= today {
-                due_today.insert(row);
-            }
-            if d < end {
-                upcoming.insert(row);
-            }
-        }
-        if t.parent_id.is_some() && !show_subtasks {
-            continue;
-        }
-        match projects.iter_mut().find(|c| c.project_id == t.project_id) {
-            Some(c) => c.count += 1,
-            None => projects.push(ProjectCount {
-                project_id: t.project_id.clone(),
-                count: 1,
-            }),
+    let open: Vec<&Task> = all.iter().filter(|t| !t.is_deleted && !t.checked).collect();
+    // Open tasks due before `limit`, in date order (date groups run by day).
+    let due_before = |limit: NaiveDate| {
+        let mut tasks: Vec<(NaiveDate, &Task)> = open
+            .iter()
+            .filter_map(|t| due_date_of(t).map(|d| (d, *t)))
+            .filter(|(d, _)| *d < limit)
+            .collect();
+        tasks.sort_by_key(|(d, _)| *d);
+        tasks.into_iter().map(|(_, t)| t.clone()).collect()
+    };
+    let count = |page: CountedPage, tasks: Vec<Task>| {
+        page_count(page, tasks, all, pages, today, show_subtasks)
+    };
+    // Each project's open tasks, projects in first-seen order.
+    let mut by_project: Vec<(&Id, Vec<Task>)> = Vec::new();
+    for t in &open {
+        match by_project.iter_mut().find(|(id, _)| *id == &t.project_id) {
+            Some((_, tasks)) => tasks.push((*t).clone()),
+            None => by_project.push((&t.project_id, vec![(*t).clone()])),
         }
     }
+    let projects = by_project
+        .into_iter()
+        .map(|(id, tasks)| ProjectCount {
+            project_id: id.clone(),
+            count: count(CountedPage::Project(id), tasks),
+        })
+        .filter(|c| c.count > 0)
+        .collect();
     SidebarCounts {
-        today: due_today.len(),
-        upcoming: upcoming.len(),
+        today: count(
+            CountedPage::Today,
+            due_before(today + chrono::Duration::days(1)),
+        ),
+        upcoming: count(
+            CountedPage::Upcoming,
+            due_before(today + chrono::Duration::days(upcoming_days)),
+        ),
         projects,
+    }
+}
+
+/// How many cards `page` draws from `tasks` (see [`sidebar_counts`]).
+fn page_count(
+    page: CountedPage,
+    tasks: Vec<Task>,
+    all: &[Task],
+    pages: &CountPages,
+    today: NaiveDate,
+    show_subtasks: bool,
+) -> usize {
+    let place = match page {
+        CountedPage::Today => ViewPlace::Today,
+        CountedPage::Upcoming => ViewPlace::Upcoming,
+        CountedPage::Project(id) => ViewPlace::Project { id: id.clone() },
+    };
+    let arrangement = pages
+        .arrangements
+        .iter()
+        .find(|p| p.place == place)
+        .map(|p| &p.arrangement)
+        .filter(|a| !a.is_default());
+    let filtered = arrangement.is_some_and(|a| a.flags().filtered);
+    let mode = match page {
+        _ if show_subtasks => CardMode::Grouped,
+        // A filtered project page draws a matched sub-task under its parent.
+        CountedPage::Project(_) if !filtered => CardMode::TopLevel,
+        _ => CardMode::Heads,
+    };
+    let own_groups = |tasks: Vec<Task>| match page {
+        CountedPage::Today => day_groups(DateGroupMode::Today, tasks, today),
+        CountedPage::Upcoming => day_groups(DateGroupMode::Upcoming, tasks, today),
+        CountedPage::Project(id) => section_groups(id, tasks, pages.names.sections),
+    };
+    let groups: Vec<Vec<Task>> = match arrangement {
+        None => own_groups(tasks),
+        // Without headings the page keeps its own groups, holding what the
+        // filter kept.
+        Some(a) if a.groups.is_empty() => {
+            own_groups(apply_filter(tasks, &a.filter, &pages.names, today).0)
+        }
+        Some(a) => arrange(tasks, a, &pages.names, today)
+            .groups
+            .into_iter()
+            .map(|g| g.tasks)
+            .collect(),
+    };
+    groups
+        .into_iter()
+        .map(|g| drawn(&card_shapes(g, all, mode, today, |_| ()), mode))
+        .sum()
+}
+
+/// Today's or Upcoming's date groups.
+fn day_groups(mode: DateGroupMode, tasks: Vec<Task>, today: NaiveDate) -> Vec<Vec<Task>> {
+    date_groups(mode, tasks, today)
+        .into_iter()
+        .map(|g| g.tasks)
+        .collect()
+}
+
+/// A project's unsectioned tasks, then each of its sections' tasks.
+fn section_groups(project: &Id, tasks: Vec<Task>, sections: &[Section]) -> Vec<Vec<Task>> {
+    let own: Vec<&Section> = sections
+        .iter()
+        .filter(|s| &s.project_id == project)
+        .collect();
+    let in_section = |t: &Task, s: &Section| t.section_id.as_ref() == Some(&s.id);
+    let mut groups = vec![tasks
+        .iter()
+        .filter(|t| !own.iter().any(|s| in_section(t, s)))
+        .cloned()
+        .collect()];
+    groups.extend(
+        own.iter()
+            .map(|s| tasks.iter().filter(|t| in_section(t, s)).cloned().collect()),
+    );
+    groups
+}
+
+/// How many entries one group's cards add to the page's count: one per card
+/// while sub-tasks are hidden (a grey context head too, since it's drawn);
+/// with them shown, every listed task that matched, not a context head.
+fn drawn(cards: &[Shaped<()>], mode: CardMode) -> usize {
+    match mode {
+        CardMode::Grouped => cards
+            .iter()
+            .map(|c| usize::from(c.head_matches) + c.rows.len())
+            .sum(),
+        CardMode::TopLevel | CardMode::Heads => cards.len(),
     }
 }
 
@@ -375,12 +490,38 @@ fn root_where<'a>(task: &'a Task, all: &'a [Task], keep: impl Fn(&Task) -> bool)
 
 /// Groups a view's matched tasks into cards (see `CardMode`). Cards keep the
 /// order of their first matched member; rows keep the input order.
-pub fn cards(mut matched: Vec<Task>, all: &[Task], mode: CardMode, today: NaiveDate) -> Vec<Card> {
-    matched.retain(|t| !repeating_done(t, today));
+pub fn cards(matched: Vec<Task>, all: &[Task], mode: CardMode, today: NaiveDate) -> Vec<Card> {
     let row = |task: Task| {
         let progress = progress(&task.id, all, today);
         CardRow { task, progress }
     };
+    card_shapes(matched, all, mode, today, row)
+        .into_iter()
+        .map(|c| Card {
+            head: c.head,
+            head_matches: c.head_matches,
+            rows: c.rows,
+        })
+        .collect()
+}
+
+/// A card built from rows of any kind: [`cards`] makes `CardRow`s, and the
+/// sidebar counts cards without working out each row's progress.
+struct Shaped<R> {
+    head: R,
+    head_matches: bool,
+    rows: Vec<R>,
+}
+
+/// [`cards`]' grouping, with `row` making each row.
+fn card_shapes<R>(
+    mut matched: Vec<Task>,
+    all: &[Task],
+    mode: CardMode,
+    today: NaiveDate,
+    row: impl Fn(Task) -> R,
+) -> Vec<Shaped<R>> {
+    matched.retain(|t| !repeating_done(t, today));
     if mode == CardMode::TopLevel {
         // A sub-task moved alone to another project heads its own card there:
         // the walk goes only through tasks in the same project.
@@ -390,14 +531,14 @@ pub fn cards(mut matched: Vec<Task>, all: &[Task], mode: CardMode, today: NaiveD
             .collect();
         return tops
             .into_iter()
-            .map(|t| Card {
+            .map(|t| Shaped {
                 head: row(t),
                 head_matches: true,
                 rows: Vec::new(),
             })
             .collect();
     }
-    let mut out: Vec<(Id, Card)> = Vec::new();
+    let mut out: Vec<(Id, Shaped<R>)> = Vec::new();
     for task in matched {
         let root_task = root(&task, all);
         let root_id = root_task.id.clone();
@@ -409,7 +550,7 @@ pub fn cards(mut matched: Vec<Task>, all: &[Task], mode: CardMode, today: NaiveD
                 let head = unmatched_head.unwrap_or_else(|| task.clone());
                 out.push((
                     root_id,
-                    Card {
+                    Shaped {
                         head: row(head),
                         head_matches: is_root,
                         rows: Vec::new(),
@@ -707,6 +848,7 @@ mod time_tests {
 #[cfg(test)]
 mod sidebar_count_mode_tests {
     use super::sidebar_counts;
+    use super::CountPages;
     use crate::ids::Id;
     use crate::model::{Due, Task};
     use chrono::NaiveDate;
@@ -733,7 +875,7 @@ mod sidebar_count_mode_tests {
 
     #[test]
     fn hidden_subtasks_count_the_rows_a_view_shows() {
-        let c = sidebar_counts(&fixture(), today(), 14, false);
+        let c = sidebar_counts(&fixture(), &CountPages::default(), today(), 14, false);
         assert_eq!(c.today, 2);
         assert_eq!(c.upcoming, 2);
         assert_eq!(c.projects[0].count, 2);
@@ -741,7 +883,7 @@ mod sidebar_count_mode_tests {
 
     #[test]
     fn shown_subtasks_all_count() {
-        let c = sidebar_counts(&fixture(), today(), 14, true);
+        let c = sidebar_counts(&fixture(), &CountPages::default(), today(), 14, true);
         assert_eq!(c.today, 3);
         assert_eq!(c.upcoming, 3);
         assert_eq!(c.projects[0].count, 5);
@@ -1509,6 +1651,7 @@ mod label_group_tests {
 
 #[cfg(test)]
 mod sidebar_count_tests {
+    use super::CountPages;
     use super::{sidebar_counts, ProjectCount};
     use crate::ids::Id;
     use crate::model::{parse_ymd, Due, Task};
@@ -1542,7 +1685,10 @@ mod sidebar_count_tests {
             task("next", "a", Some("2026-11-02")),
             task("none", "a", None),
         ];
-        assert_eq!(sidebar_counts(&all, today(), 7, false).today, 2);
+        assert_eq!(
+            sidebar_counts(&all, &CountPages::default(), today(), 7, false).today,
+            2
+        );
     }
 
     #[test]
@@ -1554,7 +1700,10 @@ mod sidebar_count_tests {
             task("past_window", "a", Some("2026-11-08")),
             task("none", "a", None),
         ];
-        assert_eq!(sidebar_counts(&all, today(), 7, false).upcoming, 3);
+        assert_eq!(
+            sidebar_counts(&all, &CountPages::default(), today(), 7, false).upcoming,
+            3
+        );
     }
 
     #[test]
@@ -1565,7 +1714,13 @@ mod sidebar_count_tests {
         let mut done = task("done", "a", None);
         done.checked = true;
         let other = task("other", "b", None);
-        let counts = sidebar_counts(&[parent, sub, done, other], today(), 7, false);
+        let counts = sidebar_counts(
+            &[parent, sub, done, other],
+            &CountPages::default(),
+            today(),
+            7,
+            false,
+        );
         assert_eq!(of(&counts.projects, "a"), 1);
         assert_eq!(of(&counts.projects, "b"), 1);
         assert_eq!(of(&counts.projects, "none"), 0);
@@ -1580,7 +1735,13 @@ mod sidebar_count_tests {
         done.checked = true;
         let mut gone = task("gone", "a", Some(TODAY));
         gone.is_deleted = true;
-        let counts = sidebar_counts(&[parent, sub, done, gone], today(), 7, true);
+        let counts = sidebar_counts(
+            &[parent, sub, done, gone],
+            &CountPages::default(),
+            today(),
+            7,
+            true,
+        );
         assert_eq!(counts.today, 2);
         assert_eq!(counts.upcoming, 2);
         assert_eq!(of(&counts.projects, "a"), 2);
@@ -1835,5 +1996,219 @@ mod occurrence_tests {
         assert!(!occurs_on(&t, d(11, 10)));
         assert!(!occurs_in(&t, d(11, 10), d(11, 30)));
         assert!(!occurs_after(&t, d(11, 9)));
+    }
+}
+
+#[cfg(test)]
+mod count_page_tests {
+    //! The drawer counts the cards each page draws (HIG step 8, option A).
+    use super::{sidebar_counts, CountPages, SidebarCounts};
+    use crate::arrange::{ArrangeNames, Arrangement, PlacedArrangement, SortField, ViewPlace};
+    use crate::ids::Id;
+    use crate::model::{Due, Label, LastCompletion, Priority, Project, Section, Task};
+    use chrono::NaiveDate;
+
+    const TODAY: &str = "2026-11-20";
+
+    fn today() -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 11, 20).unwrap()
+    }
+
+    fn task(name: &str, project: &str, parent: Option<&str>, due: Option<&str>) -> Task {
+        let mut t = Task::new(name, Id::from(project));
+        t.id = Id::from(name);
+        t.parent_id = parent.map(Id::from);
+        t.due = due.map(|d| Due::new(d, d));
+        t
+    }
+
+    fn counts(all: &[Task], show: bool) -> SidebarCounts {
+        sidebar_counts(all, &CountPages::default(), today(), 7, show)
+    }
+
+    fn project(c: &SidebarCounts, id: &str) -> usize {
+        c.projects
+            .iter()
+            .find(|p| p.project_id == Id::from(id))
+            .map_or(0, |p| p.count)
+    }
+
+    /// Counts with saved arrangements and the names their filters read.
+    struct Pages {
+        projects: Vec<Project>,
+        sections: Vec<Section>,
+        labels: Vec<Label>,
+        placed: Vec<PlacedArrangement>,
+    }
+
+    impl Pages {
+        fn new() -> Pages {
+            let mut a = Project::new("Alpha");
+            a.id = Id::from("a");
+            Pages {
+                projects: vec![a],
+                sections: Vec::new(),
+                labels: Vec::new(),
+                placed: Vec::new(),
+            }
+        }
+        fn place(mut self, place: ViewPlace, filter: &str, groups: Vec<SortField>) -> Pages {
+            self.placed.push(PlacedArrangement {
+                place,
+                arrangement: Arrangement {
+                    filter: filter.into(),
+                    groups,
+                    order: Vec::new(),
+                },
+            });
+            self
+        }
+        fn counts(&self, all: &[Task], show: bool) -> SidebarCounts {
+            let pages = CountPages {
+                names: ArrangeNames {
+                    projects: &self.projects,
+                    sections: &self.sections,
+                    labels: &self.labels,
+                },
+                arrangements: &self.placed,
+            };
+            sidebar_counts(all, &pages, today(), 7, show)
+        }
+    }
+
+    #[test]
+    fn a_parent_and_its_sub_task_due_today_are_one_card() {
+        let all = [
+            task("par", "a", None, Some(TODAY)),
+            task("sub", "a", Some("par"), Some(TODAY)),
+        ];
+        assert_eq!(counts(&all, false).today, 1);
+        assert_eq!(counts(&all, true).today, 2);
+    }
+
+    #[test]
+    fn overdue_and_today_are_separate_groups_on_today() {
+        let all = [
+            task("par", "a", None, Some("2026-11-18")),
+            task("sub", "a", Some("par"), Some(TODAY)),
+        ];
+        assert_eq!(counts(&all, false).today, 2);
+        assert_eq!(counts(&all, true).today, 2);
+    }
+
+    #[test]
+    fn each_upcoming_day_draws_its_own_card() {
+        let all = [
+            task("par", "a", None, Some("2026-11-21")),
+            task("sub", "a", Some("par"), Some(TODAY)),
+        ];
+        let hidden = counts(&all, false);
+        assert_eq!((hidden.today, hidden.upcoming), (1, 2));
+        let shown = counts(&all, true);
+        assert_eq!((shown.today, shown.upcoming), (1, 2));
+    }
+
+    #[test]
+    fn a_sub_task_moved_alone_heads_a_card_in_its_new_project() {
+        let all = [
+            task("par", "a", None, None),
+            task("sub", "b", Some("par"), None),
+        ];
+        let hidden = counts(&all, false);
+        assert_eq!((project(&hidden, "a"), project(&hidden, "b")), (1, 1));
+        let shown = counts(&all, true);
+        assert_eq!((project(&shown, "a"), project(&shown, "b")), (1, 1));
+    }
+
+    #[test]
+    fn a_section_splitting_parent_from_sub_task() {
+        let mut pages = Pages::new();
+        let mut s = Section::new(Id::from("a"), "Later", 1);
+        s.id = Id::from("s");
+        pages.sections.push(s);
+        let par = task("par", "a", None, None);
+        let mut sub = task("sub", "a", Some("par"), None);
+        sub.section_id = Some(Id::from("s"));
+        let all = [par, sub];
+        // Hidden: only the parent's card (the sub-task folds into its count).
+        assert_eq!(project(&pages.counts(&all, false), "a"), 1);
+        // Shown: the parent, and the sub-task under a grey head in its section.
+        assert_eq!(project(&pages.counts(&all, true), "a"), 2);
+    }
+
+    #[test]
+    fn a_repeating_sub_task_done_until_its_next_date_is_not_counted() {
+        let par = task("par", "a", None, Some("2026-11-22"));
+        let mut sub = task("sub", "a", Some("par"), None);
+        sub.due = Some(Due {
+            is_recurring: true,
+            ..Due::new("2026-11-21", "every day")
+        });
+        sub.last_completion = Some(LastCompletion {
+            moved_to: "2026-11-21".into(),
+            date: TODAY.into(),
+            streak_current: 0,
+            streak_best: 0,
+            streak_last_period: None,
+            moved_from: None,
+            completed_on: Some(TODAY.into()),
+        });
+        let all = [par, sub];
+        assert_eq!(counts(&all, false).upcoming, 1);
+        assert_eq!(counts(&all, true).upcoming, 1);
+    }
+
+    #[test]
+    fn completed_tasks_are_not_counted() {
+        let mut done = task("done", "a", None, Some(TODAY));
+        done.checked = true;
+        let all = [done, task("open", "a", None, Some(TODAY))];
+        assert_eq!(counts(&all, false).today, 1);
+    }
+
+    #[test]
+    fn today_follows_its_saved_filter() {
+        let pages = Pages::new().place(ViewPlace::Today, "p1", Vec::new());
+        let mut urgent = task("urgent", "a", None, Some(TODAY));
+        urgent.priority = Priority::P1;
+        let all = [urgent, task("calm", "a", None, Some(TODAY))];
+        let c = pages.counts(&all, false);
+        assert_eq!(c.today, 1);
+        // Other pages keep their own (no) arrangement.
+        assert_eq!(c.upcoming, 2);
+        assert_eq!(project(&c, "a"), 2);
+    }
+
+    #[test]
+    fn a_filter_matching_nothing_counts_zero() {
+        let pages = Pages::new().place(ViewPlace::Today, "p1", Vec::new());
+        let all = [task("calm", "a", None, Some(TODAY))];
+        assert_eq!(pages.counts(&all, false).today, 0);
+    }
+
+    #[test]
+    fn a_filter_that_does_not_read_counts_the_whole_page() {
+        let pages = Pages::new().place(ViewPlace::Today, "#nowhere", Vec::new());
+        let all = [task("calm", "a", None, Some(TODAY))];
+        assert_eq!(pages.counts(&all, false).today, 1);
+    }
+
+    #[test]
+    fn label_headings_draw_a_two_label_task_twice() {
+        let mut pages = Pages::new().place(ViewPlace::Upcoming, "", vec![SortField::Label]);
+        pages.labels = vec![Label::new("home"), Label::new("errand")];
+        let mut both = task("both", "a", None, Some(TODAY));
+        both.labels = vec!["home".into(), "errand".into()];
+        assert_eq!(pages.counts(&[both], false).upcoming, 2);
+    }
+
+    #[test]
+    fn a_filtered_project_draws_a_matching_sub_task_under_its_parent() {
+        let pages = Pages::new().place(ViewPlace::Project { id: Id::from("a") }, "p1", Vec::new());
+        let par = task("par", "a", None, None);
+        let mut sub = task("sub", "a", Some("par"), None);
+        sub.priority = Priority::P1;
+        let all = [par, sub, task("other", "a", None, None)];
+        assert_eq!(project(&pages.counts(&all, false), "a"), 1);
     }
 }

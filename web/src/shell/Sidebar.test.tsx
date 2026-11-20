@@ -1,11 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { App } from "../app/App";
-import { UPCOMING_DAYS } from "../app/view";
-import { localToday } from "../clock";
 import { sidebarCounts } from "../core";
 import { ROW_PRESS } from "../gestures/long-press";
-import { addLabel } from "../ipc/actions";
+import { addLabel, arrangeView } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
 import { stubMedia } from "../test/media";
 import { rejectFilterCheck } from "../test/rejectCheck";
@@ -98,19 +96,48 @@ it("the fixed views, projects, labels and filters each sit in a card", async () 
   ]);
 });
 
-it("rows show how many tasks each view lists", async () => {
+// keel-core's own tests cover the rule; here each number is the page's own card count.
+const navRow = (name: string) => within(sidebar()).getByText(name).closest(".nav-item") as HTMLElement;
+const number = (name: string) => navRow(name).querySelector(".count")?.textContent ?? "0";
+const drawnCards = () => String(document.querySelectorAll(".main .task-card").length);
+
+async function open(name: string) {
+  fireEvent.click(navRow(name));
+  await waitFor(() => expect(title()).toBe(name));
+}
+
+it("each row's number is how many cards its page draws", async () => {
   await start();
-  const count = (name: string) =>
-    within(sidebar()).getByText(name).closest(".nav-item")?.querySelector(".count")?.textContent;
-  // From the mock's tasks, through keel-core's rule (its own tests cover the rule).
-  const all = await invoke("all_tasks", {});
-  const counts = sidebarCounts(all, localToday(), UPCOMING_DAYS, false);
-  const ofProject = (id: string) => String(counts.projects.find((c) => c.project_id === id)?.count ?? "");
-  expect(count("Today")).toBe(String(counts.today));
-  expect(count("Upcoming")).toBe(String(counts.upcoming));
-  expect(count("Inbox")).toBe(ofProject("p-inbox"));
-  expect(count("Home")).toBe(ofProject("p-home"));
-  expect(count("Home")).not.toBe("");
+  for (const name of ["Today", "Upcoming", "Inbox", "Home", "Trip"]) {
+    await open(name);
+    await waitFor(() => expect(drawnCards()).toBe(number(name)));
+  }
+  expect(number("Today")).not.toBe("0");
+});
+
+it("a page's saved filter changes its number", async () => {
+  await arrangeView({ kind: "today" }, { filter: "p1", groups: [], order: [] });
+  await start();
+  await open("Today");
+  await waitFor(() => expect(drawnCards()).toBe("1"));
+  expect(number("Today")).toBe("1");
+});
+
+it("a project headed by label counts its cards under each heading", async () => {
+  await arrangeView({ kind: "project", id: "p-home" }, { filter: "", groups: ["label"], order: [] });
+  await start();
+  await open("Home");
+  await waitFor(() => expect(document.querySelector(".arrange-sub, .section-title")).not.toBeNull());
+  expect(number("Home")).toBe(drawnCards());
+});
+
+it("with sub-tasks shown, a filtered page counts each listed task", async () => {
+  localStorage.setItem("show-subtasks", "1");
+  await arrangeView({ kind: "today" }, { filter: "@errand", groups: [], order: [] });
+  await start();
+  await open("Today");
+  await waitFor(() => expect(document.querySelectorAll(".main .task-row").length).toBe(2));
+  expect(number("Today")).toBe("2");
 });
 
 it("typing a desktop search doesn't count the sidebar's tasks again", async () => {

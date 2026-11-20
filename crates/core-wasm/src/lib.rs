@@ -11,7 +11,7 @@
 //! strings are parsed here, everything else is `keel_core`'s.
 
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Weekday};
-use keel_core::arrange::{self, ArrangeNames, Arrangement};
+use keel_core::arrange::{self, ArrangeNames, Arrangement, PlacedArrangement};
 use keel_core::calendar;
 use keel_core::editor::{self, EditorValues, Pick, ReminderDraft};
 use keel_core::filter;
@@ -123,17 +123,36 @@ pub fn streak_text(
 }
 
 /// `views::sidebar_counts`: the numbers beside the sidebar's rows.
+#[allow(clippy::too_many_arguments)]
 #[wasm_bindgen(js_name = sidebarCounts, unchecked_return_type = "import('../../bindings').SidebarCounts")]
 pub fn sidebar_counts(
     #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] all: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').PlacedArrangement[]")]
+    arrangements: JsValue,
     today: &str,
     upcoming_days: i32,
     show_subtasks: bool,
 ) -> Result<JsValue, JsError> {
     let all: Vec<Task> = input("all", all)?;
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    let arrangements: Vec<PlacedArrangement> = input("arrangements", arrangements)?;
     let today = date(today)?;
+    let pages = views::CountPages {
+        names: ArrangeNames {
+            projects: &projects,
+            sections: &sections,
+            labels: &labels,
+        },
+        arrangements: &arrangements,
+    };
     output(&views::sidebar_counts(
         &all,
+        &pages,
         today,
         i64::from(upcoming_days),
         show_subtasks,

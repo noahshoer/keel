@@ -25,7 +25,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 5 | [05-quick-add.md](hig-design/05-quick-add.md) | Date pill stays in view; date and priority look different | — | done (design/hig, 2026-11-19; A, tomorrow teal, reminders pink; [artifact](https://claude.ai/artifact/Wkr6D9hm8FyziaSXPvXZZ8), [plan](2026-11-14-quick-add-pills.md)) |
 | 6 | [06-add-rows.md](hig-design/06-add-rows.md) | One style for "Add …" rows | — | done (design/hig, 2026-11-20; A; [plan](2026-11-19-add-rows.md), [artifact](https://claude.ai/artifact/PA3tkjyV2qwgPUBMRotfjG)) |
 | 7 | [07-settings-footers.md](hig-design/07-settings-footers.md) | Settings explanations as section footers | — | done (design/hig, 2026-11-20; footers + ⓘ; [artifact](https://claude.ai/artifact/QB2PEdVYJE2mLszyFFqufM), [plan](2026-11-20-settings-footers.md)) |
-| 8 | [08-counts.md](hig-design/08-counts.md) | Drawer counts match the page | — | todo |
+| 8 | [08-counts.md](hig-design/08-counts.md) | Drawer counts match the page | — | done (design/hig, 2026-11-20; A, counts follow the page's filter; [artifact](https://claude.ai/artifact/XjywyZsyYvyPSxPzxJLpmF), [plan](2026-11-20-drawer-counts.md)) |
 | 9 | [09-sidebar-forms.md](hig-design/09-sidebar-forms.md) | Sidebar add forms, rename, delete question, theme button | — | todo |
 | 10 | [10-sheets.md](hig-design/10-sheets.md) | One sheet anatomy for filter, sort and pickers | — | todo |
 | 11 | [11-menus.md](hig-design/11-menus.md) | One menu style, with toggle states | — | todo |

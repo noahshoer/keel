@@ -138,8 +138,18 @@ export function Sidebar({
   const today = localToday();
   const { show: showSubtasks } = useContext(ShowSubtasksContext);
   const counts = useMemo(
-    () => sidebarCounts(loaded.all, today, UPCOMING_DAYS, showSubtasks),
-    [loaded.all, today, showSubtasks],
+    () =>
+      sidebarCounts(
+        loaded.all,
+        loaded.projects,
+        loaded.sections,
+        loaded.labels,
+        loaded.arrangements,
+        today,
+        UPCOMING_DAYS,
+        showSubtasks,
+      ),
+    [loaded.all, loaded.projects, loaded.sections, loaded.labels, loaded.arrangements, today, showSubtasks],
   );
   const ofProject = (id: Id) => counts.projects.find((c) => c.project_id === id)?.count ?? 0;
   const countOf = { inbox: ofProject(loaded.inbox.id), today: counts.today, upcoming: counts.upcoming };
