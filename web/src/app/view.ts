@@ -1,8 +1,8 @@
 // Which list the main pane shows, and the screen's rules per view: title,
-// subtitle, empty text, motion, and which keel-core card mode it asks for
-// (crates/ui/src/main.rs `View`, `view_mode`, `view_motion`, `MainPane`).
-// Picking a mode decides nothing about a task; the grouping is keel-core's.
-import type { CardMode, Id, SearchScope } from "../bindings";
+// subtitle, empty text, motion, and which kind of page keel-core draws
+// (crates/ui/src/main.rs `View`, `view_motion`, `MainPane`). How a page
+// groups its tasks into cards is keel-core's (`pageCards`).
+import type { Id, PageKind, SearchScope } from "../bindings";
 import { daySubtitle } from "../core";
 
 export type View =
@@ -49,13 +49,21 @@ export function sameView(a: View, b: View): boolean {
   return viewKey(a) === viewKey(b);
 }
 
-/**
- * With sub-tasks shown, every view groups each match under its top-level parent.
- * Otherwise project views show top-level tasks, and the others those tasks' parents too.
- */
-export function viewMode(v: View, showSubtasks: boolean): CardMode {
-  if (showSubtasks) return "Grouped";
-  return v.kind === "inbox" || v.kind === "project" ? "TopLevel" : "Heads";
+/** The kind of list a view is, for keel-core's `pageCards` (which picks how it draws its cards); Search has none. */
+export function pageKind(v: View, inbox: Id): PageKind | null {
+  switch (v.kind) {
+    case "inbox":
+      return { kind: "project", id: inbox };
+    case "project":
+      return { kind: "project", id: v.id };
+    case "today":
+    case "upcoming":
+    case "label":
+    case "filter":
+      return { kind: v.kind };
+    case "search":
+      return null;
+  }
 }
 
 /** Search slides in over the page and back out, like an iOS push / pop; everything else fades. */

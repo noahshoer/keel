@@ -24,7 +24,7 @@ use keel_core::recurrence::Recurrence;
 use keel_core::reminders::{self, ReminderSettings};
 use keel_core::settings::{self, MenuKind};
 use keel_core::task_view;
-use keel_core::views::{self, CardMode, DateGroupMode, Progress};
+use keel_core::views::{self, CardMode, Progress};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -231,31 +231,6 @@ pub fn cards(
     output(&views::cards(matched, &all, mode, today))
 }
 
-/// `arrange::arrange`: filters a page's tasks, groups and orders them.
-#[wasm_bindgen(js_name = arrange, unchecked_return_type = "import('../../bindings').Arranged")]
-pub fn arrange(
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] tasks: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Arrangement")]
-    arrangement: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
-    today: &str,
-) -> Result<JsValue, JsError> {
-    let tasks: Vec<Task> = input("tasks", tasks)?;
-    let arrangement: Arrangement = input("arrangement", arrangement)?;
-    let projects: Vec<Project> = input("projects", projects)?;
-    let sections: Vec<Section> = input("sections", sections)?;
-    let labels: Vec<Label> = input("labels", labels)?;
-    let today = date(today)?;
-    let names = ArrangeNames {
-        projects: &projects,
-        sections: &sections,
-        labels: &labels,
-    };
-    output(&arrange::arrange(tasks, &arrangement, &names, today))
-}
-
 /// `arrange::summary`: an arrangement in words, for the toolbar.
 #[wasm_bindgen(js_name = arrangementSummary)]
 pub fn arrangement_summary(
@@ -297,19 +272,6 @@ pub fn all_done(
 ) -> Result<bool, JsError> {
     let progress: Progress = input("progress", progress)?;
     Ok(progress.all_done())
-}
-
-/// `views::date_groups`: Today / Upcoming split into titled date groups.
-#[wasm_bindgen(js_name = dateGroups, unchecked_return_type = "import('../../bindings').DateGroup[]")]
-pub fn date_groups(
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').DateGroupMode")] mode: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] tasks: JsValue,
-    today: &str,
-) -> Result<JsValue, JsError> {
-    let mode: DateGroupMode = input("mode", mode)?;
-    let tasks: Vec<Task> = input("tasks", tasks)?;
-    let today = date(today)?;
-    output(&views::date_groups(mode, tasks, today))
 }
 
 /// `views::upcoming_tasks`: the overdue ones from Today's tasks, then the window.
