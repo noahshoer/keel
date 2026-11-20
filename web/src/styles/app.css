@@ -9,7 +9,7 @@
 :root {
   color-scheme: light;
   --hl-a: 22%;
-  --c-project: var(--label-blue); --c-reminder: var(--label-teal); --c-repeat: var(--label-purple);
+  --c-project: var(--label-blue); --c-reminder: var(--label-pink); --c-repeat: var(--label-purple);
   --app-bg: #f5f3f0;
   --page: #f5f3f0;
   --page-wide: #fbfaf8;
@@ -55,7 +55,7 @@
   --p4: #767676;
   --due-overdue: #b83328;
   --due-today: #1f6f55;
-  --due-tomorrow: #8a5200;
+  --due-tomorrow: #0b6c7a;
   --due-week: #692fc2;
   --due-later: #5a5a5a;
   --active-tint: #e6f1ec;
@@ -123,7 +123,7 @@
   --p4: #8a8a8a;
   --due-overdue: #ff7a70;
   --due-today: #5cc7a2;
-  --due-tomorrow: #ff9a14;
+  --due-tomorrow: #4ec3d4;
   --due-week: #b48aff;
   --due-later: #a8a8a8;
   --active-tint: rgba(92,199,162,.16);
@@ -191,7 +191,7 @@
   --p4: #8a8a8a;
   --due-overdue: #ff7a70;
   --due-today: #5cc7a2;
-  --due-tomorrow: #ff9a14;
+  --due-tomorrow: #4ec3d4;
   --due-week: #b48aff;
   --due-later: #a8a8a8;
   --active-tint: rgba(92,199,162,.16);
@@ -1438,7 +1438,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   /* iOS keeps its activity indicator turning under Reduce Motion; a still ring reads as broken. */
   .modal-loading { animation: spin 1.6s linear infinite !important; }
 }

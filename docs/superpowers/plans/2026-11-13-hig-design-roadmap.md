@@ -22,7 +22,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 2 | [02-dynamic-type.md](hig-design/02-dynamic-type.md) | Text follows the iPhone's text size | 1 | done (design/hig, 2026-11-13; option B + layout fixes; [artifact](https://claude.ai/artifact/Kkuvnv3xKsrRF9EKu77w74), [plan](2026-11-13-dynamic-type.md)) |
 | 3 | [03-voiceover-names.md](hig-design/03-voiceover-names.md) | Check circles say the task; distinct ••• names | — | done (design/hig, 2026-11-14; [artifact](https://claude.ai/artifact/JKVL1i8h1sQWUFML6XbJ44), [plan](2026-11-13-voiceover-names.md)) |
 | 4 | [04-small-polish.md](hig-design/04-small-polish.md) | Settings dismiss and loading, press feedback, spacing, Search placeholder | — | done (design/hig, 2026-11-14; option A; [artifact](https://claude.ai/artifact/SZJSj2irEmunsP56sHgi8R), [plan](2026-11-14-small-polish.md)) |
-| 5 | [05-quick-add.md](hig-design/05-quick-add.md) | Date pill stays in view; date and priority look different | — | todo |
+| 5 | [05-quick-add.md](hig-design/05-quick-add.md) | Date pill stays in view; date and priority look different | — | done (design/hig, 2026-11-19; A, tomorrow teal, reminders pink; [artifact](https://claude.ai/artifact/Wkr6D9hm8FyziaSXPvXZZ8), [plan](2026-11-14-quick-add-pills.md)) |
 | 6 | [06-add-rows.md](hig-design/06-add-rows.md) | One style for "Add …" rows | — | todo |
 | 7 | [07-settings-footers.md](hig-design/07-settings-footers.md) | Settings explanations as section footers | — | todo |
 | 8 | [08-counts.md](hig-design/08-counts.md) | Drawer counts match the page | — | todo |

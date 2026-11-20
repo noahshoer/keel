@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LABEL_COLORS } from "../editor/labelColors";
+import { readDecls } from "./cssDecls";
 
 // From disk: Vitest empties CSS imports, `?raw` included.
 const css = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
@@ -343,5 +344,41 @@ describe("a new-name pill with its picker open", () => {
     expect(selectors).toContain(".chip-btn.pill-new.chip-open");
     expect(selectors).toContain(".on-keyboard .pill-tinted.chip-btn.pill-new.chip-open");
     expect(rule?.body).toContain("var(--new-");
+  });
+});
+
+// HIG step 5: tomorrow and P2 shared an amber; tomorrow turned teal (Noah, 2026-11-14).
+describe.each(THEMES)("tomorrow's teal, %s", (theme, tokens) => {
+  const tomorrow = tokens["--due-tomorrow"] as string;
+  const bg = tokens["--bg"] as string;
+
+  it("is the teal labels use", () => {
+    expect(tomorrow).toBe(theme === "light" ? "#0b6c7a" : "#4ec3d4");
+    expect(tomorrow).toBe(tokens["--label-teal"]);
+  });
+
+  // Apart from today, and on a filled pill's tint: "due date colors" and "a filled pill" above.
+  it("isn't P2's color", () => {
+    expect(tomorrow).not.toBe(tokens["--p2-text"]);
+  });
+
+  it("leaves the title at least 4.5:1 over its highlight", () => {
+    const share = theme === "light" ? 0.22 : 0.36;
+    expect(css).toContain(`--hl-a: ${share * 100}%;`);
+    expect(contrast(tokens["--text"] as string, blend(tomorrow, bg, share))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// HIG step 5: the reminder bell shared tomorrow's teal; reminders turned pink (Noah, 2026-11-14).
+describe("the reminder color", () => {
+  it("is the pink labels use", () => {
+    const decl = readDecls(css).find((d) => d.selector === ":root" && d.prop === "--c-reminder");
+    expect(decl?.value).toBe("var(--label-pink)");
+  });
+
+  it.each(THEMES)("isn't tomorrow's, today's or P2's, %s", (_theme, tokens) => {
+    const pink = tokens["--label-pink"];
+    expect(pink).toBeDefined();
+    for (const t of ["--due-tomorrow", "--due-today", "--p2-text"]) expect(pink).not.toBe(tokens[t]);
   });
 });

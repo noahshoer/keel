@@ -41,32 +41,68 @@ export function revealLeft(
   return scrollLeft;
 }
 
+/** A pill's edges, in the same coordinates as the row's room. */
+export type Edges = { left: number; right: number };
+
+/**
+ * `revealLeft`, except that `keep` (when given) stays whole: the row scrolls
+ * no further than keeps it in view, and back far enough to bring it in. When
+ * the two can't both show, `keep` wins.
+ */
+export function revealKeeping(
+  scrollLeft: number,
+  from: number,
+  to: number,
+  pill: Edges,
+  keep: Edges | null,
+): number {
+  let left = revealLeft(scrollLeft, from, to, pill.left, pill.right);
+  if (keep === null) return left;
+  left = Math.max(left, scrollLeft + keep.right - to);
+  return Math.min(left, scrollLeft + keep.left - from);
+}
+
 /** The space between the last pill in view and the save button. */
 const SAVE_GAP = 8;
 
 /**
- * Scrolls the row beside a save button to the pill a typed phrase just filled,
- * so what was understood shows. Pills are found by their `title`. Picks on the
- * pills and phrases going never move it. Without a save button (the pills wrap)
- * it does nothing.
+ * Scrolls the row beside a save button to show what was just understood: the
+ * pill a typed phrase filled or changed, or else the newest one to join the
+ * filled pills (`filled`, in the row's order; a pick by hand joins once its
+ * picker closes). `keep` names a pill that stays whole meanwhile (the date).
+ * Pills are found by their `title`. Phrases going and picks that change a
+ * filled pill never move it, and nothing does while `hold` (a picker is
+ * open). Without a save button (the pills wrap) it does nothing.
  */
-export function useRevealFilled(row: RefObject<HTMLElement | null>, typed: TypedPills): void {
+export function useRevealFilled(
+  row: RefObject<HTMLElement | null>,
+  typed: TypedPills,
+  filled: string[],
+  keep: string | null,
+  hold: boolean,
+): void {
   const before = useRef(typed);
+  const filledBefore = useRef(filled);
   useLayoutEffect(() => {
-    const pill = filledPill(before.current, typed);
+    // Held, it keeps what it last saw, so a change made meanwhile shows once it lets go.
+    if (hold) return;
+    const joined = filled.filter((p) => !filledBefore.current.includes(p));
+    const pill = filledPill(before.current, typed) ?? joined[joined.length - 1] ?? null;
     before.current = typed;
+    filledBefore.current = filled;
     const el = row.current;
-    const save = el?.parentElement?.querySelector(".btn-save");
-    const button = pill === null ? null : el?.querySelector(`[title="${pill}"]`);
-    if (!el || !save || !button) return;
+    if (pill === null || !el) return;
+    const save = el.parentElement?.querySelector(".btn-save");
+    const find = (title: string | null) => (title === null ? null : el.querySelector(`[title="${title}"]`));
+    const button = find(pill);
+    if (!save || !button) return;
     const inset = Number.parseFloat(getComputedStyle(el).paddingLeft) || 0;
-    const { left, right } = button.getBoundingClientRect();
-    el.scrollLeft = revealLeft(
+    el.scrollLeft = revealKeeping(
       el.scrollLeft,
       el.getBoundingClientRect().left + inset,
       save.getBoundingClientRect().left - SAVE_GAP,
-      left,
-      right,
+      button.getBoundingClientRect(),
+      find(keep)?.getBoundingClientRect() ?? null,
     );
   });
 }

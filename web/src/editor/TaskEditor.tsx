@@ -36,7 +36,7 @@ import {
   unhighlightAt,
   withTitle,
 } from "../core";
-import { isTouch } from "../shell/device";
+import { isTouch, prefersReducedMotion } from "../shell/device";
 import { ArrowUpIcon, FlagFilledIcon, RepeatSmallIcon } from "../shell/icons";
 import { DatePicker } from "./DatePicker";
 import { DeadlinePicker } from "./DeadlinePicker";
@@ -47,6 +47,7 @@ import { LabelPicker } from "./LabelPicker";
 import { Menu, type MenuItem } from "./Menu";
 import { NewNamesPrompt } from "./NewNamesPrompt";
 import { type TypedPills, usePillFade, useRevealFilled } from "./pillFade";
+import { fillHint, fillOrder, holdOrder, rowOrder, usePillSlide } from "./pillOrder";
 import { cx, DEADLINE_TITLE, type Pop } from "./pop";
 import { ReminderPicker } from "./ReminderPicker";
 import { StreakPicker } from "./StreakPicker";
@@ -60,6 +61,23 @@ function keepFocus(e: MouseEvent<HTMLElement>): void {
 function streakPillText(view: EditorView): string {
   if (!view.shown.streak) return "+ Streak";
   return view.shown.streak_goal === null ? "Streak" : `Streak ${view.shown.streak_goal}`;
+}
+
+/**
+ * Which pills show a value, by their `title`, in the row's order: what orders
+ * them on touch and what colors the Priority, Project and Repeat pills.
+ */
+function pillsFilled(view: EditorView, values: EditorValues): Record<string, boolean> {
+  return {
+    Date: view.date_chip[1] !== null,
+    [DEADLINE_TITLE]: view.shown.deadline !== "",
+    Priority: ["1", "2", "3"].includes(view.shown.priority),
+    "Project / section": view.new_project !== null || locationChosen(view.locations, view.location),
+    Labels: view.shown.labels.length > 0 || view.new_labels.length > 0,
+    Reminders: values.reminders.length > 0,
+    Repeat: view.repeat_rule !== null,
+    Streak: view.streak_offered && view.shown.streak,
+  };
 }
 
 /** What each pill with a phrase in the title says, by the pill's `title`. */
@@ -166,6 +184,8 @@ export function TaskEditor({
   // still see the first one's effect.
   const latest = useRef(values);
   latest.current = values;
+  // The filled pills in the order they were filled (`pillOrder.ts`); a new task starts over.
+  const fill = useRef<string[]>([]);
   const today = localToday();
   const view = editorView(values, true, null, null, projects, sections, labels, today);
   const pick = (p: EditorPick) => setValues((v) => applyPick(v, p, true, projects, sections, today));
@@ -204,12 +224,23 @@ export function TaskEditor({
     latest.current = initial;
     setValues(initial);
     setPop(null);
+    // The next task's pills start over, emptied ones included.
+    fill.current = [];
     // The next task starts with its title, wherever this one ended.
     title.current?.focus();
     onSubmit(v);
   };
 
-  useRevealFilled(pillRow.ref, typedPills(view));
+  // On touch the row scrolls, so the filled pills come first, in the order they
+  // were filled. The row holds still while a picker is open (`holdOrder`).
+  const filled = pillsFilled(view, values);
+  const typed = typedPills(view);
+  fill.current = fillOrder(
+    fill.current,
+    Object.keys(filled).filter((p) => filled[p]),
+    fillHint(Object.keys(typed)),
+  );
+  useRevealFilled(pillRow.ref, typed, fill.current, filled["Date"] ? "Date" : null, open !== null);
 
   const repeatItems: MenuItem[] = view.repeat_options.map(([value, label]) => ({ value, label }));
 
@@ -222,9 +253,11 @@ export function TaskEditor({
     },
   };
 
-  const pills: ReactNode = (
-    <div ref={pillRow.ref} className="chips" onScroll={pillRow.onScroll}>
+  const pillEntries: Array<[string, ReactNode]> = [
+    [
+      "Date",
       <DatePicker
+        key="date"
         date={view.shown.date}
         time={view.shown.time}
         text={view.date_chip[0]}
@@ -243,8 +276,12 @@ export function TaskEditor({
         onChange={(date, time) => pick({ type: "date", date, time })}
         onCalendar={makeRoom}
         actions={calendarActions}
-      />
+      />,
+    ],
+    [
+      DEADLINE_TITLE,
       <DeadlinePicker
+        key="deadline"
         deadline={view.shown.deadline}
         text={view.deadline_text}
         urgent={view.deadline_urgent}
@@ -253,8 +290,12 @@ export function TaskEditor({
         setOpen={setPop}
         onChange={(date) => pick({ type: "deadline", date })}
         actions={calendarActions}
-      />
+      />,
+    ],
+    [
+      "Priority",
       <Menu
+        key="priority"
         id="priority"
         title="Priority"
         icon={<FlagFilledIcon />}
@@ -264,14 +305,14 @@ export function TaskEditor({
         selected={view.shown.priority}
         open={open}
         setOpen={setPop}
-        chipClass={
-          ["1", "2", "3"].includes(view.shown.priority)
-            ? `pill-p${view.shown.priority} pill-tinted pill-set`
-            : ""
-        }
+        chipClass={filled["Priority"] ? `pill-p${view.shown.priority} pill-tinted pill-set` : ""}
         onSelect={(value) => pick({ type: "priority", value })}
-      />
+      />,
+    ],
+    [
+      "Project / section",
       <Menu
+        key="location"
         id="location"
         title="Project / section"
         icon={locationFace(view.locations, view.location).icon}
@@ -282,15 +323,15 @@ export function TaskEditor({
         open={open}
         setOpen={setPop}
         chipClass={
-          view.new_project !== null
-            ? "pill-new"
-            : locationChosen(view.locations, view.location)
-              ? "pill-set pill-project"
-              : ""
+          view.new_project !== null ? "pill-new" : filled["Project / section"] ? "pill-set pill-project" : ""
         }
         onSelect={(value) => pick(locationPick(value))}
-      />
+      />,
+    ],
+    [
+      "Labels",
       <LabelPicker
+        key="labels"
         labels={labels}
         selected={view.shown.labels}
         text={view.labels_text}
@@ -299,8 +340,12 @@ export function TaskEditor({
         setOpen={setPop}
         onToggle={(name) => setValues((v) => toggleLabel(v, name, true, projects, sections, today))}
         onChanged={onChanged}
-      />
+      />,
+    ],
+    [
+      "Reminders",
       <ReminderPicker
+        key="reminders"
         reminders={values.reminders}
         labels={view.reminder_labels}
         text={view.reminders_text}
@@ -309,8 +354,12 @@ export function TaskEditor({
         open={open}
         setOpen={setPop}
         onChange={(drafts) => pick({ type: "reminders", drafts })}
-      />
+      />,
+    ],
+    [
+      "Repeat",
       <Menu
+        key="repeat"
         id="repeat"
         title="Repeat"
         icon={<RepeatSmallIcon />}
@@ -319,24 +368,44 @@ export function TaskEditor({
         selected={view.repeat_selected}
         open={open}
         setOpen={setPop}
-        chipClass={view.repeat_rule !== null ? "pill-set pill-repeat" : ""}
+        chipClass={filled["Repeat"] ? "pill-set pill-repeat" : ""}
         onSelect={(value) => pick({ type: "repeat", value })}
         typed={typedRepeat}
-      />
-      {view.streak_offered ? (
-        <StreakPicker
-          text={streakPillText(view)}
-          on={view.shown.streak}
-          goal={view.shown.streak_goal}
-          open={open}
-          setOpen={setPop}
-          onPick={(on, goal) => pick({ type: "streak", on, goal })}
-          onEnter={() => {
-            setPop(null);
-            title.current?.focus();
-          }}
-        />
-      ) : null}
+      />,
+    ],
+  ];
+  if (view.streak_offered)
+    pillEntries.push([
+      "Streak",
+      <StreakPicker
+        key="streak"
+        text={streakPillText(view)}
+        on={view.shown.streak}
+        goal={view.shown.streak_goal}
+        open={open}
+        setOpen={setPop}
+        onPick={(on, goal) => pick({ type: "streak", on, goal })}
+        onEnter={() => {
+          setPop(null);
+          title.current?.focus();
+        }}
+      />,
+    ]);
+  const pillTitles = pillEntries.map(([t]) => t);
+  // Desktop's pills wrap, so they keep the row's own order.
+  const shown = useRef(pillTitles);
+  shown.current = touch
+    ? holdOrder(
+        shown.current,
+        rowOrder(pillTitles, fill.current, view.streak_offered ? "Streak" : null),
+        open !== null,
+      )
+    : pillTitles;
+  const pillNodes = new Map(pillEntries);
+  usePillSlide(pillRow.ref, touch ? shown.current.join("|") : "", prefersReducedMotion);
+  const pills: ReactNode = (
+    <div ref={pillRow.ref} className="chips" onScroll={pillRow.onScroll}>
+      {shown.current.map((t) => pillNodes.get(t))}
     </div>
   );
 
