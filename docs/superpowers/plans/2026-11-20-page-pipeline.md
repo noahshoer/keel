@@ -51,3 +51,11 @@
 ### Task 4: Verify
 
 - [ ] Layout baseline from `5bab13a` and after; `scripts/layout-diff.sh` shows 0. Drawer probe in the simulator. fmt, clippy, cargo test, pnpm check.
+
+## Results (2026-11-25)
+
+- `8374f7d`: `keel_core::page` (`page_cards`, `page_mode`, `PageInput` / `PageCards` / `PageGroup` / `PageHeading`, bindings, wasm `pageCards`); `sidebar_counts` now reads `page::draw`, and step 8's `page_count` / `day_groups` / `section_groups` are gone. 9 new Rust tests; step 8's 29 count tests and the service parity test pass through the new path.
+- `76cd8c2`: `MainPane`, `SectionBlock` and `ArrangedList` render `pageCards`; `viewMode`, `listMode`, `shape`, `whole`, `shownCards` / `totalCards` and the TS section counts are gone, and so are the now-unused `arrange` / `dateGroups` wasm exports (their boundary tests moved to `pageCards`; `cards` stays, as list tests build fixtures with it). Every existing web test and both list-body snapshots pass unchanged; a new test checks no list page calls `cards` and every one calls `pageCards`.
+- Verified: `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cd web && pnpm check` (1645 tests), `scripts/check-bindings.sh`, all exit 0. Simulator layout diff against step 8's snapshot: 0 differences (3159 boxes). Drawer vs page on the simulator's data: Inbox 13, Today 16, Upcoming 16, E2E 4, Results 1, all matching; browser preview (mock): Today 3, Upcoming 4, Inbox 2, Home 2, Trip 1, all matching, no console errors.
+- TDD note: Task 1's tests were written with the module rather than strictly before it; step 8's count tests were the failing-first guard for the move.
+- Not done: label and filter pages run through `pageCards` too (they fell out naturally); the filter pages' comma groups still come from the service (`filter_view`).
