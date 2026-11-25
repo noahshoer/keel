@@ -52,6 +52,6 @@ Record decisions (with the date), artifact and plan links, adversary and design-
 
 Problems noticed during this step that belong to another step or a new issue.
 
-- The page's grouping and card-mode rule now exist twice: TypeScript (`viewMode` in `web/src/app/view.ts`, `listMode` / date groups / sections / `shape` in `MainPane.tsx`, `SectionBlock`'s mode) and keel-core (`page_count`, `day_groups`, `section_groups`). Tests keep them in step (Sidebar parity tests, the service test). A follow-up should give keel-core one `page_cards(place, …)` that both MainPane and `sidebar_counts` use (card mode is a data rule).
+- ~~The page's grouping and card-mode rule now exist twice: TypeScript (`viewMode` in `web/src/app/view.ts`, `listMode` / date groups / sections / `shape` in `MainPane.tsx`, `SectionBlock`'s mode) and keel-core (`page_count`, `day_groups`, `section_groups`). Tests keep them in step (Sidebar parity tests, the service test). A follow-up should give keel-core one `page_cards(place, …)` that both MainPane and `sidebar_counts` use (card mode is a data rule).~~ Done 2026-11-25: `keel_core::page` (`page_cards`), merged into `design/hig` in 4413a4e ([plan](../2026-11-20-page-pipeline.md)).
 - With "Show sub-tasks in lists" on, a section header's count (`SectionBlock`, `cards(...).length`) counts cards while the drawer counts listed tasks; both predate or sit outside this step.
 - `.nav-item .count` has proportional digits; `tabular-nums` (as `.task-count` has) would keep the drawer's numbers aligned. A style nit for step 9 (sidebar).
