@@ -47,6 +47,7 @@ Record decisions (with the date), artifact and plan links, adversary and design-
 ### Phone check
 
 - With Noah's real data, tap each drawer row and compare its number with the cards on the page (simulator test data and the mock matched everywhere). Nothing keyboard-related changed.
+- Speed: since 4413a4e every list page and the drawer's numbers run `pageCards` / `sidebarCounts` in wasm on each change (~20 ms natively for 1000 tasks, per the adversary). Check that opening the drawer, switching pages and ticking a task feel no slower with real data.
 
 ### Found elsewhere
 

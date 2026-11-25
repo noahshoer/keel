@@ -47,6 +47,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
 
 **Phone checks (only the phone can show)**
+- Step 8: with real data, each drawer number equals the cards on its page (Inbox, Today, Upcoming, each project; with a saved filter too). The page pipeline (`keel_core::page`, merged in 4413a4e) runs in wasm on every change: opening the drawer, switching pages and ticking a task shouldn't feel slower than before.
 - Step 7: the footers and the ⓘ note at the largest text size; the footer while iOS blocks notifications; a finger on the ⓘ.
 - Step 4: the pressed dim under a real finger; the Settings spinner on a slow first open; Settings' swipe back while it loads; the 12 pt title gap and the + room with real data.
 
