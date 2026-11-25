@@ -624,8 +624,34 @@ it("an untouched page's list body is the one it had before the feature", async (
   expect(bodyHtml(project.container)).toMatchSnapshot("project with sections");
 });
 
+it("every list page is drawn from keel-core's pageCards, not grouped here", async () => {
+  // keel-core's date groups and arrangements are no longer exported; cards is, for tests.
+  const spies = [vi.spyOn(core, "cards")];
+  const drawn = vi.spyOn(core, "pageCards");
+  try {
+    await arrangeView(homePlace, arrangement({ groups: ["label"] }));
+    const views: View[] = [
+      { kind: "today" },
+      { kind: "upcoming" },
+      { kind: "inbox" },
+      { kind: "project", id: "p-home", name: "Home" },
+      { kind: "label", name: "errand" },
+      { kind: "filter", id: "f-important", name: "Important", query: "p1" },
+    ];
+    for (const v of views) {
+      const r = await show(v);
+      await waitFor(() => expect(r.container.querySelector(".task-row")).not.toBeNull());
+      r.unmount();
+    }
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    expect(drawn).toHaveBeenCalled();
+  } finally {
+    for (const spy of [...spies, drawn]) spy.mockRestore();
+  }
+});
+
 it("untouched page is unchanged", async () => {
-  const arrangeSpy = vi.spyOn(core, "arrange");
+  const drawn = vi.spyOn(core, "pageCards");
   try {
     const today = await show({ kind: "today" });
     expect(today.container.querySelector(".arrange-sub, .arrange-empty")).toBeNull();
@@ -635,9 +661,10 @@ it("untouched page is unchanged", async () => {
     expect(container.querySelector(".arrange-empty")).toBeNull();
     expect(container.querySelectorAll(".add-section-row")).toHaveLength(1);
     expect(container.querySelectorAll(".add-task-row")).toHaveLength(2);
-    expect(arrangeSpy).not.toHaveBeenCalled();
+    // Nothing about an arrangement is asked of keel-core.
+    expect(drawn.mock.calls.every(([input]) => input.arrangement === null)).toBe(true);
   } finally {
-    arrangeSpy.mockRestore();
+    drawn.mockRestore();
   }
 });
 

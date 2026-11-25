@@ -1,14 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { Task } from "../bindings";
+import type { PageCards, PageKind, Task } from "../bindings";
 import { makeTask } from "../ipc/fixtures";
 import { loadCoreForTests } from "../test/wasm";
 import {
   allDone,
-  arrange,
   arrangementSummary,
   cards,
   chain,
-  dateGroups,
   daySubtitle,
   deadlineUrgent,
   dueBucket,
@@ -20,6 +18,7 @@ import {
   labelChoices,
   labelChosen,
   labelGroups,
+  pageCards,
   pickSetting,
   progress,
   progressLong,
@@ -36,6 +35,18 @@ import {
 beforeAll(() => {
   loadCoreForTests();
 });
+
+const page = (kind: PageKind, tasks: Task[], today: string) =>
+  pageCards(
+    { kind, tasks, filter_groups: [], arrangement: null, show_subtasks: false },
+    tasks,
+    [],
+    [],
+    [],
+    today,
+  );
+const dayHeadings = (drawn: PageCards) =>
+  drawn.groups.map((g) => (g.heading.kind === "day" ? [g.heading.title, g.heading.muted] : null));
 
 describe("keel-core over wasm", () => {
   it("due label matches Rust", () => {
@@ -123,29 +134,18 @@ describe("keel-core over wasm", () => {
     expect(allDone({ done: 0, total: 0 })).toBe(false);
   });
 
-  it("today splits overdue only when there is some", () => {
-    expect(dateGroups("Today", [dated("Laundry", "2026-10-30")], "2026-10-30").map((g) => g.title)).toEqual([
-      null,
-    ]);
-    const groups = dateGroups(
-      "Today",
-      [dated("Laundry", "2026-10-30"), dated("Taxes", "2026-10-28")],
-      "2026-10-30",
-    );
-    expect(groups.map((g) => [g.title, g.muted])).toEqual([
+  it("today splits overdue only when there is some (pageCards' day groups)", () => {
+    const days = (tasks: Task[]) => dayHeadings(page({ kind: "today" }, tasks, "2026-10-30"));
+    expect(days([dated("Laundry", "2026-10-30")])).toEqual([[null, ""]]);
+    expect(days([dated("Laundry", "2026-10-30"), dated("Taxes", "2026-10-28")])).toEqual([
       ["Overdue", ""],
       ["Today", "30 Oct · Friday"],
     ]);
-    expect(groups[0]?.tasks.map((t) => t.id)).toEqual(["Taxes"]);
   });
 
   it("upcoming labels today and tomorrow", () => {
-    const groups = dateGroups(
-      "Upcoming",
-      [dated("A", "2026-10-30"), dated("B", "2026-10-31"), dated("C", "2026-11-01")],
-      "2026-10-30",
-    );
-    expect(groups.map((g) => [g.title, g.muted])).toEqual([
+    const tasks = [dated("A", "2026-10-30"), dated("B", "2026-10-31"), dated("C", "2026-11-01")];
+    expect(dayHeadings(page({ kind: "upcoming" }, tasks, "2026-10-30"))).toEqual([
       ["30 Oct", "Today · Friday"],
       ["31 Oct", "Tomorrow · Saturday"],
       ["1 Nov", "Sunday"],
@@ -306,19 +306,29 @@ describe("labelGroups", () => {
 });
 
 describe("arrange", () => {
-  it("orders tasks under priority headings", () => {
+  it("a page headed by priority orders its cards under the headings", () => {
     const task = (id: string, priority: Task["priority"]) =>
       makeTask({ id, project_id: "p", content: id, priority });
-    const arranged = arrange(
-      [task("low", "P3"), task("high", "P1"), task("mid", "P2")],
-      { filter: "", groups: ["priority"], order: [] },
+    const drawn = pageCards(
+      {
+        kind: { kind: "label" },
+        tasks: [task("low", "P3"), task("high", "P1"), task("mid", "P2")],
+        filter_groups: [],
+        arrangement: { filter: "", groups: ["priority"], order: [] },
+        show_subtasks: false,
+      },
+      [],
       [],
       [],
       [],
       "2026-10-29",
     );
-    expect(arranged.groups.flatMap((g) => g.tasks.map((t) => t.content))).toEqual(["high", "mid", "low"]);
-    expect(arranged.shown).toBe(3);
+    expect(drawn.groups.flatMap((g) => g.cards.map((c) => c.head.task.content))).toEqual([
+      "high",
+      "mid",
+      "low",
+    ]);
+    expect(drawn.shown).toBe(3);
   });
 
   it("summarises an arrangement and lists the six sort fields", () => {

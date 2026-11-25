@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { beforeAll, expect, it } from "vitest";
-import type { ArrangedGroup } from "../bindings";
+import type { PageGroup, SubHeading } from "../bindings";
 import { tasks } from "../ipc/fixtures";
 import { TaskNavProvider } from "../taskview/nav";
 import { loadCoreForTests } from "../test/wasm";
@@ -10,36 +10,27 @@ beforeAll(() => {
   loadCoreForTests();
 });
 
-const group = (g: Partial<ArrangedGroup> & Pick<ArrangedGroup, "key">): ArrangedGroup => ({
-  title: null,
-  starts_title: false,
-  sub: null,
-  tasks: [],
-  ...g,
+const group = (
+  key: string,
+  heading: { title?: string; starts_title?: boolean; sub?: SubHeading },
+  count = 0,
+): PageGroup => ({
+  key,
+  heading: {
+    kind: "arranged",
+    title: heading.title ?? null,
+    starts_title: heading.starts_title ?? false,
+    sub: heading.sub ?? null,
+  },
+  cards: [],
+  count,
 });
 
-it("draws a title line only where a run starts, and tints a label sub-heading", () => {
-  const laundry = tasks.filter((t) => t.id === "t-laundry");
-  const { container } = render(
+const draw = (groups: PageGroup[]) =>
+  render(
     <TaskNavProvider all={tasks}>
       <ArrangedList
-        groups={[
-          group({
-            key: "a/b",
-            title: "Home › Chores",
-            starts_title: true,
-            sub: { text: "errand", label_color: "orange" },
-            tasks: laundry,
-          }),
-          group({
-            key: "a/c",
-            title: "Home › Chores",
-            sub: { text: "No label", label_color: null },
-            tasks: [],
-          }),
-        ]}
-        all={tasks}
-        mode="TopLevel"
+        groups={groups}
         today="2026-01-01"
         locations={new Map()}
         labels={[]}
@@ -48,6 +39,16 @@ it("draws a title line only where a run starts, and tints a label sub-heading", 
       />
     </TaskNavProvider>,
   );
+
+it("draws a title line only where a run starts, and tints a label sub-heading", () => {
+  const { container } = draw([
+    group("a/b", {
+      title: "Home › Chores",
+      starts_title: true,
+      sub: { text: "errand", label_color: "orange" },
+    }),
+    group("a/c", { title: "Home › Chores", sub: { text: "No label", label_color: null } }),
+  ]);
   expect(container.querySelectorAll(".section-title")).toHaveLength(1);
   const subs = container.querySelectorAll<HTMLElement>(".arrange-sub");
   expect(subs[0]?.style.getPropertyValue("--tint")).toBe("var(--label-orange)");
@@ -55,22 +56,7 @@ it("draws a title line only where a run starts, and tints a label sub-heading", 
   expect(subs[1]?.querySelector("svg")).toBeNull();
 });
 
-it("a title line counts the cards drawn under it, not the tasks", () => {
-  const family = tasks.filter((t) => t.id === "t-laundry" || t.parent_id === "t-laundry");
-  expect(family.length).toBeGreaterThan(1);
-  const { container } = render(
-    <TaskNavProvider all={tasks}>
-      <ArrangedList
-        groups={[group({ key: "a", title: "Home", starts_title: true, tasks: family })]}
-        all={tasks}
-        mode="TopLevel"
-        today="2026-01-01"
-        locations={new Map()}
-        labels={[]}
-        reminders={[]}
-        onChanged={() => {}}
-      />
-    </TaskNavProvider>,
-  );
-  expect(container.querySelector(".section-title .muted")?.textContent).toBe("1");
+it("a title line shows keel-core's count", () => {
+  const { container } = draw([group("a", { title: "Home", starts_title: true }, 7)]);
+  expect(container.querySelector(".section-title .muted")?.textContent).toBe("7");
 });

@@ -9,10 +9,10 @@ import {
   canShowCompleted,
   emptyText,
   type Motion,
+  pageKind,
   showsProject,
   type View,
   viewKey,
-  viewMode,
   viewPlace,
   viewSubtitle,
   viewTitle,
@@ -24,9 +24,9 @@ import { FilterSheet } from "../arrange/FilterSheet";
 import { arrangementOf, hasFilter, hasSort, placeOf } from "../arrange/place";
 import { SortSheet } from "../arrange/SortSheet";
 import { resetSort } from "../arrange/sortEdit";
-import type { Arrangement, Id, Section, Task } from "../bindings";
+import type { Arrangement, Card, Id, Section } from "../bindings";
 import { localToday } from "../clock";
-import { arrange, blankValues, cards, dateGroups, filterReading } from "../core";
+import { blankValues, filterReading, pageCards } from "../core";
 import { AddTask } from "../editor/AddTask";
 import { arrangeView } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
@@ -60,9 +60,6 @@ import { ViewMenu } from "./ViewMenu";
 type Held = { place: string; id: number; arrangement: Arrangement; settledOn: Loaded | null };
 
 const SEARCH = viewPlace({ kind: "search" });
-
-/** Each task once (a filter page lists a task once per comma group it matches). */
-const distinct = (tasks: Task[]): Task[] => [...new Map(tasks.map((t) => [t.id, t])).values()];
 
 function contentClass(motion: Motion, swap: number): string {
   if (motion === "pop") return "content view-pop";
@@ -105,7 +102,6 @@ export function MainPane({
   const { view } = loaded;
   const today = localToday();
   const { show: showSubtasks } = useContext(ShowSubtasksContext);
-  const mode = viewMode(view, showSubtasks);
   const toggle = canShowCompleted(view);
   const heldTitle = useHeldText(viewTitle(view));
   const fullTitle = heldTitle.text;
@@ -222,13 +218,6 @@ export function MainPane({
     () => (projectId === null ? [] : loaded.sections.filter((s) => s.project_id === projectId)),
     [loaded.sections, projectId],
   );
-  const inSection = (t: Task, s: Section) => t.section_id === s.id;
-  // Each section's tasks, kept between renders so a section's own work isn't redone on every keystroke.
-  const sectionTasks = useMemo(
-    () => new Map(projectSections.map((s) => [s.id, loaded.tasks.filter((t) => t.section_id === s.id)])),
-    [projectSections, loaded.tasks],
-  );
-  const unsectioned = loaded.tasks.filter((t) => !projectSections.some((s) => inSection(t, s)));
   const empty = loaded.tasks.length === 0;
   const [big, small] = emptyText(view);
   // What "+ Add task" starts with: the view's project (else the Inbox), today
@@ -277,16 +266,28 @@ export function MainPane({
     const l = rowLocationOf(locations, id, rowPage);
     return l === null ? null : locationText(l);
   };
-  // A filtered project page lists what matched, not the whole project, so a matched sub-task
-  // whose parent didn't match is drawn under that parent, as on Today.
-  const listMode = filterSet && mode === "TopLevel" ? "Heads" : mode;
-  // keel-core's reading of the whole page, once per change; nothing is asked of it on a page with no arrangement.
-  const whole = useMemo(
+  // How keel-core draws the page: its groups (date groups, sections, comma groups or the
+  // arrangement's headings), their cards and the numbers their headings show. Once per change.
+  const kind = pageKind(view, loaded.inbox.id);
+  const page = useMemo(
     () =>
-      arranged
-        ? arrange(loaded.tasks, arrangement, loaded.projects, loaded.sections, loaded.labels, today)
-        : null,
-    [arranged, arrangement, loaded.tasks, loaded.projects, loaded.sections, loaded.labels, today],
+      kind === null
+        ? null
+        : pageCards(
+            {
+              kind,
+              tasks: loaded.tasks,
+              filter_groups: loaded.filterGroups,
+              arrangement: arranged ? arrangement : null,
+              show_subtasks: showSubtasks,
+            },
+            loaded.all,
+            loaded.projects,
+            loaded.sections,
+            loaded.labels,
+            today,
+          ),
+    [kind, loaded, arranged, arrangement, showSubtasks, today],
   );
   // Why the last save didn't go through, until the next one does.
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
@@ -315,33 +316,12 @@ export function MainPane({
         },
       );
   };
-  // How many cards the page draws, with and without its filter (a section's header counts the
-  // same way): a sub-task hidden under its parent's card isn't one of them.
-  const shownCards = useMemo(
-    () =>
-      whole === null
-        ? null
-        : cards(distinct(whole.groups.flatMap((g) => g.tasks)), loaded.all, listMode, today).length,
-    [whole, loaded.all, listMode, today],
-  );
-  const filterOpen = panel === "filter";
-  const totalCards = useMemo(
-    () => (filterOpen ? cards(distinct(loaded.tasks), loaded.all, mode, today).length : 0),
-    [filterOpen, loaded.tasks, loaded.all, mode, today],
-  );
   // A filter that matched nothing says so; the page's own empty text is for pages with no tasks.
-  const nothingMatches = whole !== null && filterSet && whole.filter_problem === null && shownCards === 0;
-  // Without headings the page keeps its own grouping, and each of its lists keeps the tasks
-  // the whole-page reading kept, in that reading's order.
-  const shape = useMemo<((tasks: Task[]) => Task[]) | null>(() => {
-    if (whole === null || headed) return null;
-    const at = new Map((whole.groups[0]?.tasks ?? []).map((t, i) => [t.id, i]));
-    const pos = (t: Task) => at.get(t.id) ?? 0;
-    return (tasks) => tasks.filter((t) => at.has(t.id)).sort((a, b) => pos(a) - pos(b));
-  }, [whole, headed]);
-  const list = (tasks: Task[]) => (
+  const nothingMatches = page?.nothing_matches ?? false;
+  const groups = page?.groups ?? [];
+  const list = (cards: Card[]) => (
     <CardList
-      cards={cards(tasks, loaded.all, listMode, today)}
+      cards={cards}
       today={today}
       locations={locations}
       labels={loaded.labels}
@@ -360,13 +340,11 @@ export function MainPane({
         {addRow}
       </>
     );
-  } else if (headed && whole !== null) {
+  } else if (headed) {
     body = (
       <>
         <ArrangedList
-          groups={whole.groups}
-          all={loaded.all}
-          mode={listMode}
+          groups={groups}
           today={today}
           locations={locations}
           labels={loaded.labels}
@@ -376,59 +354,37 @@ export function MainPane({
         {addRow}
       </>
     );
-  } else if (view.kind === "filter") {
-    const multi = loaded.filterGroups.length > 1;
-    const groups = loaded.filterGroups.flatMap((group, i) => {
-      const tasks = shape ? shape(group.tasks) : group.tasks;
-      if (shape && tasks.length === 0) return [];
-      return [
-        // biome-ignore lint/suspicious/noArrayIndexKey: comma groups have no id; their order is the query's.
-        <div key={`fg-${i}`}>
-          {multi ? (
-            <div className="section-title">
-              <span className="mono">{group.query}</span>
-              <span className="muted">{tasks.length}</span>
-            </div>
-          ) : null}
-          {list(tasks)}
-        </div>,
-      ];
-    });
+  } else if (view.kind === "filter" || view.kind === "today" || view.kind === "upcoming") {
     body = (
       <>
-        {groups}
-        {addRow}
-      </>
-    );
-  } else if (view.kind === "today" || view.kind === "upcoming") {
-    const groups = dateGroups(view.kind === "today" ? "Today" : "Upcoming", loaded.tasks, today).flatMap(
-      (group, i) => {
-        const tasks = shape ? shape(group.tasks) : group.tasks;
-        if (shape && tasks.length === 0) return [];
-        return [
-          // biome-ignore lint/suspicious/noArrayIndexKey: date groups are positional (Overdue, then days).
-          <div key={i}>
-            {group.title !== null ? (
+        {groups.map((group) => {
+          const h = group.heading;
+          const title =
+            h.kind === "query" && h.titled ? (
               <div className="section-title">
-                {group.title}
-                <span className="muted">{group.muted}</span>
+                <span className="mono">{h.query}</span>
+                <span className="muted">{group.count}</span>
               </div>
-            ) : null}
-            {list(tasks)}
-          </div>,
-        ];
-      },
-    );
-    body = (
-      <>
-        {groups}
+            ) : h.kind === "day" && h.title !== null ? (
+              <div className="section-title">
+                {h.title}
+                <span className="muted">{h.muted}</span>
+              </div>
+            ) : null;
+          return (
+            <div key={group.key}>
+              {title}
+              {list(group.cards)}
+            </div>
+          );
+        })}
         {addRow}
       </>
     );
   } else {
     const unsectionedBlock = (
       <>
-        {list(shape ? shape(unsectioned) : unsectioned)}
+        {list(groups.find((g) => g.heading.kind === "plain")?.cards ?? [])}
         {addRow}
       </>
     );
@@ -446,20 +402,25 @@ export function MainPane({
         ) : (
           unsectionedBlock
         )}
-        {projectSections.map((section) => (
-          <SectionBlock
-            key={section.id}
-            section={section}
-            tasks={sectionTasks.get(section.id) ?? []}
-            all={loaded.all}
-            shape={shape}
-            mode={listMode}
-            loaded={loaded}
-            today={today}
-            reminders={loaded.reminders}
-            onChanged={onChanged}
-          />
-        ))}
+        {groups.flatMap((group) => {
+          const h = group.heading;
+          const section = h.kind === "section" ? projectSections.find((s) => s.id === h.id) : undefined;
+          if (h.kind !== "section" || section === undefined) return [];
+          return [
+            <SectionBlock
+              key={section.id}
+              section={section}
+              cards={group.cards}
+              count={group.count}
+              total={h.total}
+              all={loaded.all}
+              loaded={loaded}
+              today={today}
+              reminders={loaded.reminders}
+              onChanged={onChanged}
+            />,
+          ];
+        })}
         {projectId !== null ? (
           <AddSection
             key={`add-section-${projectId}`}
@@ -549,7 +510,7 @@ export function MainPane({
                   initial={saved.filter}
                   names={loaded}
                   filters={loaded.filters}
-                  counts={{ shown: shownCards ?? totalCards, total: totalCards }}
+                  counts={{ shown: page?.shown ?? 0, total: page?.total ?? 0 }}
                   anchor={filterButton}
                   fieldRef={filterField}
                   onDraft={(query) =>
@@ -634,7 +595,7 @@ export function MainPane({
                 ) : null}
                 <ArrangeBar
                   arrangement={arrangement}
-                  problem={whole?.filter_problem ?? null}
+                  problem={page?.filter_problem ?? null}
                   onOpen={(which) => (which === "filter" ? openFilter() : setPanel(which))}
                   onClearFilter={() => saveArrangement({ ...arrangement, filter: "" })}
                   onResetSort={() => saveArrangement(resetSort(arrangement))}
