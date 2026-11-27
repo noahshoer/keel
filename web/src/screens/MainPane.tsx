@@ -529,7 +529,11 @@ export function MainPane({
               {panel === "sort" ? (
                 <ArrangePanel
                   title="Sort"
-                  action={{ label: "Reset to default", run: () => saveArrangement(resetSort(saved)) }}
+                  leading={{
+                    label: "Reset",
+                    name: "Reset to default",
+                    run: () => saveArrangement(resetSort(saved)),
+                  }}
                   anchor={sortButton}
                   onClose={closePanel}
                   layoutKey={`${arrangement.groups.length}|${arrangement.order.length}`}

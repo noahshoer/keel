@@ -36,6 +36,7 @@ import {
   unhighlightAt,
   withTitle,
 } from "../core";
+import { PickerHost } from "../sheets/pickerHost";
 import { isTouch, prefersReducedMotion } from "../shell/device";
 import { ArrowUpIcon, FlagFilledIcon, RepeatSmallIcon } from "../shell/icons";
 import { DatePicker } from "./DatePicker";
@@ -482,44 +483,47 @@ export function TaskEditor({
     </>
   );
 
+  // Its pickers stay above the keyboard, also inside the task view (the sub-task editor).
   const form = (
-    <form
-      className={cx(
-        "editor",
-        touch && "on-keyboard",
-        touch && !keyboard.up && "keyboard-down",
-        touch && open !== null && "picking",
-      )}
-      style={
-        touch
-          ? ({
-              bottom: keyboard.inset + CARD_GAP,
-              "--card-room": `${keyboard.room}px`,
-            } as CSSProperties)
-          : undefined
-      }
-      // Pressing anything but a text field keeps the title focused, so the keyboard stays up.
-      onMouseDown={touch ? keepFocus : undefined}
-      onPointerUp={tapField}
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-      onKeyDown={(e) => {
-        if (e.key !== "Escape") return;
-        e.preventDefault();
-        if (asking !== null) leavePrompt();
-        else if (open !== null) setPop(null);
-        else onCancel();
-      }}
-    >
-      {!touch && open !== null ? clickAway : null}
-      {asking !== null ? (
-        <NewNamesPrompt names={asking.names} onBack={leavePrompt} onSave={saveFromPrompt} />
-      ) : (
-        fields
-      )}
-    </form>
+    <PickerHost.Provider value={false}>
+      <form
+        className={cx(
+          "editor",
+          touch && "on-keyboard",
+          touch && !keyboard.up && "keyboard-down",
+          touch && open !== null && "picking",
+        )}
+        style={
+          touch
+            ? ({
+                bottom: keyboard.inset + CARD_GAP,
+                "--card-room": `${keyboard.room}px`,
+              } as CSSProperties)
+            : undefined
+        }
+        // Pressing anything but a text field keeps the title focused, so the keyboard stays up.
+        onMouseDown={touch ? keepFocus : undefined}
+        onPointerUp={tapField}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          if (asking !== null) leavePrompt();
+          else if (open !== null) setPop(null);
+          else onCancel();
+        }}
+      >
+        {!touch && open !== null ? clickAway : null}
+        {asking !== null ? (
+          <NewNamesPrompt names={asking.names} onBack={leavePrompt} onSave={saveFromPrompt} />
+        ) : (
+          fields
+        )}
+      </form>
+    </PickerHost.Provider>
   );
   // On touch it leaves the page: a moving sheet or pane above it would carry a fixed card along.
   if (!touch) return form;

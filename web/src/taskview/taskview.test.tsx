@@ -114,6 +114,9 @@ const stack = () => screen.getByTestId("stack").textContent;
 const top = () => document.querySelector(".task-view:not(.tv-under)") as HTMLElement;
 const titleField = () => top().querySelector(".tv-title textarea") as HTMLTextAreaElement;
 
+/** The open picker: on the phone a sheet over the view, titled for the field. */
+const picker = (title: string) => screen.getByRole("dialog", { name: title });
+
 async function show(start: Id[], under = false) {
   render(<Harness start={start} under={under} />);
   const last = start.at(-1);
@@ -218,7 +221,7 @@ it("the pills never wrap, at any width", () => {
 it("a repeat gets its own row, under the date", async () => {
   await show(["t-trip"]);
   fireEvent.click(within(top()).getByText("+ Repeat"));
-  fireEvent.click(within(top()).getByText("Every day"));
+  fireEvent.click(within(picker("Repeat")).getByText("Every day"));
   await waitFor(() => {
     const rows = [...top().querySelectorAll(".tv-fields > .tv-row")].map((r) => r.textContent);
     expect(rows.slice(0, 2)).toEqual(["Today", "Every day"]);
@@ -313,7 +316,7 @@ it("without sub-tasks there's no count, only Add sub-task", async () => {
 it("picking Priority 1 from its pill saves it and it becomes a row", async () => {
   await show(["t-trip"]);
   fireEvent.click(within(top()).getByText("+ Priority"));
-  fireEvent.click(within(top()).getByText("Priority 1"));
+  fireEvent.click(within(picker("Priority")).getByText("Priority 1"));
   await waitFor(async () => expect((await task("t-trip"))?.priority).toBe("P1"));
   await waitFor(() =>
     expect([...top().querySelectorAll(".tv-fields > .tv-row")].map((r) => r.textContent)).toContain(
@@ -813,4 +816,64 @@ it("the task view's names prompt takes focus on its first header check", async (
   fireEvent.blur(titleField());
   expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: /^New label/ }));
   fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
+});
+
+it("on the phone a field's picker is a sheet over the view, titled for it, with Done", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByText("+ Reminders"));
+  const sheet = picker("Reminders");
+  expect(top().contains(sheet)).toBe(false);
+  expect(sheet.querySelector(".sheet-grabber")).not.toBeNull();
+  expect(within(sheet).getByText("10 min before")).toBeTruthy();
+  // One scrim over the view: the sheet's, not the view's click-away layer too.
+  expect(top().querySelector(".pop-backdrop")).toBeNull();
+  fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Reminders" })).toBeNull());
+});
+
+it.each(["scrim", "Escape"])("a picker's sheet closes on the %s", async (how) => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByText("Today"));
+  expect(picker("Date")).toBeTruthy();
+  if (how === "scrim") fireEvent.click(document.querySelector(".sheet-scrim") as Element);
+  else fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Date" })).toBeNull());
+  expect(stack()).toBe("t-trip");
+});
+
+it("Labels, Deadline and Project open as sheets too", async () => {
+  await show(["t-trip"]);
+  for (const [pill, title] of [
+    ["+ Deadline", "Deadline"],
+    ["errand", "Labels"],
+    ["Trip", "Project / section"],
+  ] as const) {
+    fireEvent.click(within(top()).getByText(pill));
+    expect(picker(title)).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: title })).toBeNull());
+  }
+});
+
+it("from 900 px up the pickers stay popovers in the panel, and Escape closes them", async () => {
+  stubMedia({ wide: true });
+  try {
+    await show(["t-trip"]);
+    fireEvent.click(within(top()).getByText("+ Priority"));
+    expect(top().querySelector(".popover.menu")).not.toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Priority" })).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(top().querySelector(".popover.menu")).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("Escape closes the ••• menu", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByRole("button", { name: "Task options" }));
+  expect(within(top()).getByText("Delete task")).toBeTruthy();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(within(top()).queryByText("Delete task")).toBeNull();
+  expect(stack()).toBe("t-trip");
 });

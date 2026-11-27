@@ -155,3 +155,63 @@ it("canPan wants the narrow layout with nothing blocking", () => {
   expect(canPan({ ...ok, inSheet: true })).toBe(false);
   expect(canPan({ ...ok, inSettings: true })).toBe(false);
 });
+
+it("passes the touch event to begin", () => {
+  uninstall();
+  const seen: EventTarget[] = [];
+  uninstall = installPan(document, (_ctx, ev) => {
+    if (ev.target) seen.push(ev.target);
+    return pan;
+  });
+  touch("touchstart", list(), 20, 100, 0);
+  expect(seen).toEqual([list()]);
+});
+
+it("a vertical pan follows the finger down and commits past halfway", () => {
+  pan.axis = "y";
+  touch("touchstart", list(), 100, 20, 0);
+  touch("touchmove", list(), 102, 40, 50);
+  touch("touchmove", list(), 104, 190, 400);
+  touch("touchend", list(), 104, 190, 410);
+  expect(log).toEqual(["start", "move 0.00", "move 0.50", "end true 0.50"]);
+});
+
+it("a vertical pan leaves sideways moves and moves against it alone", () => {
+  pan.axis = "y";
+  touch("touchstart", list(), 20, 100, 0);
+  touch("touchmove", list(), 80, 104, 20);
+  touch("touchend", list(), 80, 104, 30);
+  touch("touchstart", list(), 20, 200, 100);
+  touch("touchmove", list(), 20, 150, 120);
+  touch("touchend", list(), 20, 150, 130);
+  expect(log).toEqual([]);
+});
+
+it("a vertical flick down commits however short", () => {
+  pan.axis = "y";
+  touch("touchstart", list(), 100, 20, 0);
+  touch("touchmove", list(), 100, 40, 10);
+  touch("touchmove", list(), 100, 100, 50);
+  touch("touchend", list(), 100, 100, 60);
+  expect(log.at(-1)).toMatch(/^end true/);
+});
+
+it("holdPending cancels the browser's scroll on a pending move along the pan, not against it", () => {
+  pan.axis = "y";
+  pan.holdPending = true;
+  touch("touchstart", list(), 100, 20, 0);
+  const along = touch("touchmove", list(), 100, 24, 10);
+  touch("touchend", list(), 100, 24, 20);
+  touch("touchstart", list(), 100, 200, 100);
+  const against = touch("touchmove", list(), 100, 196, 110);
+  touch("touchend", list(), 100, 196, 120);
+  expect(along.defaultPrevented).toBe(true);
+  expect(against.defaultPrevented).toBe(false);
+});
+
+it("without holdPending a pending move is never cancelled", () => {
+  pan.axis = "y";
+  touch("touchstart", list(), 100, 20, 0);
+  const early = touch("touchmove", list(), 100, 24, 10);
+  expect(early.defaultPrevented).toBe(false);
+});

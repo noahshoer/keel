@@ -63,12 +63,13 @@ export function FilterSheet({
   }, [draft]);
   useEffect(() => holdPage(), []);
 
-  // However it closes, a draft that reads is kept, once.
+  // However it closes, a draft that reads is kept, once (unless Clear went first).
   const done = useRef(false);
+  const cleared = useRef(false);
   const finish = () => {
     if (done.current) return;
     done.current = true;
-    if (valid && changed) onSave(query.trim());
+    if (!cleared.current && valid && changed) onSave(query.trim());
     onClose();
   };
   const latestFinish = useRef(finish);
@@ -82,11 +83,11 @@ export function FilterSheet({
     }
     void check.confirm().then((ok) => ok && finish());
   };
+  // Clear saves no filter; the panel then closes (`closes` below), which keeps nothing typed.
   const clear = () => {
-    if (done.current) return;
-    done.current = true;
+    if (done.current || cleared.current) return;
+    cleared.current = true;
     onSave("");
-    onClose();
   };
 
   const [naming, setNaming] = useState(false);
@@ -112,7 +113,7 @@ export function FilterSheet({
   return (
     <ArrangePanel
       title={`Filter ${pageName}`}
-      action={{ label: "Clear", run: clear }}
+      leading={{ label: "Clear", run: clear, closes: true }}
       anchor={anchor}
       onClose={close}
       layoutKey={`${problem !== null}|${filters.length}|${saveable}|${naming}|${createProblem !== null}`}

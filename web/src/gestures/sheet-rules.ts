@@ -270,19 +270,33 @@ export function velocity(samples: Array<[number, number]>): number {
   return dt > 0 ? (b[1] - a[1]) / dt : 0;
 }
 
-/** Where a touch that started a horizontal pan stands: still a tap, a sideways pan, or a scroll to leave alone. */
-export type PanIntent = "pending" | "horizontal" | "vertical";
+/** Where a touch that may start a pan stands: still a tap, a move along the pan's axis, or one across it to leave alone. */
+export type PanIntent = "pending" | "along" | "across";
 
-/** Decided once the touch has moved DRAG_SLOP; sideways (within MAX_SLOPE of level) is a pan. */
-export function panIntent(dx: number, dy: number): PanIntent {
-  if (Math.abs(dx) < DRAG_SLOP && Math.abs(dy) < DRAG_SLOP) return "pending";
-  return Math.abs(dy) <= Math.abs(dx) * MAX_SLOPE ? "horizontal" : "vertical";
+/**
+ * Decided once the touch has moved DRAG_SLOP: travel on the pan's axis
+ * (`along`: x for a sideways pan, y for a sheet's) within MAX_SLOPE of it is
+ * the pan; more across it is a scroll.
+ */
+export function panIntent(along: number, across: number): PanIntent {
+  if (Math.abs(along) < DRAG_SLOP && Math.abs(across) < DRAG_SLOP) return "pending";
+  return Math.abs(across) <= Math.abs(along) * MAX_SLOPE ? "along" : "across";
 }
 
 /** How far along a pan is, 0 to 1: `dx` along `dir` (1 right, -1 left) over `range` px. */
 export function panProgress(dx: number, dir: 1 | -1, range: number): number {
   if (range <= 0) return 0;
   return Math.min(1, Math.max(0, (dx * dir) / range));
+}
+
+/**
+ * While a pan is still pending, whether a move cancels the browser's scroll:
+ * one that goes the pan's way (`dir`) and leans along its axis (`along` is the
+ * travel on the pan's axis, `across` on the other). WebKit would otherwise
+ * start a scroll it won't give back (the task sheet's `holdsScroll`, for a pan).
+ */
+export function panHolds(along: number, across: number, dir: 1 | -1): boolean {
+  return along * dir > 0 && Math.abs(along) >= Math.abs(across);
 }
 
 /** Past this far, a released pan carries on. */

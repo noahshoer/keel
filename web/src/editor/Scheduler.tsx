@@ -18,8 +18,8 @@ import { CalendarMonths } from "./CalendarMonths";
 import { afterKeyboardMove, unrollWithCard } from "./keyboardAnchor";
 import { weekStart } from "./locale";
 import type { MenuItem } from "./Menu";
+import { PickerFrame } from "./PickerFrame";
 import { cx } from "./pop";
-import { usePlacedPopover } from "./popover";
 import { RepeatField, type TypedRepeat } from "./RepeatField";
 import { TimeWheel } from "./TimeWheel";
 import { installMonthWheel, installYearWheel } from "./wheel";
@@ -77,7 +77,6 @@ export function Scheduler({
   actions?: CalendarActions | undefined;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  usePlacedPopover(ref);
   const [step, setStep] = useState<"quick" | "card" | "repeat">(withTime ? "quick" : "card");
   // The quick choices fading out while the calendar waits for the keyboard to set off.
   const [leaving, setLeaving] = useState(false);
@@ -148,12 +147,14 @@ export function Scheduler({
   };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Escape anywhere in the popover closes it, not the editor (the Dioxus markup).
-    <div
-      ref={ref}
+    // Escape anywhere in it closes it, not the editor (the Dioxus markup).
+    <PickerFrame
+      title={withTime ? "Date" : "Deadline"}
+      onClose={close}
+      frameRef={ref}
       // `sched-card` once the quick choices give way to the calendar, so its own entrance runs (app.css).
       className={cx(
-        "popover scheduler",
+        "scheduler",
         step === "card" && "sched-card",
         leaving && "sched-leaving",
         compact && "scheduler-compact",
@@ -285,7 +286,7 @@ export function Scheduler({
             {choosing ? (
               // Month and year wheels, like iOS Calendar's; they stand in for
               // the day grid while open.
-              <div ref={wheel} className="wheel">
+              <div ref={wheel} className="wheel" data-pan-own>
                 <div className="wheel-band" />
                 {/* The twelve months, looping: wheel.ts places each row around the band. */}
                 <div className="wheel-col loop" data-col="0">
@@ -391,6 +392,6 @@ export function Scheduler({
           ) : null}
         </>
       ) : null}
-    </div>
+    </PickerFrame>
   );
 }

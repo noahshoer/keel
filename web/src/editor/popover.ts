@@ -12,7 +12,15 @@ export type Rect = { top: number; bottom: number; left: number; width: number; h
 const MARGIN = 8;
 const GAP = 6;
 
-export function placePopover(chip: Rect, pop: Rect, vw: number, vh: number): { top: number; left: number } {
+/** `bottom`: what the home indicator takes from the bottom of the viewport (`--safe-bottom`). */
+export function placePopover(
+  chip: Rect,
+  pop: Rect,
+  vw: number,
+  viewH: number,
+  bottom = 0,
+): { top: number; left: number } {
+  const vh = viewH - bottom;
   let top = chip.bottom + GAP;
   if (top + pop.height > vh - MARGIN && chip.top - GAP - pop.height >= MARGIN)
     top = chip.top - GAP - pop.height;
@@ -21,10 +29,15 @@ export function placePopover(chip: Rect, pop: Rect, vw: number, vh: number): { t
   return { top, left };
 }
 
+/** A safe-area inset that app.css keeps on the root (`--safe-top`, `--safe-bottom`), 0 when unset. */
+function safeInset(name: "--safe-top" | "--safe-bottom"): number {
+  const v = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+  return Number.isNaN(v) ? 0 : v;
+}
+
 /** The top of what's visible, below the status bar, from the visible top. */
 function visibleTop(): number {
-  const safe = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top"));
-  return (Number.isNaN(safe) ? 0 : safe) + MARGIN;
+  return safeInset("--safe-top") + MARGIN;
 }
 
 /** Shrinks the card's text as far as the open picker needs. Set only on a change: observers watch the card. */
@@ -120,11 +133,13 @@ export function usePlacedPopover(ref: RefObject<HTMLElement | null>): void {
         return;
       }
       Object.assign(pop.style, { maxHeight: "" });
+      const bottom = safeInset("--safe-bottom");
       const { top, left } = placePopover(
         chip.getBoundingClientRect(),
         pop.getBoundingClientRect(),
         innerWidth,
         innerHeight,
+        bottom,
       );
       Object.assign(pop.style, {
         position: "fixed",
@@ -132,7 +147,7 @@ export function usePlacedPopover(ref: RefObject<HTMLElement | null>): void {
         left: `${left}px`,
         right: "auto",
         margin: "0",
-        maxHeight: `${innerHeight - MARGIN * 2}px`,
+        maxHeight: `${innerHeight - bottom - MARGIN * 2}px`,
         overflowY: "auto",
       });
       pop.scrollTop = scrolled;

@@ -22,6 +22,17 @@ export type Pop =
   | "allday-info"
   | null;
 
+/** The field pickers (the task view draws these as sheets on the phone; the streak's stay popovers). */
+export const FIELD_PICKERS: ReadonlySet<Pop> = new Set<Pop>([
+  "date",
+  "deadline",
+  "reminders",
+  "priority",
+  "repeat",
+  "location",
+  "labels",
+]);
+
 /** What every picker takes to open and close itself. */
 export type PopProps = { open: Pop; setOpen: (p: Pop) => void };
 

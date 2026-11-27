@@ -1111,15 +1111,15 @@
   },
   {
     "media": [],
-    "selector": ".arrange-panel-title",
+    "selector": ".sheet-title",
     "prop": "font-size",
     "px": 17
   },
   {
     "media": [],
-    "selector": ".arrange-panel-action",
+    "selector": ".sheet-action, .sheet-done",
     "prop": "font-size",
-    "px": 14
+    "px": 17
   },
   {
     "media": [],

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, expect, it, vi } from "vitest";
 import type { Arrangement } from "../bindings";
 import { sortChoices } from "../core";
@@ -80,7 +80,7 @@ const panel = (onClose: () => void, run = vi.fn()) =>
   render(
     <ArrangePanel
       title="Sort"
-      action={{ label: "Reset to default", run }}
+      leading={{ label: "Reset", name: "Reset to default", run }}
       anchor={{ current: document.body }}
       onClose={onClose}
     >
@@ -88,25 +88,25 @@ const panel = (onClose: () => void, run = vi.fn()) =>
     </ArrangePanel>,
   );
 
-it("ArrangePanel is a labelled dialog that closes on Escape", () => {
+it("ArrangePanel is a labelled dialog that closes on Escape", async () => {
   const onClose = vi.fn();
   panel(onClose);
   expect(screen.getByRole("dialog", { name: "Sort" })).toBeTruthy();
   fireEvent.keyDown(document, { key: "Escape" });
-  expect(onClose).toHaveBeenCalled();
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 });
 
-it("ArrangePanel closes on a click on the scrim and runs its action", () => {
+it("ArrangePanel closes on a click on the scrim and runs its action", async () => {
   const onClose = vi.fn();
   const run = vi.fn();
   const { container } = panel(onClose, run);
   fireEvent.click(screen.getByRole("button", { name: "Reset to default" }));
   expect(run).toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();
-  const scrim = container.ownerDocument.querySelector(".arrange-scrim");
+  const scrim = container.ownerDocument.querySelector(".sheet-scrim");
   if (!scrim) throw new Error("no scrim");
   fireEvent.click(scrim);
-  expect(onClose).toHaveBeenCalled();
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 });
 
 const wide = (matches: boolean) =>
@@ -123,7 +123,7 @@ it("ArrangePanel is a popover from 900px up, and a scroll does not close it", ()
     const onClose = vi.fn();
     const { container } = panel(onClose);
     expect(container.ownerDocument.querySelector(".arrange-popover")).not.toBeNull();
-    expect(container.ownerDocument.querySelector(".arrange-scrim")).toBeNull();
+    expect(container.ownerDocument.querySelector(".sheet-scrim")).toBeNull();
     fireEvent.scroll(screen.getByText("body"));
     fireEvent.scroll(window);
     expect(onClose).not.toHaveBeenCalled();

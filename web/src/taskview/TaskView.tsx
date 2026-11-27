@@ -3,7 +3,7 @@
 // the native glass branches). Every change saves right away through
 // `saveEdit`, the same path as the editor; saves are fire-and-forget, so the
 // view moves at once and the reload that follows catches up.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Loaded } from "../app/load";
 import type { EditorPick, EditorValues, Id, NewNames, Recurrence, TaskDetail } from "../bindings";
@@ -27,7 +27,7 @@ import {
   withTitle,
 } from "../core";
 import { usePillFade } from "../editor/pillFade";
-import type { Pop } from "../editor/pop";
+import { FIELD_PICKERS, type Pop } from "../editor/pop";
 import { saveEdit } from "../editor/save";
 import { slideClose } from "../gestures/sheet";
 import {
@@ -40,8 +40,9 @@ import {
 } from "../ipc/actions";
 import { checkLabels } from "../lists/checkName";
 import { CHECK_CLASS } from "../lists/chips";
+import { PickerHost } from "../sheets/pickerHost";
 import { isTouch } from "../shell/device";
-import { openAndFocus } from "../shell/focus";
+import { openAndFocus, useEscape } from "../shell/focus";
 import { haptic } from "../shell/haptics";
 import {
   CheckIcon,
@@ -52,6 +53,7 @@ import {
   TrophySmallIcon,
   XIcon,
 } from "../shell/icons";
+import { useWideLayout } from "../shell/platform";
 import { commitDrafts, takesStoredText } from "./drafts";
 import { FieldControl } from "./FieldControl";
 import { GrowingText } from "./GrowingText";
@@ -69,7 +71,16 @@ type NavTo = { push: Id } | "back" | "close";
 /** Nothing new to create. */
 const NO_NAMES: NewNames = { projects: [], labels: [] };
 
-export function TaskView({
+/** One task's view; on the phone layout its field pickers are sheets (`PickerHost`). */
+export function TaskView(props: ComponentProps<typeof TaskViewBody>) {
+  return (
+    <PickerHost.Provider value={!useWideLayout()}>
+      <TaskViewBody {...props} />
+    </PickerHost.Provider>
+  );
+}
+
+function TaskViewBody({
   detail,
   depth,
   active,
@@ -166,6 +177,14 @@ export function TaskView({
   const [adding, setAdding] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [open, setOpen] = useState<Pop>(null);
+  // On the phone layout a field picker is a sheet over the view, with its own scrim and Escape.
+  const sheetOpen = useContext(PickerHost) && open !== null && FIELD_PICKERS.has(open);
+  const popoverOpen = (open !== null && !sheetOpen) || moreOpen;
+  // Escape closes the open popover or ••• menu.
+  useEscape(active && popoverOpen, () => {
+    setOpen(null);
+    setMoreOpen(false);
+  });
 
   type Pair = { before: EditorValues; after: EditorValues; rule: Recurrence | null };
   // A move of one occurrence resets a streak going, so it waits for an answer;
@@ -406,7 +425,7 @@ export function TaskView({
       data-view-id={task.id}
       aria-hidden={active ? "false" : "true"}
     >
-      {open !== null || moreOpen ? (
+      {popoverOpen ? (
         // biome-ignore lint/a11y/useKeyWithClickEvents: a transparent click-away layer, as in the Dioxus view.
         // biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI.
         <div

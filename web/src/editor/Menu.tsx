@@ -1,9 +1,9 @@
 // A chip that opens a list of choices; the current one is checked
 // (crates/ui/src/pickers.rs `Menu`): priority, repeat, project / section.
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 import { CheckCircleIcon, ChevronDownSmallIcon } from "../shell/icons";
+import { PickerFrame } from "./PickerFrame";
 import { cx, type Face, type Pop, type PopProps } from "./pop";
-import { usePlacedPopover } from "./popover";
 import { RepeatField, type TypedRepeat } from "./RepeatField";
 
 export type MenuItem = {
@@ -17,22 +17,25 @@ export type MenuItem = {
 };
 
 function MenuList({
+  title,
   items,
   selected,
   onPick,
   typed,
   onTyped,
+  onClose,
 }: {
+  /** What it sets, the sheet's title on the phone. */
+  title: string;
+  onClose: () => void;
   items: MenuItem[];
   selected: string;
   onPick: (value: string) => void;
   typed?: TypedRepeat | undefined;
   onTyped: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  usePlacedPopover(ref);
   return (
-    <div ref={ref} className="popover menu">
+    <PickerFrame title={title} className="menu" onClose={onClose}>
       {typed !== undefined ? <RepeatField typed={typed} onDone={onTyped} /> : null}
       {items.map((item) => {
         const checked = item.value === selected;
@@ -60,7 +63,7 @@ function MenuList({
           </button>
         );
       })}
-    </div>
+    </PickerFrame>
   );
 }
 
@@ -117,6 +120,7 @@ export function Menu({
       </button>
       {isOpen ? (
         <MenuList
+          title={title}
           items={items}
           selected={selected}
           onPick={(value) => {
@@ -125,6 +129,7 @@ export function Menu({
           }}
           typed={typed}
           onTyped={() => setOpen(null)}
+          onClose={() => setOpen(null)}
         />
       ) : null}
     </div>

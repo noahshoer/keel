@@ -1,12 +1,12 @@
 // The reminders chip and popover: a custom time typed in plain words, presets
 // relative to the due time (choose several), and any custom ones, removable
 // (crates/ui/src/pickers.rs `ReminderPicker`).
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { ReminderDraft } from "../bindings";
 import { customReminderAt, reminderPresets } from "../core";
 import { BellSmallIcon, CheckCircleIcon, XSmallIcon } from "../shell/icons";
+import { PickerFrame } from "./PickerFrame";
 import { cx, type Face, type PopProps } from "./pop";
-import { usePlacedPopover } from "./popover";
 
 function ReminderMenu({
   reminders,
@@ -14,15 +14,15 @@ function ReminderMenu({
   hasDue,
   today,
   onChange,
+  onClose,
 }: {
   reminders: ReminderDraft[];
   labels: string[];
   hasDue: boolean;
   today: string;
   onChange: (drafts: ReminderDraft[]) => void;
+  onClose: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  usePlacedPopover(ref);
   const [custom, setCustom] = useState("");
   const [bad, setBad] = useState(false);
   const presets = reminderPresets();
@@ -31,7 +31,7 @@ function ReminderMenu({
     onChange(dup ? reminders : [...reminders, draft]);
   };
   return (
-    <div ref={ref} className="popover menu reminder-pop">
+    <PickerFrame title="Reminders" className="menu reminder-pop" onClose={onClose}>
       <input
         className={bad ? "label-new bad" : "label-new"}
         placeholder="Custom, e.g. tomorrow 9am"
@@ -100,7 +100,7 @@ function ReminderMenu({
           </div>
         ),
       )}
-    </div>
+    </PickerFrame>
   );
 }
 
@@ -149,6 +149,7 @@ export function ReminderPicker({
           hasDue={hasDue}
           today={today}
           onChange={onChange}
+          onClose={() => setOpen(null)}
         />
       ) : null}
     </div>

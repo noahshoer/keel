@@ -20,6 +20,13 @@ describe("placePopover", () => {
     expect(placePopover(rect(300, 100, 60, 30), pop, 375, 812).left).toBe(87);
   });
 
+  it("keeps clear of the home indicator", () => {
+    // 900 tall with 34 at the bottom: below the chip it would end at 876, past 900 - 34 - 8, so it flips.
+    expect(placePopover(rect(20, 540, 80, 30), pop, 1200, 900).top).toBe(576);
+    expect(placePopover(rect(20, 540, 80, 30), pop, 1200, 900, 34).top).toBe(234);
+    expect(placePopover(rect(20, 100, 80, 30), rect(0, 0, 280, 900), 375, 900, 34).top).toBe(8);
+  });
+
   it("clamps to the margin when neither side fits", () => {
     expect(placePopover(rect(20, 200, 80, 30), rect(0, 0, 280, 600), 375, 500).top).toBe(8);
   });

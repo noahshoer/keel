@@ -12,6 +12,7 @@ import {
   keyboardExpands,
   keyboardInset,
   panCommits,
+  panHolds,
   panIntent,
   panProgress,
   type Swipe,
@@ -305,10 +306,10 @@ describe("velocity", () => {
 describe("horizontal pan", () => {
   it("intent_waits_for_the_slop_then_sideways_wins", () => {
     expect(panIntent(5, 3)).toBe("pending");
-    expect(panIntent(30, 4)).toBe("horizontal");
-    expect(panIntent(-30, 10)).toBe("horizontal");
-    expect(panIntent(20, 40)).toBe("vertical"); // a scroll
-    expect(panIntent(0, 20)).toBe("vertical");
+    expect(panIntent(30, 4)).toBe("along");
+    expect(panIntent(-30, 10)).toBe("along");
+    expect(panIntent(20, 40)).toBe("across"); // a scroll
+    expect(panIntent(0, 20)).toBe("across");
   });
 
   it("progress_follows_the_finger_in_the_pans_direction_and_clamps", () => {
@@ -324,5 +325,18 @@ describe("horizontal pan", () => {
     expect(panCommits(0.1, 0.8)).toBe(true); // flicked along
     expect(panCommits(0.9, -0.8)).toBe(false); // flicked back
     expect(panCommits(0.4, 0.3)).toBe(false); // too slow to count as a flick
+  });
+});
+
+describe("panHolds", () => {
+  it("holds a move along the pan's direction that leans along its axis", () => {
+    expect(panHolds(4, 1, 1)).toBe(true);
+    expect(panHolds(-4, 1, -1)).toBe(true);
+    expect(panHolds(3, 3, 1)).toBe(true);
+  });
+  it("leaves a move against it, a sideways-leaning one, or none", () => {
+    expect(panHolds(-4, 1, 1)).toBe(false);
+    expect(panHolds(2, 5, 1)).toBe(false);
+    expect(panHolds(0, 0, 1)).toBe(false);
   });
 });

@@ -62,7 +62,8 @@ declare global {
 }
 
 const BLOCK = ".popover, .menu, .editor, .modal-scrim, .pop-backdrop";
-const FIELD = "input, textarea, select, [contenteditable]";
+/** A text field: a touch in one that has focus is for the text. */
+export const FIELD = "input, textarea, select, [contenteditable]";
 
 type Heights = { M: number; largeTop: number; mediumH: number };
 type Placed = Heights & { sheet: HTMLElement };

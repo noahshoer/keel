@@ -85,20 +85,30 @@ it("Enter with an unchanged draft just closes", async () => {
   expect(onSave).not.toHaveBeenCalled();
 });
 
-it("closing with an invalid draft does not save", () => {
+it("closing with an invalid draft does not save", async () => {
   const { onSave, onClose } = setup();
   type("p1 &");
   fireEvent.keyDown(document, { key: "Escape" });
-  expect(onClose).toHaveBeenCalled();
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(onSave).not.toHaveBeenCalled();
 });
 
-it("closing with a valid changed draft saves it", () => {
+it("closing with a valid changed draft saves it", async () => {
   const { onSave, onClose } = setup();
   type("p2");
   fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   expect(onSave).toHaveBeenCalledWith("p2");
-  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("Done keeps a draft that reads, once, and closes", async () => {
+  const { onSave, onClose } = setup();
+  type("p2");
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  expect(onSave).toHaveBeenCalledTimes(1);
+  expect(onSave).toHaveBeenCalledWith("p2");
 });
 
 it("tapping a saved filter puts its query in the field and previews it", () => {
@@ -141,11 +151,13 @@ it("Save as a filter asks for a name and creates the filter", async () => {
   await waitFor(() => expect(onFilterAdded).toHaveBeenCalled());
 });
 
-it("Clear saves an empty filter and closes", () => {
+it("Clear saves an empty filter and closes, keeping nothing typed", async () => {
   const { onSave, onClose } = setup({ initial: "p1" });
+  type("p2");
   fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  expect(onSave).toHaveBeenCalledTimes(1);
   expect(onSave).toHaveBeenCalledWith("");
-  expect(onClose).toHaveBeenCalledTimes(1);
 });
 
 it("a filter that can't be created says why and keeps the name", async () => {
