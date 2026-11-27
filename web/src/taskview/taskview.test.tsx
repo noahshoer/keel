@@ -478,6 +478,10 @@ it("Delete task in ••• deletes, and the view closes after the reload", asy
   // Not repeating: no Streak.
   expect(items.map((i) => i.textContent)).toEqual(["Done with sub-tasks", "Delete task"]);
   expect(items[1]?.className).toBe("menu-item danger");
+  // The destructive item is last, after a divider; the toggle says it's off.
+  expect(items[1]?.previousElementSibling?.className).toBe("menu-divider");
+  expect(items[0]?.getAttribute("role")).toBe("menuitemcheckbox");
+  expect(items[0]?.getAttribute("aria-checked")).toBe("false");
   fireEvent.click(items[1] as HTMLElement);
   await waitFor(() => expect(stack()).toBe(""));
   expect((await allTasks()).some((t) => t.id === "t-trip")).toBe(false);
@@ -488,7 +492,7 @@ it("Done with sub-tasks in ••• turns the setting on and closes the menu", 
   await show(["t-trip"]);
   fireEvent.click(top().querySelector(".tv-more") as HTMLElement);
   const item = within(top()).getByText("Done with sub-tasks").closest(".menu-item") as HTMLElement;
-  expect(item.classList.contains("checked")).toBe(false);
+  expect(item.getAttribute("aria-checked")).toBe("false");
   fireEvent.click(item);
   await waitFor(() =>
     expect(sent).toContainEqual({ type: "task_set_done_with_subtasks", id: "t-trip", enabled: true }),
@@ -509,7 +513,7 @@ it("Done with sub-tasks shows checked when on, and a tap turns it off", async ()
   await show(["t-trip"]);
   fireEvent.click(top().querySelector(".tv-more") as HTMLElement);
   const item = within(top()).getByText("Done with sub-tasks").closest(".menu-item") as HTMLElement;
-  expect(item.classList.contains("checked")).toBe(true);
+  expect(item.getAttribute("aria-checked")).toBe("true");
   expect(item.querySelector(".menu-check")).not.toBeNull();
   fireEvent.click(item);
   await waitFor(() =>
@@ -867,6 +871,32 @@ it("from 900 px up the pickers stay popovers in the panel, and Escape closes the
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it("the ••• menu is a menu with an icon on every item, focused as it opens, with no dim behind it", async () => {
+  await show(["t-trip"]);
+  const more = within(top()).getByRole("button", { name: "Task options" });
+  expect(more.getAttribute("aria-haspopup")).toBe("menu");
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(more);
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  const menu = within(top()).getByRole("menu", { name: "Task options" });
+  expect(menu.closest(".popover")?.classList.contains("action-menu")).toBe(true);
+  for (const item of menu.querySelectorAll(".menu-item"))
+    expect(item.querySelector(".menu-icon svg")).not.toBeNull();
+  expect(document.activeElement?.textContent).toBe("Done with sub-tasks");
+  // The click-away layer is still there, but it doesn't dim: only a long press does.
+  expect(top().querySelector(".pop-backdrop")?.classList.contains("dim")).toBe(false);
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(document.activeElement).toBe(more);
+});
+
+it("a tap on the click-away layer closes the ••• menu and not the view", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByRole("button", { name: "Task options" }));
+  fireEvent.click(top().querySelector(".pop-backdrop") as HTMLElement);
+  expect(within(top()).queryByRole("menu")).toBeNull();
+  expect(stack()).toBe("t-trip");
 });
 
 it("Escape closes the ••• menu", async () => {

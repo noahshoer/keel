@@ -161,7 +161,7 @@ pub fn sidebar_counts(
     ))
 }
 
-/// `lists::delete_question`: what Delete asks before a project, label or filter goes.
+/// `lists::delete_question`: what Delete asks before a project, section, label or filter goes.
 #[wasm_bindgen(js_name = deleteQuestion, unchecked_return_type = "import('../../bindings').DeleteQuestion")]
 pub fn delete_question(
     #[wasm_bindgen(unchecked_param_type = "import('../../bindings').DeleteTarget")] target: JsValue,

@@ -126,6 +126,36 @@ it("a project shows unsectioned tasks, then its sections with counts", async () 
 
 const popup = () => document.body.querySelector<HTMLElement>(".row-menu");
 
+it("a section's ••• says it opens a menu, and Delete comes last after a divider", async () => {
+  await show({ kind: "project", id: "p-home", name: "Home" });
+  const more = screen.getByLabelText("Section actions");
+  expect(more.getAttribute("aria-haspopup")).toBe("menu");
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(more);
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  const menu = within(popup() as HTMLElement).getByRole("menu");
+  expect([...menu.children].map((c) => c.textContent || c.className)).toEqual([
+    "Edit",
+    "menu-divider",
+    "Delete",
+  ]);
+});
+
+it.each(["Escape", "Cancel"])(
+  "after the delete question, %s hands the focus back to the •••",
+  async (how) => {
+    await show({ kind: "project", id: "p-home", name: "Home" });
+    const more = screen.getByLabelText("Section actions");
+    fireEvent.click(more);
+    fireEvent.click(within(popup() as HTMLElement).getByText("Delete"));
+    expect(document.activeElement?.textContent).toBe("Cancel");
+    if (how === "Escape") fireEvent.keyDown(document, { key: "Escape" });
+    else fireEvent.click(within(popup() as HTMLElement).getByText("Cancel"));
+    expect(popup()).toBeNull();
+    expect(document.activeElement).toBe(more);
+  },
+);
+
 it("a section's ••• opens the project's popup; Edit renames it in place", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
   expect(container.querySelector(".section-actions")).toBeNull();
@@ -144,8 +174,11 @@ it("deleting a section asks first, in the popup", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
   fireEvent.click(screen.getByLabelText("Section actions"));
   fireEvent.click(within(popup() as HTMLElement).getByText("Delete"));
-  expect(popup()?.querySelector(".confirm-text")?.textContent).toBe(
-    "Delete section “Chores” and its 1 task?",
+  // keel-core's question, like a project's: the title, then what goes with it,
+  // sub-tasks counted (Do laundry and its Wash the sheets).
+  expect(popup()?.querySelector(".confirm-title")?.textContent).toBe("Delete section “Chores”?");
+  expect(popup()?.querySelector(".confirm-detail")?.textContent).toBe(
+    "Its 2 tasks go too. This can’t be undone.",
   );
   expect(container.querySelector(".confirm-box")).toBeNull();
   fireEvent.click(within(popup() as HTMLElement).getByText("Cancel"));
@@ -920,8 +953,8 @@ it("a filtered section's delete warning counts everything the section holds", as
   expect(block.querySelector(".section-title .muted")?.textContent).toBe("1");
   fireEvent.click(screen.getByLabelText("Section actions"));
   fireEvent.click(within(popup() as HTMLElement).getByText("Delete"));
-  expect(popup()?.querySelector(".confirm-text")?.textContent).toBe(
-    "Delete section “Chores” and its 2 tasks?",
+  expect(popup()?.querySelector(".confirm-detail")?.textContent).toBe(
+    "Its 3 tasks go too. This can’t be undone.",
   );
 });
 

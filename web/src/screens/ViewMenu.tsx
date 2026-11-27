@@ -13,7 +13,7 @@ export function ViewMenu({
   label,
   className = "icon-btn view-more",
 }: {
-  warning: string | Ask;
+  warning: Ask;
   onEdit: () => void;
   onDelete: () => void;
   /** An action ahead of Edit and Delete. */
@@ -32,6 +32,8 @@ export function ViewMenu({
         className={className}
         title={label}
         aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={step !== "closed"}
         onClick={() => setStep((s) => (s === "closed" ? "menu" : "closed"))}
       >
         <MoreIcon />
@@ -40,6 +42,7 @@ export function ViewMenu({
         <ActionPopup
           anchor={button}
           toggle={button}
+          label={label}
           lead={
             lead && {
               ...lead,

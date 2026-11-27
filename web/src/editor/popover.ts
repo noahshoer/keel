@@ -12,6 +12,9 @@ export type Rect = { top: number; bottom: number; left: number; width: number; h
 const MARGIN = 8;
 const GAP = 6;
 
+/** Which edge of its chip a popover lines up with: the left, or the right (a ••• at the right). */
+export type Align = "start" | "end";
+
 /** `bottom`: what the home indicator takes from the bottom of the viewport (`--safe-bottom`). */
 export function placePopover(
   chip: Rect,
@@ -19,13 +22,15 @@ export function placePopover(
   vw: number,
   viewH: number,
   bottom = 0,
+  align: Align = "start",
 ): { top: number; left: number } {
   const vh = viewH - bottom;
   let top = chip.bottom + GAP;
   if (top + pop.height > vh - MARGIN && chip.top - GAP - pop.height >= MARGIN)
     top = chip.top - GAP - pop.height;
   top = Math.max(MARGIN, Math.min(top, vh - MARGIN - pop.height));
-  const left = Math.max(MARGIN, Math.min(chip.left, vw - MARGIN - pop.width));
+  const edge = align === "end" ? chip.left + chip.width - pop.width : chip.left;
+  const left = Math.max(MARGIN, Math.min(edge, vw - MARGIN - pop.width));
   return { top, left };
 }
 
@@ -108,7 +113,7 @@ function followCard(pop: HTMLElement, card: HTMLElement): () => void {
  * keyboard, otherwise against the element before it (its chip). A text field in
  * it can raise the keyboard, which it then sits above.
  */
-export function usePlacedPopover(ref: RefObject<HTMLElement | null>): void {
+export function usePlacedPopover(ref: RefObject<HTMLElement | null>, align: Align = "start"): void {
   useLayoutEffect(() => {
     const pop = ref.current;
     const card = pop?.closest<HTMLElement>(".on-keyboard");
@@ -140,6 +145,7 @@ export function usePlacedPopover(ref: RefObject<HTMLElement | null>): void {
         innerWidth,
         innerHeight,
         bottom,
+        align,
       );
       Object.assign(pop.style, {
         position: "fixed",
@@ -167,5 +173,5 @@ export function usePlacedPopover(ref: RefObject<HTMLElement | null>): void {
       v?.removeEventListener("scroll", place);
       sheet?.removeEventListener("transitionend", place);
     };
-  }, [ref]);
+  }, [ref, align]);
 }

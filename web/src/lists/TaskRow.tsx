@@ -304,6 +304,7 @@ export function TaskRow({
       {menu ? (
         <TaskMenu
           anchor={root}
+          label={task.content}
           recurring={recurring}
           onAddSubtask={() => nav.openAdding(task.id)}
           onStreak={() => setPanel(true)}

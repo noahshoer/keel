@@ -70,13 +70,8 @@ pub enum PageHeading {
         title: Option<String>,
         muted: String,
     },
-    /// A project section. `total` is how many cards it holds without the
-    /// page's filter (what deleting it removes).
-    Section {
-        id: Id,
-        #[cfg_attr(feature = "ts", ts(type = "number"))]
-        total: usize,
-    },
+    /// A project section.
+    Section { id: Id },
     /// A filter page's comma group, titled when the filter has several.
     Query { query: String, titled: bool },
     /// One of the arrangement's groups (see `ArrangedGroup`).
@@ -203,11 +198,7 @@ pub(crate) fn draw<R>(
     let total = count_cards(distinct(input.tasks.iter().cloned()), unfiltered);
 
     let (raw, filter_problem, kept) = match arrangement {
-        None => (
-            own_groups(&input, names.sections, &count_cards, unfiltered, today),
-            None,
-            None,
-        ),
+        None => (own_groups(&input, names.sections, today), None, None),
         Some(a) => {
             let arranged = arrange(input.tasks.clone(), a, names, today);
             let kept: Vec<Task> = arranged
@@ -221,7 +212,7 @@ pub(crate) fn draw<R>(
                 // group left empty goes; sections and the unsectioned list stay.
                 let at: HashMap<&Id, usize> =
                     kept.iter().enumerate().map(|(i, t)| (&t.id, i)).collect();
-                own_groups(&input, names.sections, &count_cards, unfiltered, today)
+                own_groups(&input, names.sections, today)
                     .into_iter()
                     .filter_map(|mut g| {
                         g.tasks.retain(|t| at.contains_key(&t.id));
@@ -295,13 +286,7 @@ pub(crate) fn draw<R>(
 /// A page's own groups: Today's or Upcoming's date groups; a project's
 /// unsectioned tasks, then each of its sections; a label page's one list; a
 /// filter page's comma groups.
-fn own_groups(
-    input: &PageInput,
-    sections: &[Section],
-    count_cards: &impl Fn(Vec<Task>, CardMode) -> usize,
-    unfiltered: CardMode,
-    today: NaiveDate,
-) -> Vec<Raw> {
+fn own_groups(input: &PageInput, sections: &[Section], today: NaiveDate) -> Vec<Raw> {
     let plain = |tasks: Vec<Task>| Raw {
         key: "unsectioned".into(),
         heading: PageHeading::Plain,
@@ -361,10 +346,7 @@ fn own_groups(
                     .collect();
                 Raw {
                     key: s.id.as_str().to_string(),
-                    heading: PageHeading::Section {
-                        id: s.id.clone(),
-                        total: count_cards(tasks.clone(), unfiltered),
-                    },
+                    heading: PageHeading::Section { id: s.id.clone() },
                     tasks,
                 }
             }));
@@ -530,17 +512,14 @@ mod tests {
         assert_eq!(heads(&page), [vec!["loose"], vec!["inside"], vec![]]);
         assert_eq!(
             page.groups[1].heading,
-            PageHeading::Section {
-                id: Id::from("s1"),
-                total: 1
-            }
+            PageHeading::Section { id: Id::from("s1") }
         );
         assert_eq!(page.groups[1].count, 1);
         assert_eq!(page.groups[2].count, 0);
     }
 
     #[test]
-    fn a_filter_keeps_sections_and_their_unfiltered_total() {
+    fn a_filter_keeps_sections() {
         let mut names = Names::new();
         let mut s = Section::new(Id::from("a"), "s1", 1);
         s.id = Id::from("s1");
@@ -557,10 +536,7 @@ mod tests {
         assert_eq!(heads(&page), [vec!["urgent"], vec![]]);
         assert_eq!(
             page.groups[1].heading,
-            PageHeading::Section {
-                id: Id::from("s1"),
-                total: 1
-            }
+            PageHeading::Section { id: Id::from("s1") }
         );
         assert_eq!((page.shown, page.total), (1, 2));
     }

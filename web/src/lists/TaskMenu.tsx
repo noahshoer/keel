@@ -1,13 +1,17 @@
 // What a long press (or a right click) on a task opens: add a sub-task, its
-// streak when it repeats, and a red Delete. It opens under the row, or above
-// it near the bottom; the row is lifted out of the dimmed page (`.lifted`).
+// streak when it repeats, Move to…, and Delete last (the shared menu,
+// MenuList). It opens under the row, or above it near the bottom; the row is
+// lifted out of the dimmed page (`.lifted`).
 import { type RefObject, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRightIcon, FireIcon, SubtaskIcon, TrashSmallIcon } from "../shell/icons";
+import { MenuList } from "../shell/MenuList";
+import { type MenuAction, when } from "../shell/menu";
 import { useAnchoredPopup } from "../shell/useAnchoredPopup";
 
 export function TaskMenu({
   anchor,
+  label,
   recurring,
   onAddSubtask,
   onStreak,
@@ -16,6 +20,8 @@ export function TaskMenu({
   close,
 }: {
   anchor: RefObject<HTMLElement | null>;
+  /** The task's name: the menu's name for VoiceOver. */
+  label: string;
   /** Streak is for repeating tasks. */
   recurring: boolean;
   onAddSubtask: () => void;
@@ -32,38 +38,31 @@ export function TaskMenu({
     close();
     act();
   };
+  const items: MenuAction[] = [
+    { kind: "action", label: "Add sub-task", icon: <SubtaskIcon />, run: choose(onAddSubtask) },
+    ...when(recurring, { kind: "action", label: "Streak", icon: <FireIcon />, run: choose(onStreak) }),
+    // Narrowed here: `when` can't tell TypeScript that onMove is set.
+    ...(onMove
+      ? [
+          {
+            kind: "action",
+            label: "Move to…",
+            icon: <ArrowRightIcon />,
+            run: choose(onMove),
+          } satisfies MenuAction,
+        ]
+      : []),
+    { kind: "destructive", label: "Delete", icon: <TrashSmallIcon />, run: choose(onDelete) },
+  ];
   return createPortal(
     // biome-ignore lint/a11y/useKeyWithClickEvents: only keeps a click in the portal from reaching the row.
     // biome-ignore lint/a11y/noStaticElementInteractions: see above.
-    <div ref={popup} className="popover menu row-menu task-menu" onClick={(e) => e.stopPropagation()}>
-      <button type="button" className="menu-item" onClick={choose(onAddSubtask)}>
-        <span className="menu-icon">
-          <SubtaskIcon />
-        </span>
-        <span className="menu-label">Add sub-task</span>
-      </button>
-      {recurring ? (
-        <button type="button" className="menu-item" onClick={choose(onStreak)}>
-          <span className="menu-icon">
-            <FireIcon />
-          </span>
-          <span className="menu-label">Streak</span>
-        </button>
-      ) : null}
-      {onMove ? (
-        <button type="button" className="menu-item" onClick={choose(onMove)}>
-          <span className="menu-icon">
-            <ArrowRightIcon />
-          </span>
-          <span className="menu-label">Move to…</span>
-        </button>
-      ) : null}
-      <button type="button" className="menu-item danger" onClick={choose(onDelete)}>
-        <span className="menu-icon">
-          <TrashSmallIcon />
-        </span>
-        <span className="menu-label">Delete</span>
-      </button>
+    <div
+      ref={popup}
+      className="popover menu row-menu action-menu task-menu"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <MenuList label={label} items={items} close={close} />
     </div>,
     document.body,
   );

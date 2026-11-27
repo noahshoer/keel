@@ -28,7 +28,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 8 | [08-counts.md](hig-design/08-counts.md) | Drawer counts match the page | — | done (design/hig, 2026-11-20; A, counts follow the page's filter; [artifact](https://claude.ai/artifact/XjywyZsyYvyPSxPzxJLpmF), [plan](2026-11-20-drawer-counts.md)) |
 | 9 | [09-sidebar-forms.md](hig-design/09-sidebar-forms.md) | Sidebar add forms, rename, delete question, theme button | — | done (design/hig, 2026-11-27; A, theme to Settings; [artifact](https://claude.ai/artifact/VitWtX76vv1G2vRq26sW67), [plan](2026-11-25-sidebar-forms.md)) |
 | 10 | [10-sheets.md](hig-design/10-sheets.md) | One sheet anatomy for filter, sort and pickers | — | done (design/hig, 2026-11-27; A, Done trailing; [artifact](https://claude.ai/artifact/PRFqxydweKYwgKYcKAJhBr), [plan](2026-11-27-sheet-anatomy.md)) |
-| 11 | [11-menus.md](hig-design/11-menus.md) | One menu style, with toggle states | — | todo |
+| 11 | [11-menus.md](hig-design/11-menus.md) | One menu style, with toggle states | — | done (design/hig, 2026-11-27; B, 250 pt menus; [artifact](https://claude.ai/artifact/Srbpahj3ynGWimMh8eLHGQ), [plan](2026-11-27-menus.md)) |
 | 12 | [12-filter-sort-contents.md](hig-design/12-filter-sort-contents.md) | Filter hint, invalid filters, sort reorder, "No priority" | 10 | todo |
 | 13 | [13-calendar-reminders.md](hig-design/13-calendar-reminders.md) | Past days, week start, reminders on untimed tasks | — | todo |
 | 14 | [14-navigation.md](hig-design/14-navigation.md) | Tab bar or drawer | 1, 2 | todo |
@@ -47,6 +47,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
 
 **Phone checks (only the phone can show)**
+- Step 11: the long-press dim over the status bar (the simulator shows it lighter there, likely iOS's scroll-edge effect); the menus under a real finger; "Done with sub-tasks" and long names at the largest text size (they wrap); VoiceOver reading the menu, "checkbox, checked", and landing back on the •••; a menu near the bottom of a long sidebar opening above.
 - Step 10: the swipe down on the filter, sort and picker sheets under a real finger (flick, spring back, a long saved-filter list still scrolls); the filter sheet and the Reminders / Labels / Repeat picker sheets on the phone's keyboard (the simulator shows the filter sheet sitting on it; this replaces CLAUDE.md's "not yet checked" note once the phone agrees); the Date sheet's wheels spin without moving the sheet; Clear / Reset / Done under a finger and at the largest text size.
 - Step 9: the keyboard over the taller add / rename form in the drawer (Cancel and Add must stay above it); the theme control under a real finger and at the largest text size.
 - Step 8: with real data, each drawer number equals the cards on its page (Inbox, Today, Upcoming, each project; with a saved filter too). The page pipeline (`keel_core::page`, merged in 4413a4e) runs in wasm on every change: opening the drawer, switching pages and ticking a task shouldn't feel slower than before.
@@ -54,6 +55,7 @@ What finished steps left behind. A step that touches the same code picks its ite
 - Step 4: the pressed dim under a real finger; the Settings spinner on a slow first open; Settings' swipe back while it loads; the 12 pt title gap and the + room with real data.
 
 **Bugs found along the way (not caused by a step)**
+- ~~The long-press dim stops under the page header; the task view's ••• menu sits 8 pt from the edge.~~ Step 11 follow-up: both fixed.
 - The header stalls half-collapsed on a short page (Home with Completed shown at 375 scrolls ~30 px; the shrinking title sits beside ☰ under the icons). `web/src/screens/headScroll.ts`. Fits step 15 (top bar).
 - A card on a project page can show another project's parent as a grey context head (a sub-task moved on its own), with nothing saying which project it's from. `CardHead` in `web/src/lists/CardList.tsx`.
 - `scripts/sim-checks/head-collapse.js` opens projects the iPhone 17 simulator's test data no longer has ("Home improvement projects for…", "Supercali…") and stops after its first check.

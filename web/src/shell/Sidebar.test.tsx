@@ -591,6 +591,19 @@ it.each([
   expect(document.querySelector(".row-menu")).toBeNull();
 });
 
+it("a row's menu is the shared menu, and its question takes the focus to Cancel", async () => {
+  await start();
+  const row = within(sidebar()).getByText("Home").closest(".nav-item") as HTMLElement;
+  fireEvent(row, new Event(ROW_PRESS));
+  const menu = document.querySelector(".row-menu") as HTMLElement;
+  expect(menu.classList.contains("action-menu")).toBe(true);
+  const list = within(menu).getByRole("menu");
+  expect([...list.querySelectorAll(".menu-label")].map((l) => l.textContent)).toEqual(["Edit", "Delete"]);
+  expect(document.activeElement?.textContent).toBe("Edit");
+  fireEvent.click(within(menu).getByText("Delete"));
+  expect(document.activeElement?.textContent).toBe("Cancel");
+});
+
 it("a row stays lifted while its menu is open, so it's clear what the menu is for", async () => {
   await start();
   const row = within(sidebar()).getByText("Home").closest(".nav-item") as HTMLElement;

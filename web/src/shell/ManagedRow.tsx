@@ -26,7 +26,7 @@ export function ManagedRow({
   iconClass: string;
   active: boolean;
   /** What Delete asks first. */
-  warning: string | Ask;
+  warning: Ask;
   /** `project:<id>` / `label:<id>`. */
   menuId: string;
   /** What the rename form says about a typed name. */
@@ -65,6 +65,7 @@ export function ManagedRow({
       {count !== undefined && count > 0 ? <span className="count">{count}</span> : null}
       <RowMenu
         row={row}
+        label={name}
         warning={warning}
         onEdit={() => openAndFocus(() => setRenaming(true), input)}
         onDelete={onDelete}

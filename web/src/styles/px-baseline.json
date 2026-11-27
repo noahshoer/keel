@@ -241,12 +241,6 @@
   },
   {
     "media": [],
-    "selector": ".task-menu .menu-item",
-    "prop": "font-size",
-    "px": 17
-  },
-  {
-    "media": [],
     "selector": ".streak-panel",
     "prop": "font-size",
     "px": 15
@@ -1306,6 +1300,12 @@
     "selector": ".row-menu .menu-item",
     "prop": "font-size",
     "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".action-menu .menu-item",
+    "prop": "font-size",
+    "px": 17
   },
   {
     "media": ["(pointer: coarse)"],

@@ -34,18 +34,24 @@ export function useEscape(active: boolean, onEscape: () => void): void {
  * A dialog's focus: in as it opens (unless a field in it took it, as the
  * filter's does) and back to where it was when it goes, if the focus went
  * with it; so VoiceOver and a keyboard start and end in the right place. The
- * dialog needs `tabIndex={-1}`.
+ * dialog needs `tabIndex={-1}`, unless `into` names what in it takes the focus
+ * (a menu's first item). `back` is where the focus goes back to, when that's
+ * known (a menu's ••• button: WebKit doesn't focus a button on a click).
  */
-export function useDialogFocus(dialog: RefObject<HTMLElement | null>): void {
+export function useDialogFocus(
+  dialog: RefObject<HTMLElement | null>,
+  { into, back }: { into?: string | undefined; back?: RefObject<HTMLElement | null> | undefined } = {},
+): void {
   useEffect(() => {
-    const before = document.activeElement;
+    const before = back?.current ?? document.activeElement;
     const el = dialog.current;
-    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    const target = (into && el?.querySelector<HTMLElement>(into)) || el;
+    if (el && target && !el.contains(document.activeElement)) target.focus({ preventScroll: true });
     return () => {
       // It's on the body once the dialog has gone; anywhere else, it moved on and stays.
       const now = document.activeElement;
       const lost = now === null || now === document.body || el?.contains(now) === true;
       if (lost && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
     };
-  }, [dialog]);
+  }, [dialog, into, back]);
 }

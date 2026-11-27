@@ -415,7 +415,6 @@ export function MainPane({
               section={section}
               cards={group.cards}
               count={group.count}
-              total={h.total}
               all={loaded.all}
               loaded={loaded}
               today={today}

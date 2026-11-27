@@ -176,6 +176,7 @@ function TaskViewBody({
   const [descOpen, setDescOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState<Pop>(null);
   // On the phone layout a field picker is a sheet over the view, with its own scrim and Escape.
   const sheetOpen = useContext(PickerHost) && open !== null && FIELD_PICKERS.has(open);
@@ -429,7 +430,8 @@ function TaskViewBody({
         // biome-ignore lint/a11y/useKeyWithClickEvents: a transparent click-away layer, as in the Dioxus view.
         // biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI.
         <div
-          className="pop-backdrop"
+          // Not under the ••• menu: only a long press dims the page (step 11, option B).
+          className={open === null ? "pop-backdrop" : "pop-backdrop dim"}
           onClick={() => {
             setOpen(null);
             setMoreOpen(false);
@@ -468,9 +470,12 @@ function TaskViewBody({
           <div className="chip-wrap tv-head-actions">
             <button
               type="button"
+              ref={moreButton}
               className="tv-more tv-round"
               title="Task options"
               aria-label="Task options"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
               onClick={() => setMoreOpen((o) => !o)}
             >
               <MoreIcon />
@@ -489,6 +494,8 @@ function TaskViewBody({
                   // The reload prunes the stack: this view and any above it close.
                   void settle(deleteTask(id)).then(onChanged);
                 }}
+                close={() => setMoreOpen(false)}
+                opener={moreButton}
               />
             ) : null}
             {open === "streak-more" ? <StreakPopover task={task} onChanged={onChanged} /> : null}

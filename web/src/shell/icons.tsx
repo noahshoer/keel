@@ -23,6 +23,7 @@ import { Funnel } from "@phosphor-icons/react/dist/csr/Funnel";
 import { Gear } from "@phosphor-icons/react/dist/csr/Gear";
 import { Hash } from "@phosphor-icons/react/dist/csr/Hash";
 import { List } from "@phosphor-icons/react/dist/csr/List";
+import { ListChecks } from "@phosphor-icons/react/dist/csr/ListChecks";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { Minus } from "@phosphor-icons/react/dist/csr/Minus";
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
@@ -290,6 +291,11 @@ export function BellSmallIcon() {
 
 export function SubtaskIcon() {
   return <Ph icon={ArrowBendDownRight} size={18} />;
+}
+
+/** "Done with sub-tasks" in the task view's •••. */
+export function ListChecksIcon() {
+  return <Ph icon={ListChecks} size={16} />;
 }
 
 export function TrashIcon() {

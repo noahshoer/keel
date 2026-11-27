@@ -531,6 +531,18 @@ it("a long press lifts the row and opens its menu: add sub-task, delete", () => 
   expect(taskMenu()?.queryByText("Streak")).toBeNull();
 });
 
+it("the long press menu is the shared menu: a role, Delete last after a divider, the first item focused", () => {
+  const { container } = renderRow(fixture("t-laundry"));
+  press(container);
+  const menu = document.body.querySelector<HTMLElement>('[role="menu"]');
+  expect(menu?.closest(".popover")?.classList.contains("action-menu")).toBe(true);
+  expect(menuLabels().at(-1)).toBe("Delete");
+  expect(taskMenu()?.getByText("Delete").closest(".menu-item")?.previousElementSibling?.className).toBe(
+    "menu-divider",
+  );
+  expect(document.activeElement?.textContent).toBe("Add sub-task");
+});
+
 const menuLabels = () =>
   [...(document.body.querySelectorAll(".task-menu .menu-label") ?? [])].map((e) => e.textContent);
 const picker = () => {

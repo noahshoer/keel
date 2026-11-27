@@ -85,7 +85,7 @@ export function FilterRow({
   filter: Filter;
   active: boolean;
   /** What Delete asks first. */
-  warning: string | Ask;
+  warning: Ask;
   names: FilterNames;
   onOpen: () => void;
   onSave: (name: string, query: string) => void;
@@ -126,6 +126,7 @@ export function FilterRow({
       <span className="nav-name">{filter.name}</span>
       <RowMenu
         row={row}
+        label={filter.name}
         warning={warning}
         onEdit={() => openAndFocus(() => setMode("editing"), nameRef)}
         onDelete={onDelete}

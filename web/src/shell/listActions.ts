@@ -32,9 +32,13 @@ export type ListContext = {
 export type Ask = () => DeleteQuestion;
 
 const ask =
-  (target: DeleteTarget, { all, sections }: ListContext): Ask =>
+  (target: DeleteTarget, { all, sections }: Pick<ListContext, "all" | "sections">): Ask =>
   () =>
     deleteQuestion(target, all, sections);
+
+/** What deleting a section asks: its tasks go with it. */
+export const sectionQuestion = (s: Section, context: Pick<ListContext, "all" | "sections">): Ask =>
+  ask({ kind: "section", id: s.id, name: s.name }, context);
 
 type NameActions = { warning: Ask; rename: (name: string) => void; remove: () => void };
 type FilterActions = {

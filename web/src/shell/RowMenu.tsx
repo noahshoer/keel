@@ -10,12 +10,15 @@ import type { Ask } from "./listActions";
 
 export function RowMenu({
   row,
+  label,
   warning,
   onEdit,
   onDelete,
 }: {
   row: RefObject<HTMLElement | null>;
-  warning: string | Ask;
+  /** What the row is (its name): the menu's name for VoiceOver. */
+  label: string;
+  warning: Ask;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -38,6 +41,7 @@ export function RowMenu({
   return (
     <ActionPopup
       anchor={row}
+      label={label}
       step={step}
       setStep={setStep}
       warning={warning}

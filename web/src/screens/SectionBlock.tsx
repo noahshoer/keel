@@ -16,6 +16,7 @@ import { DropZone } from "../lists/DropZone";
 import { locationsOf } from "../lists/rowLayout";
 import { useCloseOnClickOutside } from "../shell/clickOutside";
 import { closeAndFocus } from "../shell/focus";
+import { sectionQuestion } from "../shell/listActions";
 import { RowMenu } from "../shell/RowMenu";
 import { ViewMenu } from "./ViewMenu";
 
@@ -25,7 +26,6 @@ export function SectionBlock({
   section,
   cards,
   count,
-  total,
   all,
   loaded,
   today,
@@ -37,8 +37,6 @@ export function SectionBlock({
   cards: Card[];
   /** What its header shows: the cards drawn. */
   count: number;
-  /** The cards it holds without the page's filter: what deleting it removes. */
-  total: number;
   /** Every task, for the rows' locations. */
   all: Task[];
   /** The lists the section's "+ Add task" editor picks from. */
@@ -51,7 +49,7 @@ export function SectionBlock({
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  const warning = `Delete section “${section.name}” and its ${total} ${total === 1 ? "task" : "tasks"}?`;
+  const warning = sectionQuestion(section, { all, sections: loaded.sections });
   const remove = () => {
     deleteSection(section.id).then(onChanged, onChanged);
   };
@@ -100,7 +98,7 @@ export function SectionBlock({
             onEdit={startRename}
             onDelete={remove}
           />
-          <RowMenu row={row} warning={warning} onEdit={startRename} onDelete={remove} />
+          <RowMenu row={row} label={section.name} warning={warning} onEdit={startRename} onDelete={remove} />
         </div>
       )}
       <CardList
