@@ -50,8 +50,19 @@ function mount(props: Partial<Parameters<typeof Settings>[0]> = {}) {
   const onClose = vi.fn();
   const onImported = vi.fn();
   const setIcon = vi.fn();
-  render(<Settings onClose={onClose} onImported={onImported} icon="wave" setIcon={setIcon} {...props} />);
-  return { onClose, onImported, setIcon };
+  const setTheme = vi.fn();
+  render(
+    <Settings
+      onClose={onClose}
+      onImported={onImported}
+      icon="wave"
+      setIcon={setIcon}
+      theme="system"
+      setTheme={setTheme}
+      {...props}
+    />,
+  );
+  return { onClose, onImported, setIcon, setTheme };
 }
 
 /** Renders Settings and waits until it has loaded. */
@@ -89,7 +100,16 @@ const feet = () => [...document.querySelectorAll(".setting-foot")].map((f) => f.
 
 it("runs Notifications, Coming up, Appearance, Import, Diagnostics, each heading over a card", async () => {
   backend();
-  render(<Settings onClose={() => {}} onImported={() => {}} icon="wave" setIcon={() => {}} />);
+  render(
+    <Settings
+      onClose={() => {}}
+      onImported={() => {}}
+      icon="wave"
+      setIcon={() => {}}
+      theme="system"
+      setTheme={() => {}}
+    />,
+  );
   await screen.findByText("Task reminders");
   const heads = [...document.querySelectorAll(".modal-section")];
   expect(heads.map((h) => h.textContent)).toEqual([
@@ -167,7 +187,16 @@ it("the ⓘ beside Tasks without a time opens a short note; Escape closes it bef
 it("Back closes it too, for the phone's full screen", async () => {
   backend();
   const onClose = vi.fn();
-  render(<Settings onClose={onClose} onImported={() => {}} icon="wave" setIcon={() => {}} />);
+  render(
+    <Settings
+      onClose={onClose}
+      onImported={() => {}}
+      icon="wave"
+      setIcon={() => {}}
+      theme="system"
+      setTheme={() => {}}
+    />,
+  );
   await screen.findByText("Task reminders");
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(onClose).toHaveBeenCalledTimes(1);
@@ -309,7 +338,14 @@ it("the sub-tasks switch is off by default, and is stored and passed up", async 
   const setShow = vi.fn();
   render(
     <ShowSubtasksContext value={{ show: false, setShow }}>
-      <Settings onClose={vi.fn()} onImported={vi.fn()} icon="wave" setIcon={vi.fn()} />
+      <Settings
+        onClose={vi.fn()}
+        onImported={vi.fn()}
+        icon="wave"
+        setIcon={vi.fn()}
+        theme="system"
+        setTheme={() => {}}
+      />
     </ShowSubtasksContext>,
   );
   await screen.findByText("Task reminders");
@@ -468,4 +504,20 @@ it("keeps focus on the dismiss button when the window crosses 900px (× becomes 
   act(() => media.setWide(false));
   const back = screen.getByRole("button", { name: "Back" });
   expect(document.activeElement).toBe(back);
+});
+
+it("Appearance starts with the theme: System, Light and Dark, the one in use pressed", async () => {
+  backend();
+  const { setTheme } = mount({ theme: "light" });
+  const group = await screen.findByRole("group", { name: "Theme" });
+  const appearance = screen.getByText("Appearance").nextElementSibling as HTMLElement;
+  expect(appearance.firstElementChild?.contains(group)).toBe(true);
+  const buttons = within(group).getAllByRole("button");
+  expect(buttons.map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([
+    ["System", "false"],
+    ["Light", "true"],
+    ["Dark", "false"],
+  ]);
+  fireEvent.click(buttons[2] as HTMLElement);
+  expect(setTheme).toHaveBeenCalledWith("dark");
 });

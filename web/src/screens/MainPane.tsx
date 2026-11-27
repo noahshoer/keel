@@ -142,6 +142,9 @@ export function MainPane({
     renameView,
     holdName,
     settle: (p) => p.then(onChanged, onChanged),
+    all: loaded.all,
+    sections: loaded.sections,
+    labels: loaded.labels,
   });
   // By place, so it doesn't outlive the page it was opened on.
   const [editingPlace, setEditingPlace] = useState<string | null>(null);

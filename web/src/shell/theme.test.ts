@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { applyTheme, nextTheme, savedTheme, themeLabel } from "./theme";
+import { applyTheme, savedTheme, THEMES, themeName } from "./theme";
 
 afterEach(() => {
   localStorage.clear();
@@ -12,10 +12,8 @@ it("defaults to the system theme", () => {
   expect(savedTheme()).toBe("system");
 });
 
-it("cycles system, light, dark and back", () => {
-  expect(nextTheme("system")).toBe("light");
-  expect(nextTheme("light")).toBe("dark");
-  expect(nextTheme("dark")).toBe("system");
+it("names the three themes in the order Settings shows them", () => {
+  expect(THEMES.map(themeName)).toEqual(["System", "Light", "Dark"]);
 });
 
 it("applies and remembers a theme on <html>", () => {
@@ -25,10 +23,4 @@ it("applies and remembers a theme on <html>", () => {
   applyTheme("system");
   expect(document.documentElement.dataset["theme"]).toBeUndefined();
   expect(savedTheme()).toBe("system");
-});
-
-it("labels say what a click does next", () => {
-  expect(themeLabel("system")).toBe("Theme: System (click for Light)");
-  expect(themeLabel("light")).toBe("Theme: Light (click for Dark)");
-  expect(themeLabel("dark")).toBe("Theme: Dark (click for System)");
 });

@@ -6,6 +6,7 @@
 import { type RefObject, useEffect, useState } from "react";
 import { ROW_PRESS } from "../gestures/long-press";
 import { ActionPopup, type PopupStep } from "./ActionPopup";
+import type { Ask } from "./listActions";
 
 export function RowMenu({
   row,
@@ -14,7 +15,7 @@ export function RowMenu({
   onDelete,
 }: {
   row: RefObject<HTMLElement | null>;
-  warning: string;
+  warning: string | Ask;
   onEdit: () => void;
   onDelete: () => void;
 }) {

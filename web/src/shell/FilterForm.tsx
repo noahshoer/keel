@@ -7,6 +7,7 @@ import { FilterField } from "./FilterField";
 import { type FilterNames, useQueryCheck } from "./filterQuery";
 import { openAndFocus } from "./focus";
 import { FunnelIcon } from "./icons";
+import type { Ask } from "./listActions";
 import { RowMenu } from "./RowMenu";
 
 /**
@@ -84,7 +85,7 @@ export function FilterRow({
   filter: Filter;
   active: boolean;
   /** What Delete asks first. */
-  warning: string;
+  warning: string | Ask;
   names: FilterNames;
   onOpen: () => void;
   onSave: (name: string, query: string) => void;

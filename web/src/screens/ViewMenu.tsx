@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ActionPopup, type PopupLead, type PopupStep } from "../shell/ActionPopup";
 import { MoreIcon } from "../shell/icons";
+import type { Ask } from "../shell/listActions";
 
 export function ViewMenu({
   warning,
@@ -12,7 +13,7 @@ export function ViewMenu({
   label,
   className = "icon-btn view-more",
 }: {
-  warning: string;
+  warning: string | Ask;
   onEdit: () => void;
   onDelete: () => void;
   /** An action ahead of Edit and Delete. */

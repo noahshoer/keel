@@ -1,52 +1,10 @@
 // A project or label row in the sidebar whose long press opens a menu: rename
-// inline, delete after a confirm
-// (crates/ui/src/sidebar.rs `ManagedRow`), without the glass menu and prompt.
-import { type ReactNode, type RefObject, useRef, useState } from "react";
-import { useCloseOnClickOutside } from "./clickOutside";
+// in place (NameForm), or delete after the question.
+import { type ReactNode, useRef, useState } from "react";
 import { openAndFocus } from "./focus";
+import type { Ask } from "./listActions";
+import { NameForm, type NameNote } from "./NameForm";
 import { RowMenu } from "./RowMenu";
-
-type Mode = "normal" | "renaming";
-
-/** The row while it's renamed: Enter saves, Escape or a click outside leaves it as it was. */
-function RenameForm({
-  input,
-  draft,
-  setDraft,
-  onSave,
-  onClose,
-}: {
-  input: RefObject<HTMLInputElement | null>;
-  draft: string;
-  setDraft: (draft: string) => void;
-  onSave: (name: string) => void;
-  onClose: () => void;
-}) {
-  const form = useRef<HTMLFormElement>(null);
-  useCloseOnClickOutside(form, onClose);
-  return (
-    <form
-      ref={form}
-      className="project-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const n = draft.trim();
-        if (n) onSave(n);
-        else onClose();
-      }}
-    >
-      <input
-        ref={input}
-        className="project-input"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") onClose();
-        }}
-      />
-    </form>
-  );
-}
 
 export function ManagedRow({
   name,
@@ -56,6 +14,7 @@ export function ManagedRow({
   active,
   warning,
   menuId,
+  renameNote,
   onOpen,
   onRename,
   onDelete,
@@ -67,28 +26,33 @@ export function ManagedRow({
   iconClass: string;
   active: boolean;
   /** What Delete asks first. */
-  warning: string;
+  warning: string | Ask;
   /** `project:<id>` / `label:<id>`. */
   menuId: string;
+  /** What the rename form says about a typed name. */
+  renameNote?: ((name: string) => NameNote) | undefined;
   onOpen: () => void;
   onRename: (name: string) => void;
   onDelete: () => void;
 }) {
-  const [mode, setMode] = useState<Mode>("normal");
-  const [draft, setDraft] = useState("");
+  const [renaming, setRenaming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  if (mode === "renaming") {
+  if (renaming) {
     return (
-      <RenameForm
-        input={input}
-        draft={draft}
-        setDraft={setDraft}
-        onSave={(n) => {
+      <NameForm
+        icon={icon}
+        iconClass={iconClass}
+        initial={name}
+        placeholder="Name"
+        submitText="Save"
+        field={input}
+        noteFor={renameNote}
+        onSubmit={(n) => {
           onRename(n);
-          setMode("normal");
+          setRenaming(false);
         }}
-        onClose={() => setMode("normal")}
+        onClose={() => setRenaming(false)}
       />
     );
   }
@@ -102,12 +66,7 @@ export function ManagedRow({
       <RowMenu
         row={row}
         warning={warning}
-        onEdit={() =>
-          openAndFocus(() => {
-            setDraft(name);
-            setMode("renaming");
-          }, input)
-        }
+        onEdit={() => openAndFocus(() => setRenaming(true), input)}
         onDelete={onDelete}
       />
     </div>

@@ -37,6 +37,7 @@
   --chip-text: #444444;
   --panel: #f8f6f4;
   --btn-cancel: #f2f2f2;
+  --segment-on: #ffffff;
   --btn-cancel-hover: #e7e7e7;
   --btn-cancel-text: #444444;
   --accent: #268366;
@@ -105,6 +106,7 @@
   --chip-text: #d0d0d0;
   --panel: #272727;
   --btn-cancel: #2f2f2f;
+  --segment-on: #4a4a4a;
   --btn-cancel-hover: #3a3a3a;
   --btn-cancel-text: #e0e0e0;
   --accent: #2a9474;
@@ -173,6 +175,7 @@
   --chip-text: #d0d0d0;
   --panel: #272727;
   --btn-cancel: #2f2f2f;
+  --segment-on: #4a4a4a;
   --btn-cancel-hover: #3a3a3a;
   --btn-cancel-text: #e0e0e0;
   --accent: #2a9474;
@@ -259,7 +262,7 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 @media (min-width: 900px) { .nav-card { background: var(--panel); } }
 .nav-tag { display: inline-flex; }
 .brand-mark { width: 32px; height: 32px; flex-shrink: 0; display: flex; color: var(--accent); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.12)); }
-.brand .theme-toggle { margin-left: auto; }
+.brand .settings-btn { margin-left: auto; }
 .brand-name { margin-left: 6px; font-size: min(15rem / 17, 15px); font-weight: 700; }
 .nav-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 12px; border-radius: var(--r-item);
   cursor: pointer; color: var(--text); user-select: none; margin-bottom: 1px; }
@@ -270,7 +273,7 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .nav-item.pressed { background: var(--hover); }
 .nav-item:active { transform: scale(.985); }
 .nav-item.active { background: var(--active-tint); color: var(--active-text); font-weight: 600; }
-.nav-item .count { margin-left: auto; color: var(--secondary); font-size: calc(13rem / 17); }
+.nav-item .count { margin-left: auto; color: var(--secondary); font-size: calc(13rem / 17); font-variant-numeric: tabular-nums; }
 .nav-item.active .count { color: var(--active-text); }
 .nav-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
 .nav-icon { color: var(--icon); }
@@ -292,6 +295,15 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .nav-card .project-form { margin-bottom: 1px; }
 .nav-card .project-form .project-input { height: 36px; border-radius: var(--r-item); }
 @media (min-width: 900px) { .project-form .project-input, .sidebar > .filter-form .project-input { background: var(--panel); } }
+/* The name form (add a project or label, rename one): the row's icon and the field in a card, then Cancel and Add, as the filter form has. */
+.name-form { display: flex; flex-direction: column; gap: 6px; }
+.name-row { display: flex; align-items: center; gap: 10px; padding-left: 12px; background: var(--bg); border-radius: var(--r-card); }
+.name-row:focus-within { box-shadow: 0 0 0 3px var(--focus-ring); }
+.project-form .name-row .project-input { flex: 1; min-width: 0; padding-left: 0; background: transparent; box-shadow: none; }
+.name-note { margin: 0; padding: 0 12px; color: var(--secondary); font-size: calc(12rem / 17); line-height: calc(16 / 12); }
+.nav-card > .name-form { padding-bottom: 8px; }
+.nav-card > .name-form .confirm-actions { padding: 0 8px; }
+@media (min-width: 900px) { .name-row { background: var(--panel); } }
 
 .icon { display: inline-flex; align-items: center; justify-content: center; }
 .icon-btn { border: none; background: none; cursor: pointer; color: var(--icon); padding: 5px; border-radius: var(--r-full);
@@ -864,6 +876,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .project-form .project-input, .sidebar > .filter-form .project-input { height: 44px; padding: 0 16px; font-size: calc(16rem / 17); }
   .sidebar > .filter-form .filter-hint, .sidebar > .filter-form .filter-problem { padding: 0 16px; }
   .nav-card .project-form .project-input { height: 44px; border-radius: 16px; }
+  .name-row { gap: 12px; padding-left: 16px; }
+  .name-note { padding: 0 16px; font-size: calc(14rem / 17); line-height: calc(19 / 14); }
+  /* On the drawer's page the grey pill would vanish: Cancel is card-colored there, like the rows. */
+  .sidebar { --btn-cancel: var(--bg); }
   .switch { width: 51px; height: 31px; }
   .switch .knob { width: 27px; height: 27px; top: 2px; left: 2px; }
   .switch.on .knob { transform: translateX(20px); }
@@ -919,6 +935,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .confirm-box { margin: 4px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md);
   background: var(--bg); box-shadow: var(--shadow-md); animation: pop-in .16s var(--ease); }
 .confirm-text { font-size: calc(12rem / 17); margin-bottom: 8px; }
+/* keel-core's delete question: the bold line, then what goes with it. */
+.confirm-title { display: block; font-weight: 600; }
+.confirm-detail { display: block; margin-top: 4px; color: var(--secondary); text-wrap: pretty; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .confirm-actions .btn { padding: 6px 11px; font-size: calc(12rem / 17); }
 
@@ -1002,6 +1021,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* Over the drawer, and sized for its confirm as well as its two items. */
 .row-menu { z-index: 60; width: 240px; min-width: 0; border: 1px solid var(--border); }
 .row-menu .confirm-text { padding: 4px 4px 0; line-height: 1.35; }
+.row-menu .confirm-actions { padding: 0 4px; }
 /* The views stacked in the sheet: the top one, and under it the one Back
    returns to, hidden but for an edge swipe (gestures.rs). Its header is a
    spacer of the real one's height (52px in both layouts). */
@@ -1504,6 +1524,14 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   @keyframes fade-away { to { opacity: 0; } }
 }
 @media (pointer: coarse) { .check .icon svg.done-mark { width: 16px; height: 16px; } }
+
+/* Settings → Appearance → Theme: a segmented control, under its name when they don't fit side by side. */
+.theme-setting { flex-wrap: wrap; }
+.theme-choices { display: flex; flex-shrink: 0; margin-left: auto; min-width: 0; margin-block: 0; margin-right: 0; border: none; padding: 2px; border-radius: var(--r-md); background: var(--field-fill); }
+.theme-choice { min-height: 32px; padding: 0 12px; border: none; border-radius: calc(var(--r-md) - 2px); background: transparent;
+  color: var(--secondary); font: inherit; font-weight: 600; cursor: pointer; }
+.theme-choice.chosen { background: var(--segment-on); color: var(--text); box-shadow: var(--shadow-sm); }
+@media (pointer: coarse) { .theme-choice { min-height: 44px; padding: 0 14px; } }
 
 /* Settings → Appearance → Completion mark. */
 .completion-setting { flex-wrap: wrap; gap: 12px; }

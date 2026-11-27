@@ -55,6 +55,12 @@
   },
   {
     "media": [],
+    "selector": ".name-note",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
     "selector": ".view-title",
     "prop": "font-size",
     "px": 30
@@ -688,6 +694,12 @@
     "selector": ".project-form .project-input, .sidebar > .filter-form .project-input",
     "prop": "font-size",
     "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".name-note",
+    "prop": "font-size",
+    "px": 14
   },
   {
     "media": ["(pointer: coarse)"],

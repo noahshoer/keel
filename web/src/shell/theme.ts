@@ -22,13 +22,9 @@ export function applyTheme(t: Theme): void {
   else document.documentElement.dataset["theme"] = t;
 }
 
-/** System → Light → Dark → System. */
-export function nextTheme(t: Theme): Theme {
-  return t === "system" ? "light" : t === "light" ? "dark" : "system";
-}
+/** The choices, in the order Settings shows them. */
+export const THEMES: Theme[] = ["system", "light", "dark"];
 
-export function themeLabel(t: Theme): string {
-  if (t === "light") return "Theme: Light (click for Dark)";
-  if (t === "dark") return "Theme: Dark (click for System)";
-  return "Theme: System (click for Light)";
+export function themeName(t: Theme): string {
+  return t === "light" ? "Light" : t === "dark" ? "Dark" : "System";
 }

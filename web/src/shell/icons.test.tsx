@@ -9,15 +9,7 @@ const OWN_MARKS = new Set(["Logo", "DoneMark"]);
 const iconExports = Object.entries(icons).filter(([name]) => name.endsWith("Icon") && !OWN_MARKS.has(name));
 
 // A stroke in the icon's own color makes these heavier than Phosphor's bold.
-const HEAVIER = new Set([
-  "MenuIcon",
-  "SearchIcon",
-  "SunIcon",
-  "MoonIcon",
-  "PlusIcon",
-  "MoreIcon",
-  "CheckCircleIcon",
-]);
+const HEAVIER = new Set(["MenuIcon", "SearchIcon", "SunIcon", "PlusIcon", "MoreIcon", "CheckCircleIcon"]);
 
 describe("icons", () => {
   it("has the row icons the task layout needs", () => {

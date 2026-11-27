@@ -26,6 +26,7 @@ import {
   XIcon,
 } from "../shell/icons";
 import { useWideLayout } from "../shell/platform";
+import { THEMES, type Theme, themeName } from "../shell/theme";
 import { InfoTip } from "./InfoTip";
 import { BLOCKED, projectNameOf, remindersFoot, turnOn } from "./rules";
 import { useDelayed } from "./useDelayed";
@@ -126,6 +127,27 @@ function CompletionSetting({
   );
 }
 
+/** System, Light or Dark (this device), first in Appearance. */
+function ThemeSetting({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
+  return (
+    <SettingRow className="setting-row theme-setting" name="Theme">
+      <fieldset className="theme-choices" aria-label="Theme">
+        {THEMES.map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={t === theme ? "theme-choice chosen" : "theme-choice"}
+            aria-pressed={t === theme}
+            onClick={() => setTheme(t)}
+          >
+            {themeName(t)}
+          </button>
+        ))}
+      </fieldset>
+    </SettingRow>
+  );
+}
+
 function Switch({
   on,
   title,
@@ -158,12 +180,17 @@ export function Settings({
   onImported,
   icon,
   setIcon,
+  theme,
+  setTheme,
 }: {
   onClose: () => void;
   /** After a batch of imports, so the lists reload. */
   onImported: () => void;
   icon: CompletionIcon;
   setIcon: (i: CompletionIcon) => void;
+  theme: Theme;
+  /** App applies and remembers it. */
+  setTheme: (t: Theme) => void;
 }) {
   const [settings, setSettings] = useState<ReminderSettings | null>(null);
   const [failed, setFailed] = useState(false);
@@ -475,6 +502,7 @@ export function Settings({
       </div>
       <h3 className="modal-section">Appearance</h3>
       <div className="settings-card">
+        <ThemeSetting theme={theme} setTheme={setTheme} />
         <CompletionSetting icon={icon} setIcon={setIcon} />
         <SettingRow name="Show sub-tasks in lists">
           <Switch

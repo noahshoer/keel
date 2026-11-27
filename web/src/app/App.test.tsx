@@ -388,7 +388,10 @@ describe("the ••• on a project, label or filter page", () => {
   it("deletes after asking, then goes to the Inbox", async () => {
     const { container } = await open("Home");
     pick(container, "Delete");
-    expect(popup().querySelector(".confirm-text")?.textContent).toBe("Delete “Home” and all its tasks?");
+    expect(popup().querySelector(".confirm-title")?.textContent).toBe("Delete “Home”?");
+    expect(popup().querySelector(".confirm-detail")?.textContent).toBe(
+      "Its 3 tasks, 1 completed task and 1 section go too. This can’t be undone.",
+    );
     fireEvent.click(within(popup()).getByText("Delete"));
     await waitFor(() => expect(container.querySelector(".view-title")?.textContent).toBe("Inbox"));
   });

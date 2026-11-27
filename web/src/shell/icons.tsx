@@ -25,8 +25,6 @@ import { Hash } from "@phosphor-icons/react/dist/csr/Hash";
 import { List } from "@phosphor-icons/react/dist/csr/List";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { Minus } from "@phosphor-icons/react/dist/csr/Minus";
-import { Monitor } from "@phosphor-icons/react/dist/csr/Monitor";
-import { Moon } from "@phosphor-icons/react/dist/csr/Moon";
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
 import { Prohibit } from "@phosphor-icons/react/dist/csr/Prohibit";
@@ -163,10 +161,6 @@ export function SearchIcon() {
 
 export function MenuIcon() {
   return <Ph icon={List} size={20} heavier />;
-}
-
-export function MonitorIcon() {
-  return <Ph icon={Monitor} size={18} />;
 }
 
 export function GearIcon() {
@@ -312,10 +306,6 @@ export function PencilIcon() {
 
 export function SunIcon() {
   return <Ph icon={Sun} size={18} heavier />;
-}
-
-export function MoonIcon() {
-  return <Ph icon={Moon} size={18} heavier />;
 }
 
 export function XIcon() {

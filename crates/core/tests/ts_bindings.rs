@@ -19,6 +19,7 @@ use keel_core::editor::{
 use keel_core::filter::{FilterFix, FilterGroup, FilterReading};
 use keel_core::ids::Id;
 use keel_core::import::todoist::ImportSummary;
+use keel_core::lists::{DeleteQuestion, DeleteTarget};
 use keel_core::model::{
     Due, Duration, DurationUnit, Filter, Label, Priority, Project, Reminder, ReminderType, Section,
     Task, ViewStyle,
@@ -110,6 +111,8 @@ fn bindings_cover_ipc_types() {
         LabelGroup,
         ProjectCount,
         SidebarCounts,
+        DeleteTarget,
+        DeleteQuestion,
         PageKind,
         PageInput,
         PageHeading,

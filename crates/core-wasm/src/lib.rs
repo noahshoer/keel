@@ -17,6 +17,7 @@ use keel_core::editor::{self, EditorValues, Pick, ReminderDraft};
 use keel_core::filter;
 use keel_core::ids::Id;
 use keel_core::import::todoist::ImportSummary;
+use keel_core::lists::{self, DeleteTarget};
 use keel_core::model::{Label, Project, Reminder, Section, Task};
 use keel_core::page::{self, PageInput};
 use keel_core::quickadd;
@@ -158,6 +159,31 @@ pub fn sidebar_counts(
         i64::from(upcoming_days),
         show_subtasks,
     ))
+}
+
+/// `lists::delete_question`: what Delete asks before a project, label or filter goes.
+#[wasm_bindgen(js_name = deleteQuestion, unchecked_return_type = "import('../../bindings').DeleteQuestion")]
+pub fn delete_question(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').DeleteTarget")] target: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] all: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+) -> Result<JsValue, JsError> {
+    let target: DeleteTarget = input("target", target)?;
+    let all: Vec<Task> = input("all", all)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    output(&lists::delete_question(&target, &all, &sections))
+}
+
+/// `lists::existing_label`: the label a typed name already belongs to, other than `except`.
+#[wasm_bindgen(js_name = existingLabel, unchecked_return_type = "string | null")]
+pub fn existing_label(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+    name: &str,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Id | null")] except: JsValue,
+) -> Result<JsValue, JsError> {
+    let labels: Vec<Label> = input("labels", labels)?;
+    let except: Option<Id> = input("except", except)?;
+    output(&lists::existing_label(&labels, name, except.as_ref()))
 }
 
 /// `page::page_cards`: how a list page draws its tasks.

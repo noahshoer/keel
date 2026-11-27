@@ -17,6 +17,8 @@ export type * from "./CompletedWithLabelArgs";
 export type * from "./DateGroup";
 export type * from "./DateGroupMode";
 export type * from "./DayCell";
+export type * from "./DeleteQuestion";
+export type * from "./DeleteTarget";
 export type * from "./DiagLogArgs";
 export type * from "./DispatchArgs";
 export type * from "./Due";

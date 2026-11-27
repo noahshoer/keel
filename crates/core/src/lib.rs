@@ -5,6 +5,7 @@ pub mod editor;
 pub mod filter;
 pub mod ids;
 pub mod import;
+pub mod lists;
 pub mod model;
 pub mod page;
 pub mod phrases;

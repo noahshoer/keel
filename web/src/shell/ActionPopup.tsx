@@ -2,15 +2,29 @@
 // first in the same place. It opens under what it belongs to, or above it near
 // the bottom. Portaled, since a sidebar row scales while pressed and a fixed
 // element inside it would move with it.
-import { type ReactNode, type RefObject, useCallback, useRef } from "react";
+import { type ReactNode, type RefObject, useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PencilIcon, TrashSmallIcon } from "./icons";
+import type { Ask } from "./listActions";
 import { useAnchoredPopup } from "./useAnchoredPopup";
 
 export type PopupStep = "closed" | "menu" | "confirm";
 
 /** An action ahead of Edit and Delete, in the accent color (a project's "Add section"). */
 export type PopupLead = { label: string; icon: ReactNode; run: () => void };
+
+function ConfirmText({ warning }: { warning: string | Ask }) {
+  // Asked once as the question opens: each ask is a wasm call over every task.
+  const [asked] = useState(() => (typeof warning === "string" ? warning : warning()));
+  if (typeof asked === "string") return <div className="confirm-text">{asked}</div>;
+  const { title, detail } = asked;
+  return (
+    <div className="confirm-text">
+      <strong className="confirm-title">{title}</strong>
+      <span className="confirm-detail">{detail}</span>
+    </div>
+  );
+}
 
 export function ActionPopup({
   anchor,
@@ -29,7 +43,8 @@ export function ActionPopup({
   lead?: PopupLead | undefined;
   step: Exclude<PopupStep, "closed">;
   setStep: (step: PopupStep) => void;
-  warning: string;
+  /** What Delete asks: one line (a section), or keel-core's question. */
+  warning: string | Ask;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -66,7 +81,7 @@ export function ActionPopup({
       ) : null}
       {step === "confirm" ? (
         <>
-          <div className="confirm-text">{warning}</div>
+          <ConfirmText warning={warning} />
           <div className="confirm-actions">
             <button type="button" className="btn btn-cancel" onClick={() => setStep("closed")}>
               Cancel

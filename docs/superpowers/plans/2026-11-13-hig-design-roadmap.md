@@ -26,7 +26,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 6 | [06-add-rows.md](hig-design/06-add-rows.md) | One style for "Add …" rows | — | done (design/hig, 2026-11-20; A; [plan](2026-11-19-add-rows.md), [artifact](https://claude.ai/artifact/PA3tkjyV2qwgPUBMRotfjG)) |
 | 7 | [07-settings-footers.md](hig-design/07-settings-footers.md) | Settings explanations as section footers | — | done (design/hig, 2026-11-20; footers + ⓘ; [artifact](https://claude.ai/artifact/QB2PEdVYJE2mLszyFFqufM), [plan](2026-11-20-settings-footers.md)) |
 | 8 | [08-counts.md](hig-design/08-counts.md) | Drawer counts match the page | — | done (design/hig, 2026-11-20; A, counts follow the page's filter; [artifact](https://claude.ai/artifact/XjywyZsyYvyPSxPzxJLpmF), [plan](2026-11-20-drawer-counts.md)) |
-| 9 | [09-sidebar-forms.md](hig-design/09-sidebar-forms.md) | Sidebar add forms, rename, delete question, theme button | — | todo |
+| 9 | [09-sidebar-forms.md](hig-design/09-sidebar-forms.md) | Sidebar add forms, rename, delete question, theme button | — | done (design/hig, 2026-11-27; A, theme to Settings; [artifact](https://claude.ai/artifact/VitWtX76vv1G2vRq26sW67), [plan](2026-11-25-sidebar-forms.md)) |
 | 10 | [10-sheets.md](hig-design/10-sheets.md) | One sheet anatomy for filter, sort and pickers | — | todo |
 | 11 | [11-menus.md](hig-design/11-menus.md) | One menu style, with toggle states | — | todo |
 | 12 | [12-filter-sort-contents.md](hig-design/12-filter-sort-contents.md) | Filter hint, invalid filters, sort reorder, "No priority" | 10 | todo |
@@ -47,6 +47,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
 
 **Phone checks (only the phone can show)**
+- Step 9: the keyboard over the taller add / rename form in the drawer (Cancel and Add must stay above it); the theme control under a real finger and at the largest text size.
 - Step 8: with real data, each drawer number equals the cards on its page (Inbox, Today, Upcoming, each project; with a saved filter too). The page pipeline (`keel_core::page`, merged in 4413a4e) runs in wasm on every change: opening the drawer, switching pages and ticking a task shouldn't feel slower than before.
 - Step 7: the footers and the ⓘ note at the largest text size; the footer while iOS blocks notifications; a finger on the ⓘ.
 - Step 4: the pressed dim under a real finger; the Settings spinner on a slow first open; Settings' swipe back while it loads; the 12 pt title gap and the + room with real data.
@@ -55,7 +56,7 @@ What finished steps left behind. A step that touches the same code picks its ite
 - The header stalls half-collapsed on a short page (Home with Completed shown at 375 scrolls ~30 px; the shrinking title sits beside ☰ under the icons). `web/src/screens/headScroll.ts`. Fits step 15 (top bar).
 - A card on a project page can show another project's parent as a grey context head (a sub-task moved on its own), with nothing saying which project it's from. `CardHead` in `web/src/lists/CardList.tsx`.
 - `scripts/sim-checks/head-collapse.js` opens projects the iPhone 17 simulator's test data no longer has ("Home improvement projects for…", "Supercali…") and stops after its first check.
-- `Sidebar.test.tsx > editing and deleting a filter` flaked once under the full `pnpm check` (container null in `pickFromMenu`); passes alone.
+- ~~`Sidebar.test.tsx > editing and deleting a filter` flaked once under the full `pnpm check` (container null in `pickFromMenu`); passes alone.~~ Step 9: didn't recur in two full runs; the test was reworked for the new question.
 
 **Design nits left from step 4's reviews**
 - ~~"Completed" is 14 px beside 17 px section headings.~~ Done in step 6.

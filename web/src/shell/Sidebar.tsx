@@ -6,15 +6,15 @@ import { Children, useContext, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Loaded } from "../app/load";
 import { UPCOMING_DAYS, type View } from "../app/view";
-import type { Id } from "../bindings";
+import type { Id, Label } from "../bindings";
 import { localToday } from "../clock";
-import { sidebarCounts } from "../core";
+import { existingLabel, sidebarCounts } from "../core";
 import { labelTagColor } from "../editor/labelColors";
 import { addFilter, addLabel, addProject } from "../ipc/actions";
 import type { CompletionIcon } from "../lists/completion";
 import { ShowSubtasksContext } from "../lists/showSubtasks";
 import { Settings } from "../settings/Settings";
-import { FORM_TOGGLE, useCloseOnClickOutside } from "./clickOutside";
+import { FORM_TOGGLE } from "./clickOutside";
 import { useDrawerKeyboard } from "./drawerKeyboard";
 import { FilterForm, FilterRow } from "./FilterForm";
 import { openAndFocus } from "./focus";
@@ -23,19 +23,28 @@ import {
   HashSmallIcon,
   InboxIcon,
   Logo,
-  MonitorIcon,
-  MoonIcon,
   PlusIcon,
   SearchIcon,
-  SunIcon,
   TagIcon,
   TodayIcon,
   UpcomingIcon,
 } from "./icons";
 import { filterActions, type ListContext, labelActions, projectActions } from "./listActions";
 import { ManagedRow } from "./ManagedRow";
+import { NameForm, type NameNote } from "./NameForm";
 import { currentPlatform, searchTooltip, useWideLayout } from "./platform";
-import { nextTheme, type Theme, themeLabel } from "./theme";
+import type { Theme } from "./theme";
+
+/** What a label form says about a typed name that keel-core finds taken: adding waits; renaming merges. */
+const labelNote =
+  (labels: Label[], renaming: Id | null) =>
+  (name: string): NameNote => {
+    const taken = existingLabel(labels, name, renaming);
+    if (taken === null) return null;
+    return renaming === null
+      ? { text: `You already have a label called “${taken}”.`, blocks: true }
+      : { text: `Saving merges this label into “${taken}”.`, blocks: false };
+  };
 
 const navClass = (active: boolean) => (active ? "nav-item active" : "nav-item");
 
@@ -53,42 +62,6 @@ function SectionHead({ title, add, onAdd }: { title: string; add: string; onAdd:
 /** A rounded card of sidebar rows; an empty list draws none. */
 function NavCard({ children }: { children: React.ReactNode }) {
   return Children.toArray(children).length > 0 ? <div className="nav-card">{children}</div> : null;
-}
-
-/** "Name, then Enter": the add-project and add-label forms. */
-function AddForm({
-  placeholder,
-  field,
-  onAdd,
-  onClose,
-}: {
-  placeholder: string;
-  field: React.RefObject<HTMLInputElement | null>;
-  onAdd: (name: string) => Promise<unknown>;
-  onClose: () => void;
-}) {
-  const [name, setName] = useState("");
-  const form = useRef<HTMLFormElement>(null);
-  useCloseOnClickOutside(form, onClose);
-  return (
-    <form
-      ref={form}
-      className="project-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const n = name.trim();
-        if (n) void onAdd(n).then(() => setName(""));
-      }}
-    >
-      <input
-        ref={field}
-        className="project-input"
-        placeholder={placeholder}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-    </form>
-  );
 }
 
 export function Sidebar({
@@ -111,8 +84,8 @@ export function Sidebar({
   holdName: ListContext["holdName"];
   loaded: Loaded;
   theme: Theme;
-  /** Takes the next theme from the current one (App applies it). */
-  setTheme: (next: (t: Theme) => Theme) => void;
+  /** Picked in Settings; App applies it. */
+  setTheme: (t: Theme) => void;
   /** The completion mark, chosen in Settings. */
   icon: CompletionIcon;
   setIcon: (i: CompletionIcon) => void;
@@ -132,7 +105,16 @@ export function Sidebar({
     openAndFocus(() => setAdding((a) => (a === what ? null : what)), field);
   // Every change reloads; a failed one too (the backend's state is the truth).
   const then = (p: Promise<unknown>) => p.then(onChanged, onChanged);
-  const context: ListContext = { view, setView, renameView, holdName, settle: then };
+  const context: ListContext = {
+    view,
+    setView,
+    renameView,
+    holdName,
+    settle: then,
+    all: loaded.all,
+    sections: loaded.sections,
+    labels: loaded.labels,
+  };
   const day = new Date().getDate();
   // A wasm call serializes every task, and a desktop search re-renders this per keystroke.
   const today = localToday();
@@ -153,7 +135,6 @@ export function Sidebar({
   );
   const ofProject = (id: Id) => counts.projects.find((c) => c.project_id === id)?.count ?? 0;
   const countOf = { inbox: ofProject(loaded.inbox.id), today: counts.today, upcoming: counts.upcoming };
-  const themeIcon = theme === "light" ? <SunIcon /> : theme === "dark" ? <MoonIcon /> : <MonitorIcon />;
 
   const fixed = (kind: "inbox" | "today" | "upcoming", icon: React.ReactNode, label: string) => (
     // biome-ignore lint/a11y/useKeyWithClickEvents: same markup as the Dioxus sidebar (div rows); "/" and Cmd+K open Search.
@@ -178,14 +159,6 @@ export function Sidebar({
         <span className="brand-name">Keel</span>
         <button
           type="button"
-          className="icon-btn theme-toggle"
-          title={themeLabel(theme)}
-          onClick={() => setTheme(nextTheme)}
-        >
-          {themeIcon}
-        </button>
-        <button
-          type="button"
           className="icon-btn settings-btn"
           title="Settings"
           onClick={() => setShowSettings(true)}
@@ -203,6 +176,8 @@ export function Sidebar({
               onImported={onChanged}
               icon={icon}
               setIcon={setIcon}
+              theme={theme}
+              setTheme={setTheme}
             />,
             document.body,
           )
@@ -236,10 +211,13 @@ export function Sidebar({
 
       <SectionHead title="My Projects" add="Add project" onAdd={() => toggle("project", projectField)} />
       {adding === "project" ? (
-        <AddForm
-          placeholder="Project name, then Enter"
+        <NameForm
+          icon={<HashSmallIcon />}
+          iconClass="hash"
+          placeholder="Project name"
+          submitText="Add"
           field={projectField}
-          onAdd={(n) => then(addProject(n)).then(() => setAdding(null))}
+          onSubmit={(n) => void then(addProject(n)).then(() => setAdding(null))}
           onClose={() => setAdding(null)}
         />
       ) : null}
@@ -268,10 +246,18 @@ export function Sidebar({
 
       <SectionHead title="Labels" add="Add label" onAdd={() => toggle("label", labelField)} />
       {adding === "label" ? (
-        <AddForm
-          placeholder="Label name, then Enter"
+        <NameForm
+          icon={
+            <span className="nav-tag">
+              <TagIcon />
+            </span>
+          }
+          iconClass="label"
+          placeholder="Label name"
+          submitText="Add"
           field={labelField}
-          onAdd={(n) => then(addLabel(n)).then(() => setAdding(null))}
+          noteFor={labelNote(loaded.labels, null)}
+          onSubmit={(n) => void then(addLabel(n)).then(() => setAdding(null))}
           onClose={() => setAdding(null)}
         />
       ) : null}
@@ -291,6 +277,7 @@ export function Sidebar({
               active={view.kind === "label" && view.name === l.name}
               warning={actions.warning}
               menuId={`label:${l.id}`}
+              renameNote={labelNote(loaded.labels, l.id)}
               onOpen={() => setView({ kind: "label", name: l.name })}
               onRename={actions.rename}
               onDelete={actions.remove}
