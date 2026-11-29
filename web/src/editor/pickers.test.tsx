@@ -2,7 +2,7 @@
 // (as the editor does). 2026-10-30, a Friday, is today.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DueBucket, Label, ReminderDraft } from "../bindings";
 import { invoke } from "../ipc/invoke";
 import { CheckCircleIcon } from "../shell/icons";
@@ -84,16 +84,24 @@ export function LabelHost({
     />
   );
 }
-export function ReminderHost({ hasDue, start = [] }: { hasDue: boolean; start?: ReminderDraft[] }) {
+export function ReminderHost({
+  hasDue,
+  hasTime = true,
+  start = [],
+}: {
+  hasDue: boolean;
+  hasTime?: boolean;
+  start?: ReminderDraft[];
+}) {
   const [open, setOpen] = usePop();
   const [drafts, setDrafts] = useState<ReminderDraft[]>(start);
   return (
     <>
       <ReminderPicker
         reminders={drafts}
-        labels={drafts.map((d) => (d.minuteOffset !== null ? `${d.minuteOffset}m` : (d.at ?? "")))}
         text="Reminders"
         hasDue={hasDue}
+        hasTime={hasTime}
         today={TODAY}
         open={open}
         setOpen={setOpen}
@@ -351,8 +359,73 @@ describe("ReminderPicker", () => {
   it("needs a due for the presets", () => {
     render(<ReminderHost hasDue={false} />);
     fireEvent.click(screen.getByTitle("Reminders"));
-    expect(screen.getByText("Give the task a date to use these:")).toBeTruthy();
+    expect(screen.getByText("Give the task a date to use these.")).toBeTruthy();
     expect((screen.getByText("At time of task").closest("button") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  const labels = () =>
+    [...document.querySelectorAll(".reminder-pop .menu-item .menu-label")].map((e) => e.textContent);
+  const hints = () =>
+    [...document.querySelectorAll(".reminder-pop .menu-item .menu-hint")].map((e) => e.textContent);
+
+  it("a task with no time gets day choices at the all-day time, and says so", async () => {
+    render(<ReminderHost hasDue hasTime={false} />);
+    fireEvent.click(screen.getByTitle("Reminders"));
+    await screen.findByText("On the day");
+    expect(labels()).toEqual(["On the day", "1 day before", "2 days before", "1 week before"]);
+    expect(hints()).toEqual(["9 AM", "9 AM", "9 AM", "9 AM"]);
+    expect(
+      screen.getByText("No time set: on the day at 9 AM, the all-day reminder time in Settings."),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByText("2 days before"));
+    expect(out()).toEqual([{ id: null, minuteOffset: 2880, at: null }]);
+  });
+
+  it("a reminder left from a removed time is its own row, with when it fires", async () => {
+    render(<ReminderHost hasDue hasTime={false} start={[{ id: null, minuteOffset: 10, at: null }]} />);
+    fireEvent.click(screen.getByTitle("Reminders"));
+    expect(await screen.findByText("10 min before · 8:50 AM")).toBeTruthy();
+    expect(document.querySelectorAll(".reminder-pop .menu-item.checked")).toHaveLength(0);
+    fireEvent.click(screen.getByTitle("Remove reminder"));
+    expect(out()).toEqual([]);
+  });
+
+  it("with no all-day time the day choices can't be picked", async () => {
+    const before = await invoke("get_reminder_settings", {});
+    await invoke("set_reminder_settings", { settings: { ...before, all_day_time: null } });
+    try {
+      render(<ReminderHost hasDue hasTime={false} start={[{ id: null, minuteOffset: 1440, at: null }]} />);
+      fireEvent.click(screen.getByTitle("Reminders"));
+      await screen.findByText(/Tasks without a time is off/);
+      expect((screen.getByText("On the day").closest("button") as HTMLButtonElement).disabled).toBe(true);
+      // One already on can still be taken off.
+      const on = screen.getByText("1 day before").closest("button") as HTMLButtonElement;
+      expect(on.disabled).toBe(false);
+      fireEvent.click(on);
+      expect(out()).toEqual([]);
+    } finally {
+      await invoke("set_reminder_settings", { settings: before });
+    }
+  });
+
+  it("the choices are checkbox items the arrow keys move through", () => {
+    render(<ReminderHost hasDue start={[{ id: null, minuteOffset: 10, at: null }]} />);
+    fireEvent.click(screen.getByTitle("Reminders"));
+    const items = screen.getAllByRole("menuitemcheckbox");
+    expect(items.map((i) => i.getAttribute("aria-checked"))).toEqual([
+      "false",
+      "true",
+      "false",
+      "false",
+      "false",
+    ]);
+    items[0]?.focus();
+    fireEvent.keyDown(items[0] as HTMLElement, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(items[1] as HTMLElement, { key: "End" });
+    expect(document.activeElement).toBe(items[4]);
+    fireEvent.keyDown(items[4] as HTMLElement, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(items[0]);
   });
 
   it("has the custom field first, then the presets", () => {
@@ -386,6 +459,9 @@ describe("ReminderPicker", () => {
 });
 
 describe("DatePicker", () => {
+  // These tests draw October 2026 in Sunday weeks (Settings → Start week on).
+  beforeEach(() => localStorage.setItem("week-start", "sunday"));
+  afterEach(() => localStorage.removeItem("week-start"));
   const openIt = () => fireEvent.click(screen.getByTitle("Date"));
 
   const calendar = () => fireEvent.click(screen.getByText("Pick a date and time"));

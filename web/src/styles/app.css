@@ -733,6 +733,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   color: var(--text); font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .cal-day:hover { background: var(--hover); } }
 .cal-day:not(.other) { font-weight: 600; }
+/* Before today: a darker gray than other months' days and still bold, so a past month scrolled into view still lights up (step 13). The rules after it win for other months' days and the chosen one. */
+.cal-day.past { color: var(--secondary); }
 .cal-day.other { color: var(--cal-other); }
 .cal-day.is-today { color: var(--accent-text); font-weight: 700; }
 .cal-day.selected { background: var(--accent); color: var(--on-fill); font-weight: 600; opacity: 1; }
@@ -1660,6 +1662,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .menu-item { font-size: calc(16rem / 17); border-radius: 14px; padding: 0 12px; min-height: 44px; }
   .menu-hint { font-size: calc(14rem / 17); }
   .label-color-name { font-size: calc(16rem / 17); min-height: 44px; padding: 0 12px; }
+  /* The Reminders picker's other rows sit in its choices' 44 pt rhythm (step 13). */
+  .reminder-item { min-height: 44px; font-size: calc(16rem / 17); }
+  .reminder-pop .label-empty { font-size: calc(13rem / 17); padding: 8px 12px 4px; }
   .cal-day { position: relative; width: 40px; height: 40px; font-size: min(16rem / 17, 22px); }
   .cal-day::after { content: ''; position: absolute; inset: -2px; }
   .sched-time { min-height: 44px; padding: 0 12px; border-top: none; }

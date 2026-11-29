@@ -590,14 +590,15 @@ describe("on touch", () => {
       expect(filled()).toEqual([]);
     });
 
-    it("shows on a pill picked by hand, and the reminders too", () => {
+    it("shows on a pill picked by hand, and the reminders too", async () => {
       const title = adding();
       type(title, "Call mom tomorrow");
       fireEvent.click(screen.getByTitle("Priority"));
       fireEvent.click(screen.getByText("Priority 2"));
       expect(filled()).toEqual(["Date", "Priority"]);
       fireEvent.click(screen.getByTitle("Reminders"));
-      fireEvent.click(screen.getByText("30 min before"));
+      // "tomorrow" has no time: the choices are days before, once the all-day time is read.
+      fireEvent.click(await screen.findByText("1 day before"));
       expect(filled()).toContain("Reminders");
     });
 
@@ -691,6 +692,34 @@ describe("on touch", () => {
       await calendarIn();
     };
     const day = (n: string) => screen.getByText(n, { selector: ".cal-day:not(.other)" });
+
+    it("days before today are marked past and can still be picked", () => {
+      adding();
+      openDeadline();
+      expect(day("12").classList.contains("past")).toBe(true);
+      expect(day("29").classList.contains("past")).toBe(true);
+      expect(day("30").classList.contains("past")).toBe(false);
+      expect(day("30").classList.contains("is-today")).toBe(true);
+      expect(day("31").classList.contains("past")).toBe(false);
+      fireEvent.click(day("12"));
+      expect(document.querySelector(".cal-day.selected.past")?.textContent).toBe("12");
+    });
+
+    it("the week starts on Monday unless this device chose another day", () => {
+      const first = () => document.querySelector(".cal-dow")?.textContent;
+      adding();
+      openDeadline();
+      expect(first()).toBe("M");
+      cleanup();
+      localStorage.setItem("week-start", "sunday");
+      try {
+        adding();
+        openDeadline();
+        expect(first()).toBe("S");
+      } finally {
+        localStorage.removeItem("week-start");
+      }
+    });
 
     it("the calendar's X, month and check share one row", () => {
       adding();

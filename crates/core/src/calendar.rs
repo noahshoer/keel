@@ -123,6 +123,40 @@ pub fn month_view(
     }
 }
 
+/// "Start week on" values, as Settings saves them on the device.
+pub const WEEK_START_MONDAY: &str = "monday";
+pub const WEEK_START_SUNDAY: &str = "sunday";
+pub const WEEK_START_SATURDAY: &str = "saturday";
+pub const WEEK_START_REGION: &str = "region";
+
+/// The calendar's first column. `saved` is the device's "Start week on" choice
+/// ("monday", "sunday", "saturday" or "region"); nothing or anything else is
+/// Monday. `region_first_day` is what the device's region reports, 1 (Monday)
+/// … 7 (Sunday): only Saturday and Sunday change it from Monday.
+pub fn week_start(saved: Option<&str>, region_first_day: u8) -> Weekday {
+    match saved {
+        Some(WEEK_START_SUNDAY) => Weekday::Sun,
+        Some(WEEK_START_SATURDAY) => Weekday::Sat,
+        Some(WEEK_START_REGION) => weekday_from_number(region_first_day),
+        _ => Weekday::Mon,
+    }
+}
+
+/// A first column numbered 1 (Monday) … 7 (Sunday) as its weekday: only
+/// Saturday and Sunday move it from Monday.
+pub fn weekday_from_number(day: u8) -> Weekday {
+    match day {
+        7 => Weekday::Sun,
+        6 => Weekday::Sat,
+        _ => Weekday::Mon,
+    }
+}
+
+/// A weekday as 1 (Monday) … 7 (Sunday), the number the web calendar passes around.
+pub fn week_start_day(day: Weekday) -> u8 {
+    day.number_from_monday() as u8
+}
+
 /// The years the calendar and its month / year wheel offer: last year to ten
 /// ahead, stretched to hold the `shown` year.
 pub fn year_choices(today: NaiveDate, shown: i32) -> Vec<i32> {
@@ -231,6 +265,36 @@ mod tests {
         assert!(cell(26).repeat && cell(30).repeat && !cell(27).repeat);
         assert!(!cell(19).repeat, "past days aren't marked as repeats");
         assert_eq!(cell(5).day, 5);
+    }
+
+    #[test]
+    fn the_week_starts_on_the_saved_choice_or_monday() {
+        assert_eq!(week_start(Some("monday"), 7), Weekday::Mon);
+        assert_eq!(week_start(Some("sunday"), 1), Weekday::Sun);
+        assert_eq!(week_start(Some("saturday"), 1), Weekday::Sat);
+        // Nothing saved, or something unreadable: Monday, whatever the region says.
+        assert_eq!(week_start(None, 7), Weekday::Mon);
+        assert_eq!(week_start(Some("tuesday"), 7), Weekday::Mon);
+        assert_eq!(week_start(Some(""), 6), Weekday::Mon);
+    }
+
+    #[test]
+    fn the_region_keeps_only_saturday_and_sunday() {
+        assert_eq!(week_start(Some("region"), 7), Weekday::Sun);
+        assert_eq!(week_start(Some("region"), 6), Weekday::Sat);
+        for other in [0, 1, 2, 5, 9] {
+            assert_eq!(week_start(Some("region"), other), Weekday::Mon, "{other}");
+        }
+    }
+
+    #[test]
+    fn week_start_days_number_monday_one_to_sunday_seven() {
+        assert_eq!(week_start_day(Weekday::Mon), 1);
+        assert_eq!(week_start_day(Weekday::Sat), 6);
+        assert_eq!(week_start_day(Weekday::Sun), 7);
+        for day in [Weekday::Mon, Weekday::Sat, Weekday::Sun] {
+            assert_eq!(weekday_from_number(week_start_day(day)), day);
+        }
     }
 
     #[test]

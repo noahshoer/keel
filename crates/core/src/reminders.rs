@@ -231,6 +231,10 @@ fn stable_id(key: &str) -> i32 {
 pub fn offset_text(minutes: i64) -> String {
     match minutes {
         0 => "At time of task".to_string(),
+        m if m % 10080 == 0 => {
+            let w = m / 10080;
+            format!("{w} week{} before", if w == 1 { "" } else { "s" })
+        }
         m if m % 1440 == 0 => {
             let d = m / 1440;
             format!("{d} day{} before", if d == 1 { "" } else { "s" })
@@ -243,12 +247,23 @@ pub fn offset_text(minutes: i64) -> String {
     }
 }
 
+/// `offset_text` on a task that has a time (`timed`) or not: with no time,
+/// the zero offset fires on the due day at the all-day time, "On the day".
+pub fn offset_text_for(minutes: i64, timed: bool) -> String {
+    if minutes == 0 && !timed {
+        "On the day".to_string()
+    } else {
+        offset_text(minutes)
+    }
+}
+
 /// A reminder's text: its offset ("30 min before") or its time ("Tuesday
-/// 9 AM"); "Reminder" when an absolute one has no readable time.
-pub fn reminder_label(r: &Reminder, today: NaiveDate) -> String {
+/// 9 AM"); "Reminder" when an absolute one has no readable time. `timed`:
+/// its task has a due time.
+pub fn reminder_label(r: &Reminder, timed: bool, today: NaiveDate) -> String {
     if r.kind == ReminderType::Relative {
         if let Some(m) = r.minute_offset {
-            return offset_text(m);
+            return offset_text_for(m, timed);
         }
     }
     match r.at() {
@@ -263,7 +278,7 @@ pub fn reminder_label(r: &Reminder, today: NaiveDate) -> String {
 
 #[cfg(test)]
 mod label_tests {
-    use super::{offset_text, reminder_label};
+    use super::{offset_text, offset_text_for, reminder_label};
     use crate::ids::Id;
     use crate::model::Reminder;
     use chrono::NaiveDate;
@@ -277,13 +292,28 @@ mod label_tests {
         assert_eq!(offset_text(1440), "1 day before");
         assert_eq!(offset_text(2880), "2 days before");
         assert_eq!(offset_text(90), "90 min before");
+        assert_eq!(offset_text(10080), "1 week before");
+        assert_eq!(offset_text(20160), "2 weeks before");
+        assert_eq!(offset_text(4320), "3 days before");
+    }
+
+    #[test]
+    fn on_a_task_with_no_time_the_zero_offset_is_on_the_day() {
+        assert_eq!(offset_text_for(0, false), "On the day");
+        assert_eq!(offset_text_for(0, true), "At time of task");
+        assert_eq!(offset_text_for(1440, false), "1 day before");
+        let today = NaiveDate::from_ymd_opt(2026, 10, 30).unwrap();
+        assert_eq!(
+            reminder_label(&Reminder::relative(Id::from("t"), 0), false, today),
+            "On the day"
+        );
     }
 
     #[test]
     fn reminders_label_by_offset_or_time() {
         let today = NaiveDate::from_ymd_opt(2026, 10, 30).unwrap();
         assert_eq!(
-            reminder_label(&Reminder::relative(Id::from("t"), 30), today),
+            reminder_label(&Reminder::relative(Id::from("t"), 30), true, today),
             "30 min before"
         );
         let tue = NaiveDate::from_ymd_opt(2026, 11, 3)
@@ -291,12 +321,12 @@ mod label_tests {
             .and_hms_opt(9, 0, 0)
             .unwrap();
         assert_eq!(
-            reminder_label(&Reminder::absolute(Id::from("t"), tue), today),
+            reminder_label(&Reminder::absolute(Id::from("t"), tue), true, today),
             "Tuesday 9 AM"
         );
         let mut broken = Reminder::absolute(Id::from("t"), tue);
         broken.due = None;
-        assert_eq!(reminder_label(&broken, today), "Reminder");
+        assert_eq!(reminder_label(&broken, true, today), "Reminder");
     }
 }
 

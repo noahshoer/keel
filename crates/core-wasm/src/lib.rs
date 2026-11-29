@@ -10,7 +10,7 @@
 //! Only data rules live here, and only as thin calls into `keel_core`: date
 //! strings are parsed here, everything else is `keel_core`'s.
 
-use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Weekday};
+use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
 use keel_core::arrange::{self, ArrangeNames, Arrangement, PlacedArrangement};
 use keel_core::calendar;
 use keel_core::editor::{self, EditorValues, Pick, ReminderDraft};
@@ -337,15 +337,24 @@ pub fn deadline_urgent(deadline: &str, today: &str) -> Result<bool, JsError> {
     Ok(views::deadline_urgent(deadline, today))
 }
 
-/// `reminders::reminder_label`: "30 min before", "Tuesday 9 AM".
-#[wasm_bindgen(js_name = reminderLabel)]
-pub fn reminder_label(
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Reminder")] reminder: JsValue,
+/// `reminders::reminder_label` for each of `task`'s reminders: "30 min
+/// before", "On the day" (no time), "Tuesday 9 AM".
+#[wasm_bindgen(js_name = reminderLabels, unchecked_return_type = "string[]")]
+pub fn reminder_labels(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Reminder[]")]
+    reminders: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task")] task: JsValue,
     today: &str,
-) -> Result<String, JsError> {
-    let reminder: Reminder = input("reminder", reminder)?;
+) -> Result<JsValue, JsError> {
+    let reminders: Vec<Reminder> = input("reminders", reminders)?;
+    let task: Task = input("task", task)?;
     let today = date(today)?;
-    Ok(reminders::reminder_label(&reminder, today))
+    let timed = views::due_time(&task).is_some();
+    let labels: Vec<String> = reminders
+        .iter()
+        .map(|r| reminders::reminder_label(r, timed, today))
+        .collect();
+    output(&labels)
 }
 
 /// `views::day_subtitle` for a `YYYY-MM-DD` date: "Friday 30 Oct".
@@ -889,10 +898,39 @@ pub fn reminder_actions(
     output(&editor::reminder_actions(&task_id, &before, &after))
 }
 
-/// `editor::reminder_presets`: (minutes before, text).
-#[wasm_bindgen(js_name = reminderPresets, unchecked_return_type = "Array<[number, string]>")]
-pub fn reminder_presets() -> Result<JsValue, JsError> {
-    output(&editor::reminder_presets())
+/// The all-day reminder time a new install starts with (`HH:MM`), for when
+/// the saved one can't be read.
+#[wasm_bindgen(js_name = defaultAllDayTime)]
+pub fn default_all_day_time() -> Option<String> {
+    ReminderSettings::default()
+        .all_day_time
+        .map(|t| t.format("%H:%M").to_string())
+}
+
+/// `editor::reminder_choices`: what the Reminders picker offers. `all_day`
+/// is the all-day reminder time (`HH:MM`, `null` when off).
+#[wasm_bindgen(js_name = reminderChoices, unchecked_return_type = "import('../../bindings').ReminderChoices")]
+pub fn reminder_choices(
+    has_due: bool,
+    has_time: bool,
+    all_day: Option<String>,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').ReminderDraft[]")]
+    drafts: JsValue,
+    today: &str,
+) -> Result<JsValue, JsError> {
+    let drafts: Vec<ReminderDraft> = input("drafts", drafts)?;
+    let all_day = all_day
+        .as_deref()
+        .map(parse_time)
+        .transpose()
+        .map_err(|e| JsError::new(&format!("allDay: {e}")))?;
+    output(&editor::reminder_choices(
+        has_due,
+        has_time,
+        all_day,
+        &drafts,
+        date(today)?,
+    ))
 }
 
 /// `editor::custom_reminder_at`: `YYYY-MM-DDTHH:MM`, `null` without a date and a time.
@@ -911,8 +949,8 @@ pub fn quick_dates(today: &str) -> Result<JsValue, JsError> {
     output(&out)
 }
 
-/// `calendar::month_view`. `week_start` is 1 = Monday … 7 = Sunday
-/// (`Intl.Locale` week info's `firstDay`); 6 is Saturday, anything else Monday.
+/// `calendar::month_view`. `week_start` is 1 = Monday … 7 = Sunday, as
+/// `weekStartDay` gives it; 6 is Saturday, anything else Monday.
 #[wasm_bindgen(js_name = monthView, unchecked_return_type = "import('../../bindings').MonthView")]
 pub fn month_view(
     year: i32,
@@ -928,20 +966,27 @@ pub fn month_view(
     output(&calendar::month_view(
         year,
         month,
-        week_day(week_start),
+        calendar::weekday_from_number(week_start),
         date(today)?,
         selected,
         rule.as_ref(),
     ))
 }
 
-/// A `week_start` (1 = Monday … 7 = Sunday) as its weekday.
-fn week_day(week_start: u8) -> Weekday {
-    match week_start {
-        7 => Weekday::Sun,
-        6 => Weekday::Sat,
-        _ => Weekday::Mon,
-    }
+/// `calendar::week_start` as 1 (Monday) … 7 (Sunday): the calendar's first
+/// column from the device's saved choice and its region's first day.
+#[wasm_bindgen(js_name = weekStartDay)]
+pub fn week_start_day(saved: Option<String>, region_first_day: u8) -> u8 {
+    calendar::week_start_day(calendar::week_start(saved.as_deref(), region_first_day))
+}
+
+/// `settings::week_start_menu`: Settings' "Start week on" menu.
+#[wasm_bindgen(js_name = weekStartMenu, unchecked_return_type = "import('../../bindings').SettingMenu")]
+pub fn week_start_menu(saved: Option<String>, region_first_day: u8) -> Result<JsValue, JsError> {
+    output(&settings::week_start_menu(
+        saved.as_deref(),
+        region_first_day,
+    ))
 }
 
 /// `calendar::year_choices`.
@@ -960,7 +1005,7 @@ pub fn month_first_weeks(
     output(&calendar::month_first_weeks(
         first_year,
         last_year,
-        week_day(week_start),
+        calendar::weekday_from_number(week_start),
     ))
 }
 
@@ -983,7 +1028,7 @@ pub fn week_rows(
     let rule: Option<Recurrence> = input("rule", rule)?;
     output(&calendar::week_rows(
         first_year,
-        week_day(week_start),
+        calendar::weekday_from_number(week_start),
         from,
         count,
         (shown_year, shown_month),

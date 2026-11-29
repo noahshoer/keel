@@ -2,9 +2,13 @@
 //! the reminder menus (choices, labels, which is checked), what a pick
 //! changes, when an upcoming reminder fires, and an import's result line.
 
-use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Timelike};
+use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Timelike, Weekday};
 use serde::{Deserialize, Serialize};
 
+use crate::calendar::{
+    self, WEEKDAYS_LONG, WEEK_START_MONDAY, WEEK_START_REGION, WEEK_START_SATURDAY,
+    WEEK_START_SUNDAY,
+};
 use crate::import::todoist::ImportSummary;
 use crate::reminders::ReminderSettings;
 use crate::views;
@@ -109,6 +113,38 @@ pub fn reminder_menus(s: &ReminderSettings) -> ReminderMenus {
     }
 }
 
+/// Settings' "Start week on" menu: `saved` as in `calendar::week_start`, and
+/// what the region gives named on its choice ("Region (Sunday)").
+pub fn week_start_menu(saved: Option<&str>, region_first_day: u8) -> SettingMenu {
+    let name = |d: Weekday| WEEKDAYS_LONG[d.num_days_from_monday() as usize];
+    let region = format!(
+        "Region ({})",
+        name(calendar::weekday_from_number(region_first_day))
+    );
+    let items: Vec<SettingChoice> = [
+        (WEEK_START_MONDAY, "Monday".to_string()),
+        (WEEK_START_SUNDAY, "Sunday".to_string()),
+        (WEEK_START_SATURDAY, "Saturday".to_string()),
+        (WEEK_START_REGION, region),
+    ]
+    .into_iter()
+    .map(|(value, label)| SettingChoice {
+        value: value.to_string(),
+        label,
+    })
+    .collect();
+    let chosen = items
+        .iter()
+        .find(|c| Some(c.value.as_str()) == saved)
+        .unwrap_or(&items[0])
+        .clone();
+    SettingMenu {
+        text: chosen.label,
+        selected: chosen.value,
+        items,
+    }
+}
+
 /// The settings after picking `value` in one menu. An unreadable offset is
 /// 0 and an unreadable time is off.
 pub fn pick_setting(s: &ReminderSettings, kind: MenuKind, value: &str) -> ReminderSettings {
@@ -167,6 +203,32 @@ mod tests {
 
     fn day(d: u32) -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, 10, d).unwrap()
+    }
+
+    #[test]
+    fn the_week_start_menu_offers_three_days_and_the_region() {
+        let m = week_start_menu(None, 7);
+        assert_eq!(m.text, "Monday");
+        assert_eq!(m.selected, "monday");
+        let labels: Vec<&str> = m.items.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(labels, ["Monday", "Sunday", "Saturday", "Region (Sunday)"]);
+        let values: Vec<&str> = m.items.iter().map(|c| c.value.as_str()).collect();
+        assert_eq!(values, ["monday", "sunday", "saturday", "region"]);
+    }
+
+    #[test]
+    fn the_week_start_menu_names_the_saved_choice_and_what_the_region_gives() {
+        let sunday = week_start_menu(Some("sunday"), 1);
+        assert_eq!(
+            (sunday.text.as_str(), sunday.selected.as_str()),
+            ("Sunday", "sunday")
+        );
+        let region = week_start_menu(Some("region"), 6);
+        assert_eq!(region.text, "Region (Saturday)");
+        assert_eq!(region.selected, "region");
+        assert_eq!(week_start_menu(Some("region"), 1).text, "Region (Monday)");
+        // Something unreadable reads as the default.
+        assert_eq!(week_start_menu(Some("blue"), 7).selected, "monday");
     }
 
     #[test]

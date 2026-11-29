@@ -18,6 +18,8 @@ export type Pop =
   | "offset"
   | "allday"
   | "summary"
+  // Settings' "Start week on".
+  | "week-start"
   // Settings' ⓘ beside "Tasks without a time".
   | "allday-info"
   | null;

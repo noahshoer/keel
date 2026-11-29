@@ -162,6 +162,16 @@ describe.each(THEMES)("a day outside the shown month, %s", (_theme, tokens) => {
   });
 });
 
+describe.each(THEMES)("a day before today, %s", (_theme, tokens) => {
+  // Noah's pick (step 13): dimmed, but darker than other months' days so a past month still lights up.
+  it("is readable on --bg and sits between full text and the other-month gray", () => {
+    const toBg = (t: string) => contrast(tokens[t] as string, tokens["--bg"] as string);
+    expect(toBg("--secondary")).toBeGreaterThanOrEqual(4.5);
+    expect(toBg("--secondary")).toBeLessThan(toBg("--text"));
+    expect(toBg("--secondary")).toBeGreaterThan(toBg("--cal-other"));
+  });
+});
+
 describe("the approved light values", () => {
   const light = block(":root {");
   it.each([
@@ -249,8 +259,14 @@ describe("text that used to miss the rule", () => {
   it("other-month days aren't faded below it", () => {
     expect(css).not.toMatch(/\.cal-day\.other \{[^}]*opacity/);
   });
-  it("gray in the calendar only means outside the shown month, so a past month still lights up", () => {
-    expect(css).not.toMatch(/\.cal-day\.past/);
+  it("a past month still lights up: past days take the darker gray, keep their weight, and give way", () => {
+    const rule = css.match(/\.cal-day\.past\s*\{([^}]*)\}/)?.[1];
+    expect(rule).toMatch(/color:\s*var\(--secondary\)/);
+    expect(rule).not.toMatch(/font-weight|opacity/);
+    // Other months' days and the chosen day come later at the same weight, so their colors win.
+    const at = (sel: string) => css.indexOf(`${sel} {`);
+    expect(at(".cal-day.past")).toBeLessThan(at(".cal-day.other"));
+    expect(at(".cal-day.past")).toBeLessThan(at(".cal-day.selected"));
   });
 });
 

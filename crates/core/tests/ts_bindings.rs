@@ -14,7 +14,8 @@ use keel_core::calendar::{DayCell, MonthView};
 use keel_core::commands::{Action, ApplyResult, Command, DueEdit};
 use keel_core::editor::{
     AddPlan, EditPlan, EditorValues, EditorView, LocationChoice, LocationKind, NewNames, Pick,
-    ReminderDraft, RepeatReading, TaskPatch, TitleSegment,
+    ReminderChoice, ReminderChoices, ReminderDraft, ReminderOther, RepeatReading, TaskPatch,
+    TitleSegment,
 };
 use keel_core::filter::{
     BrokenFilter, FilterFix, FilterGroup, FilterHelp, FilterReading, Inserted,
@@ -133,6 +134,9 @@ fn bindings_cover_ipc_types() {
         EditorValues,
         EditorView,
         ReminderDraft,
+        ReminderChoices,
+        ReminderChoice,
+        ReminderOther,
         Pick,
         TaskPatch,
         LocationChoice,

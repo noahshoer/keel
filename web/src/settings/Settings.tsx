@@ -5,10 +5,12 @@
 import { type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
 import type { MenuKind, PlannedReminder, ReminderSettings, SettingMenu } from "../bindings";
 import { localToday } from "../clock";
-import { importLine, pickSetting, reminderMenus, upcomingWhen } from "../core";
+import { importLine, pickSetting, reminderMenus, upcomingWhen, weekStartMenu } from "../core";
 import * as diag from "../diag";
+import { regionFirstDay } from "../editor/locale";
 import { Menu } from "../editor/Menu";
 import type { Pop } from "../editor/pop";
+import { savedWeekStart, saveWeekStart } from "../editor/weekStart";
 import { installPan } from "../gestures/pan";
 import { NARROW_MAX } from "../gestures/sheet-rules";
 import { invoke } from "../ipc/invoke";
@@ -127,6 +129,34 @@ function CompletionSetting({
   );
 }
 
+/** "Start week on": keel-core's menu, with what the region gives named on its choice. */
+function WeekStartSetting({
+  saved,
+  open,
+  setOpen,
+  onPick,
+}: {
+  saved: string | null;
+  open: Pop;
+  setOpen: (p: Pop) => void;
+  onPick: (value: string) => void;
+}) {
+  const m = weekStartMenu(saved, regionFirstDay());
+  return (
+    <Menu
+      id="week-start"
+      title="Start week on"
+      icon={<CalendarSmallIcon />}
+      text={m.text}
+      items={m.items}
+      selected={m.selected}
+      open={open}
+      setOpen={setOpen}
+      onSelect={onPick}
+    />
+  );
+}
+
 /** System, Light or Dark (this device), first in Appearance. */
 function ThemeSetting({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
   return (
@@ -206,6 +236,8 @@ export function Settings({
   const subtasks = useContext(ShowSubtasksContext);
   const [message, setMessage] = useState<string | null>(null);
   const [open, setOpen] = useState<Pop>(null);
+  // This device's "Start week on"; the next calendar opened reads it.
+  const [weekStart, setWeekStart] = useState(savedWeekStart);
   const modal = useRef<HTMLDivElement>(null);
   // Each footer's id, for the control it explains.
   const base = useId();
@@ -504,6 +536,17 @@ export function Settings({
       <div className="settings-card">
         <ThemeSetting theme={theme} setTheme={setTheme} />
         <CompletionSetting icon={icon} setIcon={setIcon} />
+        <SettingRow name="Start week on">
+          <WeekStartSetting
+            saved={weekStart}
+            open={open}
+            setOpen={setOpen}
+            onPick={(v) => {
+              saveWeekStart(v);
+              setWeekStart(v);
+            }}
+          />
+        </SettingRow>
         <SettingRow name="Show sub-tasks in lists">
           <Switch
             on={subtasks.show}

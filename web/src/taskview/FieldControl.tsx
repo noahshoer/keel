@@ -158,9 +158,9 @@ export function FieldControl({
       return (
         <ReminderPicker
           reminders={v.reminders}
-          labels={view.reminder_labels}
           text=""
           hasDue={view.has_due}
+          hasTime={view.has_time}
           today={today}
           {...pop}
           face={face("tv-c-reminder", view.reminders_text)}

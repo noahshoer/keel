@@ -1393,6 +1393,18 @@
   },
   {
     "media": ["(pointer: coarse)"],
+    "selector": ".reminder-item",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".reminder-pop .label-empty",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": ["(pointer: coarse)"],
     "selector": ".cal-day",
     "prop": "font-size",
     "px": 16

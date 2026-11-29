@@ -16,12 +16,12 @@ import {
 } from "../shell/icons";
 import { CalendarMonths } from "./CalendarMonths";
 import { afterKeyboardMove, unrollWithCard } from "./keyboardAnchor";
-import { weekStart } from "./locale";
 import type { MenuItem } from "./Menu";
 import { PickerFrame } from "./PickerFrame";
 import { cx } from "./pop";
 import { RepeatField, type TypedRepeat } from "./RepeatField";
 import { TimeWheel } from "./TimeWheel";
+import { calendarWeekStart } from "./weekStart";
 import { installMonthWheel, installYearWheel } from "./wheel";
 
 export type CalendarActions = { onDone: () => void; onCancel: () => void };
@@ -91,7 +91,7 @@ export function Scheduler({
   const [timeText, setTimeText] = useState(() => (time === null ? "" : timeLabel(time)));
   const [timeBad, setTimeBad] = useState(false);
   const [touch] = useState(isTouch);
-  const [start] = useState(weekStart);
+  const [start] = useState(calendarWeekStart);
   const timeStr = time ?? "";
   // The grid with its X and check and nothing else: the task card's deadline.
   const gridOnly = !withTime && actions !== undefined;

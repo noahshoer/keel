@@ -828,7 +828,8 @@ it("on the phone a field's picker is a sheet over the view, titled for it, with 
   const sheet = picker("Reminders");
   expect(top().contains(sheet)).toBe(false);
   expect(sheet.querySelector(".sheet-grabber")).not.toBeNull();
-  expect(within(sheet).getByText("10 min before")).toBeTruthy();
+  // The trip is due today with no time: day choices, once the all-day time is read.
+  expect(await within(sheet).findByText("1 day before")).toBeTruthy();
   // One scrim over the view: the sheet's, not the view's click-away layer too.
   expect(top().querySelector(".pop-backdrop")).toBeNull();
   fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));

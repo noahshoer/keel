@@ -348,9 +348,9 @@ export function TaskEditor({
       <ReminderPicker
         key="reminders"
         reminders={values.reminders}
-        labels={view.reminder_labels}
         text={view.reminders_text}
         hasDue={view.has_due}
+        hasTime={view.has_time}
         today={today}
         open={open}
         setOpen={setPop}

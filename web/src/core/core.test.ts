@@ -22,7 +22,7 @@ import {
   pickSetting,
   progress,
   progressLong,
-  reminderLabel,
+  reminderLabels,
   reminderMenus,
   sortChoices,
   taskDetail,
@@ -168,16 +168,21 @@ describe("keel-core over wasm", () => {
     expect(deadlineUrgent("2026-10-31", "2026-10-30")).toBe(false);
   });
 
-  it("reminder labels match Rust", () => {
+  it("reminder labels match Rust, and read the task's time", () => {
     const base = { id: "r", task_id: "t", is_deleted: false };
-    expect(reminderLabel({ ...base, kind: "Relative", due: null, minute_offset: 30 }, "2026-10-30")).toBe(
+    const day = (date: string) => ({ date, timezone: null, string: date, lang: "en", is_recurring: false });
+    const timed = makeTask({ id: "t", project_id: "p", content: "Timed", due: day("2026-10-30T17:00:00") });
+    const untimed = makeTask({ id: "t", project_id: "p", content: "Untimed", due: day("2026-10-30") });
+    const rel = (m: number) => ({ ...base, kind: "Relative" as const, due: null, minute_offset: m });
+    expect(reminderLabels([rel(30), rel(0)], timed, "2026-10-30")).toEqual([
       "30 min before",
-    );
+      "At time of task",
+    ]);
+    expect(reminderLabels([rel(0)], untimed, "2026-10-30")).toEqual(["On the day"]);
     const at = "2026-11-03T09:00:00";
-    const due = { date: at, timezone: null, string: at, lang: "en", is_recurring: false };
-    expect(reminderLabel({ ...base, kind: "Absolute", due, minute_offset: null }, "2026-10-30")).toBe(
-      "Tuesday 9 AM",
-    );
+    expect(
+      reminderLabels([{ ...base, kind: "Absolute", due: day(at), minute_offset: null }], timed, "2026-10-30"),
+    ).toEqual(["Tuesday 9 AM"]);
   });
 
   it("the day subtitle comes from Rust", () => {

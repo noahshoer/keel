@@ -114,6 +114,8 @@ export function CalendarMonths({
                 {week.map((cell) => {
                   const cls = ["cal-day"];
                   if (!cell.inMonth) cls.push("other");
+                  // Earlier days read as gone by, and can still be picked (a task can be back-dated).
+                  if (cell.past) cls.push("past");
                   if (cell.today) cls.push("is-today");
                   if (cell.selected) cls.push("selected");
                   if (cell.selected && bucketFill) {

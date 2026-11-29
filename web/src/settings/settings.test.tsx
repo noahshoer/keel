@@ -521,3 +521,21 @@ it("Appearance starts with the theme: System, Light and Dark, the one in use pre
   fireEvent.click(buttons[2] as HTMLElement);
   expect(setTheme).toHaveBeenCalledWith("dark");
 });
+
+it("Start week on shows Monday by default, and a pick is kept on this device", async () => {
+  backend();
+  localStorage.removeItem("week-start");
+  try {
+    await open();
+    const button = screen.getByTitle("Start week on");
+    expect(button.textContent).toContain("Monday");
+    fireEvent.click(button);
+    expect(screen.getByText("Saturday")).toBeTruthy();
+    expect(screen.getByText(/^Region \(/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Sunday"));
+    expect(localStorage.getItem("week-start")).toBe("sunday");
+    expect(screen.getByTitle("Start week on").textContent).toContain("Sunday");
+  } finally {
+    localStorage.removeItem("week-start");
+  }
+});

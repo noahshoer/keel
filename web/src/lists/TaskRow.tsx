@@ -13,7 +13,7 @@ import {
   useState,
 } from "react";
 import type { CardRow, Label, LabelGroup, Reminder } from "../bindings";
-import { deadlineUrgent, dueLabel, labelGroups, movedNote, reminderLabel } from "../core";
+import { deadlineUrgent, dueLabel, labelGroups, movedNote, reminderLabels } from "../core";
 import { labelColorVar } from "../editor/labelColors";
 import { ROW_DRAG, ROW_PRESS } from "../gestures/long-press";
 import { completeTask, deleteTask, moveTask } from "../ipc/actions";
@@ -171,7 +171,7 @@ export function TaskRow({
   };
 
   const mine = reminders.filter((r) => r.task_id === task.id);
-  const reminderTitle = mine.map((r) => reminderLabel(r, today)).join(", ");
+  const reminderTitle = mine.length === 0 ? "" : reminderLabels(mine, task, today).join(", ");
   const deadline = task.deadline
     ? { cls: deadlineUrgent(task.deadline, today) ? "urgent" : "set", label: dueLabel(task.deadline, today) }
     : null;
