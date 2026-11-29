@@ -979,7 +979,7 @@ const slowSaves = (ms: number) => {
   return { sent, restore: () => spy.mockRestore() };
 };
 
-it("two quick Move down taps in the sort panel move a row two places", async () => {
+it("two quick moves down by the grip in the sort panel move a row two places", async () => {
   const levels: OrderLevel[] = [
     { field: "priority", reversed: false },
     { field: "due_date", reversed: false },
@@ -991,8 +991,8 @@ it("two quick Move down taps in the sort panel move a row two places", async () 
     await show({ kind: "project", id: "p-home", name: "Home" });
     fireEvent.click(screen.getByLabelText("Sort"));
     const down = choice("priority").name;
-    fireEvent.click(await screen.findByLabelText(`Move ${down} down`));
-    fireEvent.click(screen.getByLabelText(`Move ${down} down`));
+    fireEvent.keyDown(await screen.findByRole("slider", { name: `Reorder ${down}` }), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("slider", { name: `Reorder ${down}` }), { key: "ArrowDown" });
     await waitFor(() => expect(slow.sent).toHaveLength(2));
     expect(slow.sent[1]?.order.map((o) => o.field)).toEqual(["due_date", "label", "priority"]);
     const rows = [...document.querySelectorAll(".sort-row .sort-name")].map((e) => e.textContent);
@@ -1009,8 +1009,15 @@ it("a double tap on a direction ends where it began, and quick adds both stay", 
     await show({ kind: "project", id: "p-home", name: "Home" });
     fireEvent.click(screen.getByLabelText("Sort"));
     const priority = choice("priority");
-    fireEvent.click(await screen.findByRole("button", { name: priority.order_label }));
-    fireEvent.click(screen.getByRole("button", { name: priority.reversed_label }));
+    // Through the direction menu: to the reversed direction and straight back.
+    fireEvent.click(
+      await screen.findByRole("button", { name: `${priority.name} order, ${priority.order_label}` }),
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: priority.reversed_label }));
+    fireEvent.click(
+      screen.getByRole("button", { name: `${priority.name} order, ${priority.reversed_label}` }),
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: priority.order_label }));
     await waitFor(() => expect(slow.sent).toHaveLength(2));
     expect(slow.sent[1]?.order).toEqual([{ field: "priority", reversed: false }]);
     // Add group then Add order, back to back.

@@ -17,6 +17,7 @@ import { Settings } from "../settings/Settings";
 import { FORM_TOGGLE } from "./clickOutside";
 import { useDrawerKeyboard } from "./drawerKeyboard";
 import { FilterForm, FilterRow } from "./FilterForm";
+import { filterProblems } from "./filterQuery";
 import { openAndFocus } from "./focus";
 import {
   GearIcon,
@@ -134,6 +135,12 @@ export function Sidebar({
     [loaded.all, loaded.projects, loaded.sections, loaded.labels, loaded.arrangements, today, showSubtasks],
   );
   const ofProject = (id: Id) => counts.projects.find((c) => c.project_id === id)?.count ?? 0;
+  // Saved filters whose query no longer reads (a project, section or label it names is gone).
+  const { filters, projects, sections, labels } = loaded;
+  const filterProblemOf = useMemo(
+    () => filterProblems(filters, { projects, sections, labels }),
+    [filters, projects, sections, labels],
+  );
   const countOf = { inbox: ofProject(loaded.inbox.id), today: counts.today, upcoming: counts.upcoming };
 
   const fixed = (kind: "inbox" | "today" | "upcoming", icon: React.ReactNode, label: string) => (
@@ -314,6 +321,7 @@ export function Sidebar({
               filter={f}
               active={view.kind === "filter" && view.id === f.id}
               warning={actions.warning}
+              problem={filterProblemOf.get(f.id)}
               names={loaded}
               onOpen={() => setView({ kind: "filter", id: f.id, name: f.name, query: f.query })}
               onSave={actions.save}

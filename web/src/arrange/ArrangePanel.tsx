@@ -18,12 +18,15 @@ type ArrangePanelProps = {
   onClose: () => void;
   /** The popover is placed again when this changes (its content's size does). */
   layoutKey?: unknown;
+  /** Filled with how the panel closes itself (the sheet slides first), for content that closes it. */
+  closer?: { current: (() => void) | null } | undefined;
   children: ReactNode;
 };
 
 function Popover(props: ArrangePanelProps) {
   const popup = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  if (props.closer) props.closer.current = props.onClose;
   // Not on a scroll: the panel scrolls itself, and the list behind it re-flows as a filter is typed.
   useAnchoredPopup({
     anchor: props.anchor,
@@ -47,7 +50,13 @@ export function ArrangePanel(props: ArrangePanelProps) {
   return useWideLayout() ? (
     <Popover {...props} />
   ) : (
-    <Sheet title={props.title} leading={props.leading} onClose={props.onClose} className="arrange-panel">
+    <Sheet
+      title={props.title}
+      leading={props.leading}
+      onClose={props.onClose}
+      closer={props.closer}
+      className="arrange-panel"
+    >
       {props.children}
     </Sheet>
   );

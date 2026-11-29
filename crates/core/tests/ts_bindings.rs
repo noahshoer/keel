@@ -16,7 +16,9 @@ use keel_core::editor::{
     AddPlan, EditPlan, EditorValues, EditorView, LocationChoice, LocationKind, NewNames, Pick,
     ReminderDraft, RepeatReading, TaskPatch, TitleSegment,
 };
-use keel_core::filter::{FilterFix, FilterGroup, FilterReading};
+use keel_core::filter::{
+    BrokenFilter, FilterFix, FilterGroup, FilterHelp, FilterReading, Inserted,
+};
 use keel_core::ids::Id;
 use keel_core::import::todoist::ImportSummary;
 use keel_core::lists::{DeleteQuestion, DeleteTarget};
@@ -142,6 +144,9 @@ fn bindings_cover_ipc_types() {
         NewNames,
         FilterReading,
         FilterFix,
+        FilterHelp,
+        Inserted,
+        BrokenFilter,
         // the task view (the wasm boundary)
         Field,
         Missing,

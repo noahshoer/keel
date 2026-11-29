@@ -283,6 +283,22 @@ pub fn sort_choices() -> Result<JsValue, JsError> {
     output(&arrange::sort_choices())
 }
 
+/// `arrange::default_order`: the sort panel's line on how the page lists its tasks.
+#[wasm_bindgen(js_name = defaultOrder)]
+pub fn default_order(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').ViewPlace")] place: JsValue,
+    sorted: bool,
+) -> Result<String, JsError> {
+    let place: arrange::ViewPlace = input("place", place)?;
+    Ok(arrange::default_order(&place, sorted))
+}
+
+/// `views::priority_name`: "Priority 1" to "Priority 3", "No priority" for 4.
+#[wasm_bindgen(js_name = priorityName)]
+pub fn priority_name(level: u8) -> String {
+    views::priority_name(level)
+}
+
 /// `views::due_bucket`: which coloured chip a `YYYY-MM-DD` due gets.
 #[wasm_bindgen(js_name = dueBucket, unchecked_return_type = "import('../../bindings').DueBucket")]
 pub fn due_bucket(due: &str, today: &str) -> Result<JsValue, JsError> {
@@ -576,6 +592,66 @@ pub fn filter_reading(
         &projects,
         &sections,
         &labels,
+    ))
+}
+
+/// `filter::broken`: the saved filters whose query doesn't read any more, with why.
+#[wasm_bindgen(js_name = brokenFilters, unchecked_return_type = "import('../../bindings').BrokenFilter[]")]
+pub fn broken_filters(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Filter[]")] filters: JsValue,
+    today: &str,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+) -> Result<JsValue, JsError> {
+    let filters: Vec<keel_core::model::Filter> = input("filters", filters)?;
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    output(&filter::broken(
+        &filters,
+        date(today)?,
+        &projects,
+        &sections,
+        &labels,
+    ))
+}
+
+/// `filter::help`: the filter editors' example terms and the line on combining them.
+#[wasm_bindgen(js_name = filterHelp, unchecked_return_type = "import('../../bindings').FilterHelp")]
+pub fn filter_help(
+    today: &str,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+) -> Result<JsValue, JsError> {
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    output(&filter::help(date(today)?, &projects, &sections, &labels))
+}
+
+/// `filter::insert_term`: `term` put into `query` at `caret` (UTF-16 units).
+#[wasm_bindgen(js_name = filterInsertTerm, unchecked_return_type = "import('../../bindings').Inserted")]
+pub fn filter_insert_term(
+    query: &str,
+    caret: usize,
+    term: &str,
+    today: &str,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+) -> Result<JsValue, JsError> {
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    let names = filter::names_of(&projects, &sections, &labels);
+    output(&filter::insert_term(
+        query,
+        caret,
+        term,
+        date(today)?,
+        &names,
     ))
 }
 

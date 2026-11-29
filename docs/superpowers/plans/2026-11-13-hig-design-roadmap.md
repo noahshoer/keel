@@ -29,7 +29,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 9 | [09-sidebar-forms.md](hig-design/09-sidebar-forms.md) | Sidebar add forms, rename, delete question, theme button | — | done (design/hig, 2026-11-27; A, theme to Settings; [artifact](https://claude.ai/artifact/VitWtX76vv1G2vRq26sW67), [plan](2026-11-25-sidebar-forms.md)) |
 | 10 | [10-sheets.md](hig-design/10-sheets.md) | One sheet anatomy for filter, sort and pickers | — | done (design/hig, 2026-11-27; A, Done trailing; [artifact](https://claude.ai/artifact/PRFqxydweKYwgKYcKAJhBr), [plan](2026-11-27-sheet-anatomy.md)) |
 | 11 | [11-menus.md](hig-design/11-menus.md) | One menu style, with toggle states | — | done (design/hig, 2026-11-27; B, 250 pt menus; [artifact](https://claude.ai/artifact/Srbpahj3ynGWimMh8eLHGQ), [plan](2026-11-27-menus.md)) |
-| 12 | [12-filter-sort-contents.md](hig-design/12-filter-sort-contents.md) | Filter hint, invalid filters, sort reorder, "No priority" | 10 | todo |
+| 12 | [12-filter-sort-contents.md](hig-design/12-filter-sort-contents.md) | Filter hint, invalid filters, sort reorder, "No priority" | 10 | done (design/hig, 2026-11-29; A / A / B; [artifact](https://claude.ai/artifact/Ui7s6ks9V6fewhpoL8QC8P), [plan](2026-11-29-filter-sort-contents.md)) |
 | 13 | [13-calendar-reminders.md](hig-design/13-calendar-reminders.md) | Past days, week start, reminders on untimed tasks | — | todo |
 | 14 | [14-navigation.md](hig-design/14-navigation.md) | Tab bar or drawer | 1, 2 | todo |
 | 15 | [15-top-bar.md](hig-design/15-top-bar.md) | One View options menu in the top bar | 11, 14 | todo |
@@ -47,6 +47,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
 
 **Phone checks (only the phone can show)**
+- Step 12: the sort grip's drag under a real finger inside the sheet (and a flick elsewhere still closing it); the chip row scrolling with the keyboard up and a chip tap keeping the keyboard; VoiceOver on the grip (adjustable), the direction menu, the chips and the drawer's ⚠; the sort row and "Filter" title at the largest text size on 320 pt.
 - Step 11: the long-press dim over the status bar (the simulator shows it lighter there, likely iOS's scroll-edge effect); the menus under a real finger; "Done with sub-tasks" and long names at the largest text size (they wrap); VoiceOver reading the menu, "checkbox, checked", and landing back on the •••; a menu near the bottom of a long sidebar opening above.
 - Step 10: the swipe down on the filter, sort and picker sheets under a real finger (flick, spring back, a long saved-filter list still scrolls); the filter sheet and the Reminders / Labels / Repeat picker sheets on the phone's keyboard (the simulator shows the filter sheet sitting on it; this replaces CLAUDE.md's "not yet checked" note once the phone agrees); the Date sheet's wheels spin without moving the sheet; Clear / Reset / Done under a finger and at the largest text size.
 - Step 9: the keyboard over the taller add / rename form in the drawer (Cancel and Add must stay above it); the theme control under a real finger and at the largest text size.
@@ -61,7 +62,7 @@ What finished steps left behind. A step that touches the same code picks its ite
 - `scripts/sim-checks/head-collapse.js` opens projects the iPhone 17 simulator's test data no longer has ("Home improvement projects for…", "Supercali…") and stops after its first check.
 - ~~`Sidebar.test.tsx > editing and deleting a filter` flaked once under the full `pnpm check` (container null in `pickFromMenu`); passes alone.~~ Step 9: didn't recur in two full runs; the test was reworked for the new question.
 
-- Step 10: picking in a single-choice picker sheet, or Return in the filter field, closes without the slide; sheets don't trap Tab on a narrow desktop window; at AX sizes on a 320 pt phone a long "Filter <project>" title shrinks to a few letters. The filter hint's size and wording go to step 12.
+- Step 10: picking in a single-choice picker sheet closes without the slide; sheets don't trap Tab on a narrow desktop window. ~~Return in the filter field closes without the slide; a long "Filter <project>" title at AX sizes on 320 pt; the filter hint's size and wording~~ done in step 12.
 
 **Design nits left from step 4's reviews**
 - ~~"Completed" is 14 px beside 17 px section headings.~~ Done in step 6.

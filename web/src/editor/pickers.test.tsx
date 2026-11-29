@@ -10,7 +10,7 @@ import { stubMedia } from "../test/media";
 import { loadCoreForTests } from "../test/wasm";
 import { DatePicker } from "./DatePicker";
 import { DeadlinePicker } from "./DeadlinePicker";
-import { PRIORITY_ITEMS } from "./items";
+import { priorityItems } from "./items";
 import { LabelPicker } from "./LabelPicker";
 import { LABEL_COLORS } from "./labelColors";
 import { Menu } from "./Menu";
@@ -184,7 +184,7 @@ describe("Priority's menu", () => {
         title="Priority"
         icon={null}
         text="P1"
-        items={PRIORITY_ITEMS}
+        items={priorityItems()}
         selected="1"
         open="priority"
         setOpen={() => {}}

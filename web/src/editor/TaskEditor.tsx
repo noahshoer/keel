@@ -42,7 +42,7 @@ import { ArrowUpIcon, FlagFilledIcon, RepeatSmallIcon } from "../shell/icons";
 import { DatePicker } from "./DatePicker";
 import { DeadlinePicker } from "./DeadlinePicker";
 import { HighlightedTitle } from "./HighlightedTitle";
-import { flagClass, locationChosen, locationFace, locationItems, PRIORITY_ITEMS } from "./items";
+import { flagClass, locationChosen, locationFace, locationItems, priorityItems } from "./items";
 import { CARD_GAP, lowerKeyboardNow, useHeldKeyboard, useKeyboard } from "./keyboardAnchor";
 import { LabelPicker } from "./LabelPicker";
 import { Menu, type MenuItem } from "./Menu";
@@ -302,7 +302,7 @@ export function TaskEditor({
         icon={<FlagFilledIcon />}
         iconClass={flagClass(view.shown.priority)}
         text={view.priority_text}
-        items={PRIORITY_ITEMS}
+        items={priorityItems()}
         selected={view.shown.priority}
         open={open}
         setOpen={setPop}

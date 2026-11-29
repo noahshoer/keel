@@ -63,6 +63,7 @@ export function Sheet({
   onClose,
   className,
   bodyClassName,
+  closer,
   children,
 }: {
   title: string;
@@ -73,6 +74,8 @@ export function Sheet({
   className?: string;
   /** Added to the content under the title row. */
   bodyClassName?: string;
+  /** Filled with the sheet's own close (the slide, then `onClose`), for content that closes it (Return in a field). */
+  closer?: { current: (() => void) | null } | undefined;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -82,6 +85,7 @@ export function Sheet({
   const latest = useRef(onClose);
   latest.current = onClose;
   const close = () => ctl.current?.close();
+  if (closer) closer.current = close;
 
   useLayoutEffect(() => {
     const el = sheet.current;

@@ -11,6 +11,7 @@ import { BellRinging } from "@phosphor-icons/react/dist/csr/BellRinging";
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { CaretUpDown } from "@phosphor-icons/react/dist/csr/CaretUpDown";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { CircleDashed } from "@phosphor-icons/react/dist/csr/CircleDashed";
@@ -34,6 +35,7 @@ import { Rows } from "@phosphor-icons/react/dist/csr/Rows";
 import { Sun } from "@phosphor-icons/react/dist/csr/Sun";
 import { Target } from "@phosphor-icons/react/dist/csr/Target";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { Warning } from "@phosphor-icons/react/dist/csr/Warning";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 import type { ReactNode } from "react";
@@ -197,6 +199,21 @@ export function TrophySmallIcon() {
 
 export function FunnelIcon() {
   return <Ph icon={Funnel} size={18} />;
+}
+
+/** A sort row's reorder grip (iOS's three lines). */
+export function GripIcon() {
+  return <Ph icon={List} size={18} />;
+}
+
+/** A pop-up button's mark (the sort direction). */
+export function UpDownIcon() {
+  return <Ph icon={CaretUpDown} size={14} />;
+}
+
+/** A saved filter that doesn't read any more. */
+export function WarningIcon() {
+  return <Ph icon={Warning} size={16} weight="fill" />;
 }
 
 export function SortIcon() {

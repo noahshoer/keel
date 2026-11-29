@@ -214,6 +214,21 @@ pub fn summary(arrangement: &Arrangement) -> String {
     }
 }
 
+/// The line under the sort panel's order levels: how the page lists its tasks
+/// on its own, or, once there are levels, how it breaks their ties.
+pub fn default_order(place: &ViewPlace, sorted: bool) -> String {
+    // As the service's views list them (`dated_view`, `filter_view_at`,
+    // `project_view_at`, `label_view_at`); `arrange`'s sort is stable, so ties keep it.
+    let how = match place {
+        ViewPlace::Today | ViewPlace::Upcoming => "by date, then priority",
+        ViewPlace::Filter { .. } => "by date, then priority, undated last",
+        ViewPlace::Project { .. } => "in the order you set",
+        ViewPlace::Label { .. } => "in each project's order",
+    };
+    let who = if sorted { "Ties" } else { "Tasks" };
+    format!("{who} are listed {how}.")
+}
+
 /// What `arrange` reads names and positions from.
 #[derive(Default)]
 pub struct ArrangeNames<'a> {
@@ -423,7 +438,7 @@ fn heading_for(
             Heading {
                 key: format!("priority:{n}"),
                 rank: (n, 0, String::new()),
-                text: format!("Priority {n}"),
+                text: crate::views::priority_name(n as u8),
                 color: None,
             }
         }
@@ -700,6 +715,48 @@ mod tests {
     use super::*;
 
     #[test]
+    fn default_order_per_page() {
+        let id = Id::from("a".to_string());
+        assert_eq!(
+            default_order(&ViewPlace::Today, false),
+            "Tasks are listed by date, then priority."
+        );
+        assert_eq!(
+            default_order(&ViewPlace::Upcoming, false),
+            "Tasks are listed by date, then priority."
+        );
+        assert_eq!(
+            default_order(&ViewPlace::Filter { id: id.clone() }, false),
+            "Tasks are listed by date, then priority, undated last."
+        );
+        assert_eq!(
+            default_order(&ViewPlace::Project { id: id.clone() }, false),
+            "Tasks are listed in the order you set."
+        );
+        assert_eq!(
+            default_order(&ViewPlace::Label { id }, false),
+            "Tasks are listed in each project's order."
+        );
+    }
+
+    #[test]
+    fn default_order_once_sorted_breaks_ties() {
+        assert_eq!(
+            default_order(&ViewPlace::Today, true),
+            "Ties are listed by date, then priority."
+        );
+    }
+
+    #[test]
+    fn priority_names() {
+        let names: Vec<_> = (1..=4).map(crate::views::priority_name).collect();
+        assert_eq!(
+            names,
+            ["Priority 1", "Priority 2", "Priority 3", "No priority"]
+        );
+    }
+
+    #[test]
     fn place_keys() {
         let id = Id::from("a".to_string());
         assert_eq!(ViewPlace::Today.key(), "today");
@@ -927,7 +984,7 @@ mod tests {
         let tasks = vec![task("none"), prio(task("p1"), Priority::P1)];
         let r = run(&w, tasks, &arr(&[SortField::Priority], &[]));
         let titles: Vec<_> = r.groups.iter().map(|g| g.title.clone().unwrap()).collect();
-        assert_eq!(titles, ["Priority 1", "Priority 4"]);
+        assert_eq!(titles, ["Priority 1", "No priority"]);
         assert!(r.groups.iter().all(|g| g.sub.is_none()));
     }
 

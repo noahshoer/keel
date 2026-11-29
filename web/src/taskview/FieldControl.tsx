@@ -3,10 +3,10 @@
 // the non-native branch of the `field` closure). Every text and class comes
 // from the one `editorView` the view draws from.
 import type { EditorPick, EditorValues, EditorView, Field, Label, MissingPill } from "../bindings";
-import { locationPick, readRepeat } from "../core";
+import { locationPick, priorityName, readRepeat } from "../core";
 import { DatePicker } from "../editor/DatePicker";
 import { DeadlinePicker } from "../editor/DeadlinePicker";
-import { flagClass, locationItems, PRIORITY_ITEMS } from "../editor/items";
+import { flagClass, locationItems, priorityItems } from "../editor/items";
 import { LabelPicker } from "../editor/LabelPicker";
 import { Menu, type MenuItem } from "../editor/Menu";
 import type { Face, PopProps } from "../editor/pop";
@@ -132,12 +132,12 @@ export function FieldControl({
           icon={<FlagFilledIcon />}
           iconClass={flagClass(v.priority)}
           text=""
-          items={PRIORITY_ITEMS}
+          items={priorityItems()}
           selected={v.priority}
           {...pop}
           face={face(
             ["1", "2", "3"].includes(v.priority) ? `tv-c-p${v.priority}` : "",
-            `Priority ${v.priority}`,
+            priorityName(Number(v.priority)),
           )}
           onSelect={(value) => onPick({ type: "priority", value })}
         />

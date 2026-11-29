@@ -176,6 +176,14 @@ pub fn progress(parent: &Id, all: &[Task], today: NaiveDate) -> Option<Progress>
     (p.total > 0).then_some(p)
 }
 
+/// A priority level's name, 1 to 4 (4 is none): "Priority 1", "No priority".
+pub fn priority_name(level: u8) -> String {
+    match level {
+        1..=3 => format!("Priority {level}"),
+        _ => "No priority".into(),
+    }
+}
+
 /// A task's direct, non-deleted sub-tasks ordered by `child_order`, then `added_at`.
 pub fn children<'a>(parent: &Id, all: &'a [Task]) -> Vec<&'a Task> {
     let mut kids: Vec<&Task> = all

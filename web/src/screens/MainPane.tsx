@@ -508,7 +508,6 @@ export function MainPane({
               ) : null}
               {panel === "filter" ? (
                 <FilterSheet
-                  pageName={viewTitle(view)}
                   initial={saved.filter}
                   names={loaded}
                   filters={loaded.filters}
@@ -537,7 +536,7 @@ export function MainPane({
                   onClose={closePanel}
                   layoutKey={`${arrangement.groups.length}|${arrangement.order.length}`}
                 >
-                  <SortSheet arrangement={saved} onChange={saveArrangement} />
+                  <SortSheet arrangement={saved} place={arrangePlace} onChange={saveArrangement} />
                 </ArrangePanel>
               ) : null}
               {toggle ? (

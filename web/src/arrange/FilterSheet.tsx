@@ -1,18 +1,20 @@
-// The page's filter panel: the query field (the same one the sidebar uses), how
-// many tasks it matches, the saved filters to start from, and "Save as a
-// filter". What's typed previews on the page behind at once (`onDraft`) and is
+// The page's filter panel: the query field (the same one the sidebar uses,
+// with its example terms), how many tasks it matches (or that it isn't applied
+// while it doesn't read), the saved filters to start from, a broken one
+// flagged, and "Save as a filter". What's typed previews on the page behind at once (`onDraft`) and is
 // kept when the panel closes, as long as it reads.
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { holdPage } from "../app/pageHold";
 import type { Filter } from "../bindings";
 import { addFilter } from "../ipc/actions";
 import { FilterField } from "../shell/FilterField";
-import { type FilterNames, useQueryCheck } from "../shell/filterQuery";
+import { type FilterNames, filterProblems, useQueryCheck } from "../shell/filterQuery";
 import { openAndFocus } from "../shell/focus";
+import { WarningIcon } from "../shell/icons";
 import { ArrangePanel } from "./ArrangePanel";
+import { filterLine } from "./filterLine";
 
 export function FilterSheet({
-  pageName,
   initial,
   names,
   filters,
@@ -24,7 +26,6 @@ export function FilterSheet({
   onFilterAdded,
   onClose,
 }: {
-  pageName: string;
   /** The saved filter. */
   initial: string;
   names: FilterNames;
@@ -75,13 +76,16 @@ export function FilterSheet({
   const latestFinish = useRef(finish);
   latestFinish.current = finish;
   const close = useCallback(() => latestFinish.current(), []);
+  // The panel's own close (the sheet slides down, then `close`).
+  const closer = useRef<(() => void) | null>(null);
+  const leave = () => (closer.current ?? close)();
   const submit = () => {
     if (!valid) return;
     if (blank) {
-      finish();
+      leave();
       return;
     }
-    void check.confirm().then((ok) => ok && finish());
+    void check.confirm().then((ok) => ok && leave());
   };
   // Clear saves no filter; the panel then closes (`closes` below), which keeps nothing typed.
   const clear = () => {
@@ -95,6 +99,7 @@ export function FilterSheet({
   // Why "Save as a filter" didn't go through, until the name changes or it's tried again.
   const [createProblem, setCreateProblem] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const problems = useMemo(() => filterProblems(filters, names), [filters, names]);
   const saveable = !blank && problem === null && !filters.some((f) => f.query.trim() === query.trim());
   const create = () => {
     const n = name.trim();
@@ -112,10 +117,11 @@ export function FilterSheet({
 
   return (
     <ArrangePanel
-      title={`Filter ${pageName}`}
+      title="Filter"
       leading={{ label: "Clear", run: clear, closes: true }}
       anchor={anchor}
       onClose={close}
+      closer={closer}
       layoutKey={`${problem !== null}|${filters.length}|${saveable}|${naming}|${createProblem !== null}`}
     >
       <div className="filter-panel">
@@ -124,10 +130,10 @@ export function FilterSheet({
           labels={names.labels}
           label="Query"
           onSubmit={submit}
-          onEscape={close}
+          onEscape={leave}
           inputRef={fieldRef}
         />
-        <p className="filter-count">{`${counts.shown} of ${counts.total} tasks match`}</p>
+        <p className="filter-count">{filterLine(counts, blank ? null : problem)}</p>
         {saveable && naming ? (
           <>
             <input
@@ -165,19 +171,28 @@ export function FilterSheet({
           <>
             <div className="sort-section">Your filters</div>
             <ul className="sort-list">
-              {filters.map((f) => (
-                <li key={f.id}>
-                  <button
-                    type="button"
-                    className="sort-choice"
-                    title={f.query}
-                    onClick={() => check.setQuery(f.query)}
-                  >
-                    <span className="filter-row-name">{f.name}</span>
-                    <span className="filter-row-query mono">{f.query}</span>
-                  </button>
-                </li>
-              ))}
+              {filters.map((f) => {
+                const broken = problems.get(f.id);
+                return (
+                  <li key={f.id}>
+                    <button
+                      type="button"
+                      className={broken === undefined ? "sort-choice" : "sort-choice filter-row-broken"}
+                      title={f.query}
+                      onClick={() => check.setQuery(f.query)}
+                    >
+                      {broken !== undefined ? (
+                        <span className="filter-row-warn">
+                          <WarningIcon />
+                        </span>
+                      ) : null}
+                      <span className="filter-row-name">{f.name}</span>
+                      <span className="filter-row-query">{f.query}</span>
+                      {broken !== undefined ? <span className="filter-row-problem">{broken}</span> : null}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </>
         ) : null}
