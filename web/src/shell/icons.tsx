@@ -32,6 +32,7 @@ import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
 import { Prohibit } from "@phosphor-icons/react/dist/csr/Prohibit";
 import { Repeat } from "@phosphor-icons/react/dist/csr/Repeat";
 import { Rows } from "@phosphor-icons/react/dist/csr/Rows";
+import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { Sun } from "@phosphor-icons/react/dist/csr/Sun";
 import { Target } from "@phosphor-icons/react/dist/csr/Target";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
@@ -162,8 +163,9 @@ export function SearchIcon() {
   return <Ph icon={MagnifyingGlass} size={20} heavier />;
 }
 
-export function MenuIcon() {
-  return <Ph icon={List} size={20} heavier />;
+/** The Browse tab (HIG step 14): projects, labels, filters and Settings. */
+export function BrowseIcon() {
+  return <Ph icon={SquaresFour} size={20} />;
 }
 
 export function GearIcon() {

@@ -86,8 +86,10 @@ await sleep(1000);
 escape();
 await sleep(1000);
 
-document.querySelector('.menu-btn')?.click();
-await sleep(1000);
-document.querySelector('.settings-btn')?.click();
+// Browse (HIG step 14), then Settings from its row.
+[...document.querySelectorAll('.tab-btn')].find((b) => b.textContent.includes('Browse'))?.click();
+await sleep(1500);
+await snap('browse');
+document.querySelector('.browse-settings')?.click();
 await sleep(1500);
 await snap('settings');

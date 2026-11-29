@@ -101,6 +101,20 @@ function onBg(value: string, bg: string): string {
   return mix(`#${hex(Number(m[1]))}${hex(Number(m[2]))}${hex(Number(m[3]))}`, Number(m[4]), bg);
 }
 
+describe.each(THEMES)("the tab bar (HIG step 14), %s", (_theme, tokens) => {
+  it("a tab's label on the bar, and the current tab's on --active-tint, are at least 4.5:1", () => {
+    expect(css).toMatch(/\.tab-btn \{[^}]*color: var\(--icon\)/);
+    expect(css).toMatch(
+      /\.tab-btn\.on, \.tab-search\.on \{ background: var\(--active-tint\); color: var\(--active-text\); \}/,
+    );
+    // The bar is --bg at 94% over the page; the label is read against --bg (the page under it is lighter or the same).
+    expect(contrast(tokens["--icon"] as string, tokens["--bg"] as string)).toBeGreaterThanOrEqual(4.5);
+    const rgba = [...css.matchAll(/--active-tint:\s*(rgba\([^)]*\))/g)].pop()?.[1];
+    const tint = onBg(tokens["--active-tint"] ?? (rgba as string), tokens["--bg"] as string);
+    expect(contrast(tokens["--active-text"] as string, tint)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe.each(THEMES)("the filter and sort buttons and chips, %s", (_theme, tokens) => {
   it("a set button's icon on --active-tint is at least 4.5:1", () => {
     expect(css).toMatch(

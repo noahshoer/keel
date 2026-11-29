@@ -1,11 +1,11 @@
-import { WIDE_MIN } from "../shell/device";
+import { TAB_MAX, WIDE_MIN } from "../shell/device";
 
-// Pure rules for the phone's gestures: the drawer swipe, the task sheet's
+// Pure rules for the phone's gestures: the page swipes, the task sheet's
 // drag and detents, the keyboard's inset, and the swipe back inside a
 // sub-task. Ported from crates/ui/src/gestures.rs with the same numbers.
 
-/** The layout is a drawer below this width (matches the CSS breakpoint). */
-export const NARROW_MAX = 700;
+/** The phone layout (the tab bar's) up to this width: where the one-finger pans run. */
+export const NARROW_MAX = TAB_MAX;
 /** The task view is a bottom sheet below this width, a panel at it and above. */
 export const SHEET_MAX = WIDE_MIN;
 /** A swipe must travel at least this far sideways... */
@@ -37,7 +37,7 @@ const BACK_FLICK = 0.5;
 /** Seconds the sheet and the swipe back take to settle, and their easing. */
 export const SETTLE_S = 0.3;
 export const EASE = "cubic-bezier(.32,.72,0,1)";
-/** The softer curve the drawer and the list's fades use (`--ease` in app.css). */
+/** The softer curve the list's fades use (`--ease` in app.css). */
 export const EASE_SOFT = "cubic-bezier(.2,.8,.2,1)";
 
 /** One finished touch. */
@@ -48,9 +48,9 @@ export type Swipe = {
   width: number;
   /** It started in a field, the editor, a popover or a dialog. */
   blocked: boolean;
-  /** It started in the task view's sheet or its scrim (no drawer swipes there). */
+  /** It started in the task view's sheet or its scrim (no page swipes there). */
   inSheet: boolean;
-  /** It started on the Settings screen (which handles its own swipe; no drawer or search swipes there). */
+  /** It started on the Settings screen (which handles its own swipe; no page swipes there). */
   inSettings: boolean;
 };
 
@@ -60,14 +60,17 @@ function isSideways(s: Swipe): boolean {
   return Math.abs(s.dx) >= MIN_DISTANCE && Math.abs(s.dy) <= Math.abs(s.dx) * MAX_SLOPE;
 }
 
-/** A swipe left on a page with a search button, with the drawer shut, opens Search. */
-export function searchSwipe(s: Swipe, drawerOpen: boolean, hasSearchButton: boolean): boolean {
-  return hasSearchButton && !drawerOpen && !s.inSettings && isSideways(s) && s.dx < 0;
+/** A swipe left on a page Search can open over (any page but Search itself) opens Search. */
+export function searchSwipe(s: Swipe, canOpenSearch: boolean): boolean {
+  return canOpenSearch && !s.inSettings && isSideways(s) && s.dx < 0;
 }
 
-/** A swipe right on the Search page goes back to the page it came from (not to the drawer). */
-export function searchBackSwipe(s: Swipe, onSearch: boolean): boolean {
-  return onSearch && !s.inSettings && isSideways(s) && s.dx > 0;
+/**
+ * A swipe right on a page with a Back (Search, or a page opened from Browse)
+ * goes back; on a tab's first page it does nothing (app/tabs.ts `backOf`).
+ */
+export function backSwipe(s: Swipe, hasBack: boolean): boolean {
+  return hasBack && !s.inSettings && isSideways(s) && s.dx > 0;
 }
 
 /** The sheet's two resting heights on the phone: medium (where it opens) and large. */

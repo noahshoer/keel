@@ -1,4 +1,4 @@
-// The drawer's forms and row menus (HIG step 9), changing no data:
+// Browse's forms and row menus (HIG step 9; the drawer's until step 14), changing no data:
 // nothing is added, saved or deleted; every step leaves by Escape, Cancel or a
 // tap outside. Screenshots (scripts/sim-check.sh <udid> this-file ...):
 //   drawer@7  project@11  label@16  filter@21  rename@26  delete-project@31  delete-label@36  end@40
@@ -13,7 +13,7 @@ const describe = (root) => {
 };
 const formFor = (sel) => document.querySelector(`.sidebar ${sel}`);
 const tapOutside = async () => {
-  document.querySelector('.sidebar .brand-name').click();
+  document.querySelector('.view-title').click();
   await sleep(400);
 };
 const closeByEscape = async (sel, label) => {
@@ -37,10 +37,10 @@ const menuItem = (text) => [...document.querySelectorAll('.row-menu .menu-item')
 
 
 await until(1);
-document.querySelector('.menu-btn').click();
-await sleep(800);
+[...document.querySelectorAll('.tab-btn')].find((b) => b.textContent.includes('Browse')).click();
+await sleep(1200);
 const btnInfo = (b) => `{class="${b.className}" title="${b.title}" aria-label="${b.getAttribute('aria-label')}"}`;
-check('drawer open: brand buttons ' + [...document.querySelectorAll('.sidebar .brand button')].map(btnInfo).join(' '));
+check(`Browse open: title "${document.querySelector('.view-title')?.textContent}", Settings row ${document.querySelector('.sidebar.browse .browse-settings') ? 'present' : 'MISSING'}`);
 check('section-head buttons: ' + [...document.querySelectorAll('.sidebar .section-head button')].map(btnInfo).join(' '));
 
 const addButton = (title) => document.querySelector(`.sidebar .section-head button[title="${title}"]`);

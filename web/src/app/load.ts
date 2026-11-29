@@ -69,7 +69,8 @@ async function viewTasks(
     case "label":
       return plain(await invoke("label_view", { name: view.name }));
     case "search":
-      // The Search view loads its own results.
+    case "browse":
+      // The Search view loads its own results; Browse lists places, not tasks.
       return plain([]);
   }
 }

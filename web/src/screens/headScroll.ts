@@ -53,17 +53,33 @@ export function headMetrics(titlePx: number, rootPx: number): HeadMetrics {
   return { collapseBy, liftBy: collapseBy - ROW_GAP, scaleTo: topRow / titlePx };
 }
 
-export function headCollapse(scrollTop: number, collapseBy = COLLAPSE_BY): number {
+/**
+ * How far the list scrolls while the header collapses: its title row, or a
+ * shorter page's whole scroll range (`range`), so the header ends fully
+ * collapsed at that page's bottom instead of stalling part way (HIG step 14).
+ * Never under twice `TITLE_FROM`, so a page that only rests on its pixel of
+ * bounce room stays open.
+ */
+function reach(collapseBy: number, range: number): number {
+  return Math.min(collapseBy, Math.max(range, 2 * TITLE_FROM));
+}
+
+export function headCollapse(scrollTop: number, collapseBy = COLLAPSE_BY, range = Infinity): number {
   // From the second pixel: a short list rests on its one pixel of bounce room.
-  return unit((scrollTop - 1) / (collapseBy - 1));
+  return unit((scrollTop - 1) / (reach(collapseBy, range) - 1));
 }
 
-export function titleMove(scrollTop: number, collapseBy = COLLAPSE_BY): number {
-  return unit((scrollTop - TITLE_FROM) / (collapseBy - TITLE_FROM));
+export function titleMove(scrollTop: number, collapseBy = COLLAPSE_BY, range = Infinity): number {
+  return unit((scrollTop - TITLE_FROM) / (reach(collapseBy, range) - TITLE_FROM));
 }
 
-export function listFade(scrollTop: number, collapses: boolean, collapseBy = COLLAPSE_BY): number {
-  return unit((scrollTop - (collapses ? collapseBy : 0)) / FADE_FULL_AT);
+export function listFade(
+  scrollTop: number,
+  collapses: boolean,
+  collapseBy = COLLAPSE_BY,
+  range = Infinity,
+): number {
+  return unit((scrollTop - (collapses ? reach(collapseBy, range) : 0)) / FADE_FULL_AT);
 }
 
 export type Followed = { value: number; speed: number };
@@ -99,10 +115,12 @@ export function attachHeadScroll(scroller: HTMLElement, target: HTMLElement): ()
     const collapses = media?.matches ?? false;
     const top = scroller.scrollTop;
     const by = metrics.collapseBy;
+    // Unmeasured (no layout yet): no limit.
+    const range = scroller.clientHeight > 0 ? scroller.scrollHeight - scroller.clientHeight : Infinity;
     return {
-      collapse: collapses ? headCollapse(top, by) : 0,
-      move: collapses ? titleMove(top, by) : 0,
-      fade: listFade(top, collapses, by),
+      collapse: collapses ? headCollapse(top, by, range) : 0,
+      move: collapses ? titleMove(top, by, range) : 0,
+      fade: listFade(top, collapses, by, range),
     };
   };
   const first = goal();

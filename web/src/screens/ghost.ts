@@ -17,6 +17,9 @@ export function ghost(dir: "push" | "pop", doc: Document = document): void {
   const c = content.getBoundingClientRect();
   const el = doc.createElement("div");
   el.className = `view-ghost ${dir}`;
+  // A picture of the page left behind: nothing in it can be read or reached.
+  el.setAttribute("aria-hidden", "true");
+  el.inert = true;
   const radius = doc.defaultView?.getComputedStyle(main).borderRadius ?? "0";
   el.style.cssText = `left:${m.left - a.left}px;top:${m.top - a.top}px;width:${m.width}px;height:${m.height}px;border-radius:${radius}`;
   const copy = content.cloneNode(true) as HTMLElement;

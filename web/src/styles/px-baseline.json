@@ -1302,6 +1302,18 @@
     "px": 18
   },
   {
+    "media": ["(max-width: 700px)"],
+    "selector": ".tab-label",
+    "prop": "font-size",
+    "px": 11
+  },
+  {
+    "media": ["(max-width: 700px)"],
+    "selector": ".tab-label",
+    "prop": "line-height",
+    "px": 13
+  },
+  {
     "media": [],
     "selector": ".mark-name",
     "prop": "font-size",

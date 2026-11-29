@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { WIDE_QUERY } from "./device";
+import { TAB_QUERY, WIDE_QUERY } from "./device";
 // Which kind of device the UI runs on, for text that names keys
 // (crates/ui/src/platform.rs).
 export type Platform = "touch" | "mac" | "other";
@@ -35,16 +35,28 @@ export function searchTooltip(p: Platform): string {
   return "Search (/ or Ctrl+K)";
 }
 
-function subscribeWide(notify: () => void): () => void {
-  if (typeof matchMedia !== "function") return () => {};
-  const media = matchMedia(WIDE_QUERY);
-  media.addEventListener("change", notify);
-  return () => media.removeEventListener("change", notify);
+/** A media query as a store for `useSyncExternalStore`. */
+function media(query: string) {
+  return {
+    subscribe(notify: () => void): () => void {
+      if (typeof matchMedia !== "function") return () => {};
+      const m = matchMedia(query);
+      m.addEventListener("change", notify);
+      return () => m.removeEventListener("change", notify);
+    },
+    now: () => typeof matchMedia === "function" && matchMedia(query).matches,
+  };
 }
 
-const wideNow = () => typeof matchMedia === "function" && matchMedia(WIDE_QUERY).matches;
+const wide = media(WIDE_QUERY);
+const tabs = media(TAB_QUERY);
 
 /** Whether the window has the desktop layout, with the sidebar always showing. */
 export function useWideLayout(): boolean {
-  return useSyncExternalStore(subscribeWide, wideNow, () => false);
+  return useSyncExternalStore(wide.subscribe, wide.now, () => false);
+}
+
+/** Whether the window has the phone layout, with the tab bar (HIG step 14). */
+export function useTabLayout(): boolean {
+  return useSyncExternalStore(tabs.subscribe, tabs.now, () => false);
 }

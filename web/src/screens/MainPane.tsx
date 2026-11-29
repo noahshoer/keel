@@ -38,15 +38,7 @@ import { LocationsContext, RowPageContext } from "../lists/locations";
 import { locationsOf, locationText, rowLocationOf, showsSectionHeads } from "../lists/rowLayout";
 import { ShowSubtasksContext } from "../lists/showSubtasks";
 import { openAndFocus } from "../shell/focus";
-import {
-  CheckCircleIcon,
-  ChevronLeftIcon,
-  FunnelIcon,
-  MenuIcon,
-  PlusIcon,
-  SearchIcon,
-  SortIcon,
-} from "../shell/icons";
+import { CheckCircleIcon, ChevronLeftIcon, FunnelIcon, PlusIcon, SearchIcon, SortIcon } from "../shell/icons";
 import { type ListContext, type PageEditing, pageActions } from "../shell/listActions";
 import { currentPlatform, searchTooltip } from "../shell/platform";
 import { attachHeadScroll } from "./headScroll";
@@ -71,8 +63,8 @@ export function MainPane({
   loaded,
   showCompleted,
   onToggleCompleted,
-  onOpenDrawer,
-  onLeaveSearch,
+  tabLayout,
+  onBack,
   onOpenSearch,
   setView,
   renameView,
@@ -85,9 +77,10 @@ export function MainPane({
   loaded: Loaded;
   showCompleted: boolean;
   onToggleCompleted: () => void;
-  onOpenDrawer: () => void;
-  /** The phone's Search screen goes back to the view before it. */
-  onLeaveSearch: () => void;
+  /** The phone layout, with the tab bar: no search button in the header (Search is a tab). */
+  tabLayout: boolean;
+  /** The header's Back, where the page has one (app/tabs.ts `backOf`, or Search on the wider layouts). */
+  onBack: (() => void) | null;
   onOpenSearch: () => void;
   setView: (v: View) => void;
   renameView: (v: View) => void;
@@ -96,7 +89,7 @@ export function MainPane({
   /** Bumped when a different view lands; alternates the fade-in. */
   swap: number;
   onChanged: () => void;
-  /** The Search pane, in the Search view. */
+  /** The Search pane in the Search view, Browse's page in the Browse view. */
   children?: React.ReactNode;
 }) {
   const { view } = loaded;
@@ -216,6 +209,8 @@ export function MainPane({
   const locations = locationsOf([...loaded.all, ...loaded.completed], loaded.projects, loaded.sections);
   const namesProject = showsProject(view);
   const search = view.kind === "search";
+  // Search and Browse bring their own page (children) and have no tasks of their own.
+  const own = search || view.kind === "browse";
   const projectId = view.kind === "project" ? view.id : view.kind === "inbox" ? loaded.inbox.id : null;
   const projectSections: Section[] = useMemo(
     () => (projectId === null ? [] : loaded.sections.filter((s) => s.project_id === projectId)),
@@ -334,7 +329,7 @@ export function MainPane({
   );
 
   let body: React.ReactNode;
-  if (search) {
+  if (own) {
     body = children;
   } else if (nothingMatches) {
     body = (
@@ -441,21 +436,13 @@ export function MainPane({
         <main className={motion === "push" ? "main view-push" : "main"}>
           <div className={contentClass(motion, swap)}>
             <div ref={head} className="view-head">
-              {search ? (
-                <button type="button" className="icon-btn back-btn" aria-label="Back" onClick={onLeaveSearch}>
+              {/* Holds the top row's height on a page with no buttons in it (Browse), so every title starts in the same place. */}
+              <span className="head-row" aria-hidden="true" />
+              {onBack !== null ? (
+                <button type="button" className="icon-btn back-btn" aria-label="Back" onClick={onBack}>
                   <ChevronLeftIcon />
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  className="icon-btn menu-btn"
-                  title="Open menu"
-                  aria-label="Open menu"
-                  onClick={onOpenDrawer}
-                >
-                  <MenuIcon />
-                </button>
-              )}
+              ) : null}
               <h1
                 ref={title.ref}
                 className="view-title"
@@ -575,7 +562,7 @@ export function MainPane({
                   }
                 />
               ) : null}
-              {search ? null : (
+              {search || tabLayout ? null : (
                 <button
                   type="button"
                   className="icon-btn search-btn"
@@ -610,7 +597,7 @@ export function MainPane({
                 ) : null}
                 {loaded.filterError !== null ? (
                   <div className="filter-problem big-problem">{`This filter can’t run: ${loaded.filterError}`}</div>
-                ) : search ? null : (
+                ) : own ? null : (
                   <EmptyState
                     show={empty && projectSections.length === 0 && !nothingMatches}
                     big={big}
@@ -639,8 +626,8 @@ export function MainPane({
                     ))}
                   </>
                 ) : null}
-                {/* Room under the last row of the page, completed ones included, so the floating add button doesn't cover it. */}
-                {search ? null : <div className="fab-spacer" />}
+                {/* Room under the last row of the page, completed ones included, so the floating add button (and on the phone the tab bar) doesn't cover it. */}
+                {search && !tabLayout ? null : <div className="fab-spacer" />}
               </div>
             </div>
           </div>

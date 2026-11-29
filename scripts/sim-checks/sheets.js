@@ -76,11 +76,14 @@ const mark = (name) => check(`${name} t+${((performance.now() - t0) / 1000).toFi
 const hold = async (name) => { mark(`hold ${name}`); await sleep(5000); };
 const navRow = (name) =>
   [...document.querySelectorAll('.sidebar .nav-card > div')].find((el) => el.textContent.includes(name));
+// A tab, or a row on Browse (HIG step 14).
+const tabBtn = (name) => [...document.querySelectorAll('.tab-btn')].find((b) => b.textContent.includes(name));
 const goto = async (name) => {
-  if (q('.menu-btn') && !q('.app.drawer-open')) { q('.menu-btn').click(); await sleep(1000); }
+  if (tabBtn(name)) { tabBtn(name).click(); await sleep(1500); return; }
+  tabBtn('Browse')?.click();
+  await sleep(1200);
   navRow(name)?.click();
   await sleep(1500);
-  if (q('.app.drawer-open') && q('.drawer-scrim')) { q('.drawer-scrim').click(); await sleep(800); }
 };
 const openPanel = async (label) => {
   [...document.querySelectorAll('.arrange-btn')].find((b) => b.getAttribute('aria-label') === label)?.click();

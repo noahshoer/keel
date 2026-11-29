@@ -8,7 +8,7 @@ import { arrangementFlags } from "../core";
 
 export const NO_ARRANGEMENT: Arrangement = { filter: "", groups: [], order: [] };
 
-/** null for Search, and for a label page whose name has no label row. */
+/** null for Search and Browse, and for a label page whose name has no label row. */
 export function placeOf(view: View, loaded: Pick<Loaded, "inbox" | "labels">): ViewPlace | null {
   switch (view.kind) {
     case "inbox":
@@ -22,11 +22,11 @@ export function placeOf(view: View, loaded: Pick<Loaded, "inbox" | "labels">): V
     case "filter":
       return { kind: "filter", id: view.id };
     case "label": {
-      const name = view.name.toLowerCase();
-      const label = loaded.labels.find((l) => !l.is_deleted && l.name.toLowerCase() === name);
+      const label = labelNamed(loaded.labels, view.name);
       return label ? { kind: "label", id: label.id } : null;
     }
     case "search":
+    case "browse":
       return null;
   }
 }
@@ -51,3 +51,12 @@ export const isArranged = (a: Arrangement): boolean => {
   const { filtered, sorted } = arrangementFlags(a);
   return filtered || sorted;
 };
+
+/** The label row a label page's name stands for (names match regardless of case), if it still exists. */
+export function labelNamed<L extends { name: string; is_deleted: boolean }>(
+  labels: L[],
+  name: string,
+): L | undefined {
+  const n = name.toLowerCase();
+  return labels.find((l) => !l.is_deleted && l.name.toLowerCase() === n);
+}

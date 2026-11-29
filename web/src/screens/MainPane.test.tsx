@@ -43,8 +43,8 @@ function Harness({
           loaded={loaded}
           showCompleted={completed}
           onToggleCompleted={() => setCompleted((c) => !c)}
-          onOpenDrawer={() => {}}
-          onLeaveSearch={() => {}}
+          tabLayout={false}
+          onBack={null}
           setView={() => {}}
           renameView={() => {}}
           holdName={() => {}}

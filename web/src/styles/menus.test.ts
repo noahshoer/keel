@@ -51,11 +51,16 @@ describe("step 11 menus", () => {
     // themselves while a row is lifted, with the same black. The row stays under
     // the header (z-index 2 < 5), so nothing is dimmed twice where engines differ.
     const dim = decls.filter((d) => d.prop === "background" && d.selector.includes("::before"));
-    for (const lifted of [".task.lifted", ".section-row[data-lifted]"]) {
-      const rule = dim.find((d) => d.selector.includes(`:has(${lifted})`));
+    // Browse's rows (HIG step 14) lift inside the page's list too, and the tab bar dims with them.
+    for (const lifted of [".task.lifted", ".section-row[data-lifted]", ".nav-item[data-lifted]"]) {
+      const rule = dim.find((d) => d.selector.includes(`.main:has(${lifted})`));
       expect(rule?.selector).toContain(".view-head");
       expect(rule?.selector).toContain(".fab");
       expect(rule?.value).toBe("rgba(0,0,0,.55)");
+      const bar = dim.find((d) => d.selector.includes(`.app:has(.main ${lifted})`));
+      expect(bar?.selector).toContain(".tab-tabs");
+      expect(bar?.selector).toContain(".tab-search");
+      expect(bar?.value).toBe("rgba(0,0,0,.55)");
     }
     // The header's scroll fade (page color over the list) goes, rather than stay bright over the dim.
     const fade = decls.find(

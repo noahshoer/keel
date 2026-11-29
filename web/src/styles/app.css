@@ -432,10 +432,14 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
    scrolling list in its own layer, under them whatever the row's z-index. So
    while a row is lifted they dim themselves, with the same black. */
 .main:has(.task.lifted) :is(.view-head, .fab)::before,
-.main:has(.section-row[data-lifted]) :is(.view-head, .fab)::before {
+.main:has(.section-row[data-lifted]) :is(.view-head, .fab)::before,
+.main:has(.nav-item[data-lifted]) :is(.view-head, .fab)::before,
+.app:has(.main .task.lifted) :is(.tab-tabs, .tab-search)::before,
+.app:has(.main .section-row[data-lifted]) :is(.tab-tabs, .tab-search)::before,
+.app:has(.main .nav-item[data-lifted]) :is(.tab-tabs, .tab-search)::before {
   content: ''; position: absolute; inset: 0; z-index: 10; border-radius: inherit; background: rgba(0,0,0,.55); pointer-events: none; }
 /* The header's scroll fade would lie bright over the dimmed list: it goes while a row is lifted. */
-.main:has(.task.lifted, .section-row[data-lifted]) .view-head::after { opacity: 0; }
+.main:has(.task.lifted, .section-row[data-lifted], .nav-item[data-lifted]) .view-head::after { opacity: 0; }
 /* Dragging a task to another section (gestures/drag.ts): its ghost follows the finger, its place stays as an outline, and the zone it will land in is outlined. */
 .drag-ghost { background: var(--bg); border-radius: var(--r-card); box-shadow: 0 14px 30px rgba(0,0,0,.45); transform: rotate(-1.5deg); opacity: .96; }
 .drag-ghost .task-row, .drag-ghost .task-actions { border-radius: var(--r-card); }
@@ -877,7 +881,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   input:not([type="checkbox"]), textarea, select { font-size: calc(16rem / 17); }
   .project-input, .search-input, .time-input { min-height: 44px; }
   .project-input { padding: 10px 12px; }
-  /* The custom scrollbar draws nothing on iOS but still takes 10px from some of the drawer's rows. */
+  /* The custom scrollbar draws nothing on iOS but still takes 10px from some of the sidebar's rows. */
   .sidebar { scrollbar-width: none; }
   .sidebar::-webkit-scrollbar { display: none; }
   .project-form .project-input, .sidebar > .filter-form .project-input { height: 44px; padding: 0 16px; font-size: calc(16rem / 17); }
@@ -904,7 +908,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 }
 /* Touch: no text selection or callout from a long press anywhere in the lists or the sidebar (a hold on "Add task" selected across the page); fields still select. */
 @media (hover: none) {
-  .list-scroll, .view-head, .sidebar, .tv-scrim, .editor-scrim, .drawer-scrim, .modal-scrim, .sheet-scrim, .sheet { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .list-scroll, .view-head, .sidebar, .tv-scrim, .editor-scrim, .modal-scrim, .sheet-scrim, .sheet { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .list-scroll :is(input, textarea, [contenteditable]), .view-head :is(input, textarea, [contenteditable]), .sidebar :is(input, textarea, [contenteditable]), .sheet :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 }
 /* One line: titleFit.ts cuts between words, the ellipsis is for one huge word. */
@@ -927,8 +931,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .search-btn svg { width: 22px; height: 22px; }
 .streak-count { display: inline-flex; align-items: center; gap: 4px; }
 .streak-count .icon { color: var(--accent); }
-.menu-btn { display: none; margin-left: -6px; color: var(--icon); }
 .back-btn { display: none; margin-left: -6px; }
+/* The phone header's empty top row (MainPane): only on the phone layout. */
+.head-row { display: none; }
 .back-btn svg { width: 24px; height: 24px; }
 .view-toggle { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; cursor: pointer;
   color: var(--muted); font-size: calc(13rem / 17); padding: 6px 10px; border-radius: var(--r-full); }
@@ -1028,7 +1033,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .menu-item.danger .menu-icon { color: var(--p1); }
 .menu-item.lead .menu-icon { color: var(--accent-text); }
 .icon-btn.danger, .icon-btn.danger .icon { color: var(--p1); }
-/* Over the drawer, and sized for its confirm as well as its two items. */
+/* Over the page and the tab bar, and sized for its confirm as well as its two items. */
 .row-menu { z-index: 60; width: 240px; min-width: 0; border: 1px solid var(--border); }
 .row-menu .confirm-text { padding: 4px 4px 0; line-height: 1.35; }
 .row-menu .confirm-actions { padding: 0 4px; }
@@ -1475,10 +1480,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .setting-hint { font-size: calc(13rem / 17); line-height: calc(18 / 13); }
   .setting-foot { padding: 0 12px; }
 }
-/* Narrow windows and phones: the sidebar becomes a slide-over drawer (opened
-   by the header's hamburger) and the main pane goes full-bleed. */
+/* Phones (700px and below): the main pane goes full-bleed and a tab bar takes
+   the sidebar's place; the sidebar is the Browse tab's page (HIG step 14). */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-/* Settings leaving on the phone: it slides right, the pace of the drawer sliding in (Settings.tsx waits .26s). */
+/* Settings leaving on the phone: it slides right in .26s (Settings.tsx waits that long). */
 @keyframes settings-out { to { transform: translateX(100%); } }
 @keyframes scrim-out { to { opacity: 0; } }
 @media (max-width: 899px) {
@@ -1486,27 +1491,37 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .modal-scrim.leaving .modal { animation: settings-out .26s var(--ease) forwards; }
 }
 @media (max-width: 700px) {
-  .sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; width: min(360px, 88vw);
-    background: var(--app-bg); box-shadow: var(--shadow-lg);
-    padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + max(env(safe-area-inset-bottom), var(--keyboard-inset, 0px)));
-    transform: translateX(-100%); visibility: hidden;
-    transition: transform .26s var(--ease), visibility 0s linear .26s; }
-  .app.drawer-open .sidebar { transform: none; visibility: visible; transition: transform .26s var(--ease); }
-  .drawer-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); animation: fade-in .2s var(--ease); }
-  /* Parallax: the page sits a little to the right while the drawer is open
-     and glides back as it closes (`translate`, so it composes with the
-     fade-in's animation). */
-  .content { transition: translate .26s var(--ease); }
-  .app.drawer-open .content { translate: 28px 0; }
-  /* Dragged (drawerDrag.ts) sets the styles itself, with a dimming layer of its own; React's scrim waits. */
-  .app[data-drawer-drag] .drawer-scrim:not(.drag-dim) { display: none; }
-  /* Opened by a drag, it stays open: the scrim must not play its fade-in again (it would flicker). */
-  .app[data-drawer-rest] .drawer-scrim { animation: none; }
+  /* Browse: the sidebar's sections in the page's list; the list scrolls, and a
+     focused field gets the keyboard's height as room (drawerKeyboard.ts). */
+  .sidebar.browse { width: auto; padding: 4px 0 var(--keyboard-inset, 0px); background: none; overflow: visible; }
+  .sidebar.browse > .nav-card:last-child { margin-top: 24px; }
+  .sidebar.browse .browse-settings { width: 100%; border: none; background: none; font: inherit; color: inherit; text-align: left; }
+  /* The tab bar (shell/TabBar.tsx): a capsule floating over the list, and
+     Search round at its end. Under the task view, sheets, menus, pickers, the
+     long-press dim and Settings; hidden while the keyboard is up. */
+  .tab-bar { position: fixed; z-index: 18; left: 0; right: 0; bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px));
+    height: 62px; pointer-events: none; }
+  .tab-bar[hidden] { display: none; }
+  .tab-tabs, .tab-search { position: absolute; top: 0; bottom: 0; pointer-events: auto;
+    background: color-mix(in srgb, var(--bg) 94%, transparent); border: 1px solid color-mix(in srgb, var(--text) 8%, transparent); box-shadow: var(--shadow-md);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .tab-tabs { left: 14px; right: 82px; display: flex; padding: 4px; border-radius: 31px; }
+  .tab-search { right: 14px; width: 62px; padding: 0; border-radius: 50%; color: var(--icon); display: flex; align-items: center; justify-content: center; }
+  .tab-btn { flex: 1 1 0; min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    padding: 0; border: none; border-radius: 27px; background: none; color: var(--icon); font: inherit; }
+  .tab-btn svg, .tab-search svg { width: 24px; height: 24px; }
+  .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: min(11rem / 17, 11px); line-height: calc(13 / 11); font-weight: 500; letter-spacing: -.02em; }
+  .tab-btn.on, .tab-search.on { background: var(--active-tint); color: var(--active-text); }
+  .tab-btn, .tab-search { -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  .tab-btn:active > *, .tab-search:active > * { opacity: .45; }
+  /* The + sits 14px above the bar, and the list ends clear of both. */
+  .fab { right: 16px; bottom: calc(max(8px, env(safe-area-inset-bottom) - 10px) + 62px + 14px); }
+  .fab-spacer { height: 164px; }
   /* Search dragged in (searchDrag.ts): once it has landed its screen sits at --push px from the left edge, over the copy of the page it leaves; "settle" runs the rest at the slide's pace. */
   .app[data-push-drag] .main:has(.search-input) { transform: translateX(var(--push, 100%)); box-shadow: -10px 0 30px rgba(0,0,0,.25); }
   .app[data-push-drag="settle"] .main:has(.search-input) { transition: transform .36s var(--ease-sheet); }
-  .menu-btn, .back-btn { display: inline-flex; }
-  .view-head:has(.back-btn) .view-title { display: none; }
+  .back-btn { display: inline-flex; }
   .main { margin: 0; border-radius: 0; box-shadow: none; }
   .list-body { padding: 0 16px 80px; }
   .view-head { padding: calc(10px + env(safe-area-inset-top)) 16px 0; }
@@ -1515,7 +1530,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
      like the search beside it. */
   .view-head { flex-wrap: wrap; row-gap: 0; }
   .view-head .view-title { order: 1; flex-basis: 100%; }
-  .menu-btn, .back-btn { margin-right: auto; }
+  .back-btn { margin-right: auto; }
+  .head-row { display: block; width: 0; height: 44px; }
+  /* A tab's first page has no button on the left: its icons keep to the right. */
+  .view-head { justify-content: flex-end; }
   .view-toggle { justify-content: center; width: 44px; height: 44px; padding: 0; margin-right: -12px; }
   .view-toggle svg { width: 24px; height: 24px; }
   .view-toggle-label { display: none; }
@@ -1679,7 +1697,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .scheduler-compact .cal-day { width: 36px; height: 36px; }
 }
 /* The phone's header: as the list scrolls, the title rides up into the top row
-   at 20px (20/34 of its size), between the menu and the icons, and the header
+   at 20px (20/34 of its size), beside Back where there is one (a page opened
+   from Browse) and before the icons, and the header
    shrinks with it. It lies over the list, so the list never resizes under a
    finger. --head-collapse and --title-move come from headScroll.ts, whose distance
    is --title-row. Dynamic Type: the row is as tall for the title as 42px is for
@@ -1687,12 +1706,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
    and --title-scale-to (its size in the top row); the fallbacks are the default. */
 @media (max-width: 700px) and (pointer: coarse) {
   .content { --title-row: calc(min(34rem / 17, 40px) * 42 / 34); --head-top: calc(10px + env(safe-area-inset-top) + 44px); --head-h: calc(var(--head-top) + var(--title-row)); }
-  .content:has(.back-btn) { --title-row: 0px; }
   .view-head { position: absolute; top: 0; left: 0; right: 0; max-width: none; align-content: flex-start;
     height: calc(var(--head-top) + var(--title-row) * (1 - var(--head-collapse, 0))); }
   .view-head .view-title { will-change: translate, scale;
-    transform-origin: left top; translate: calc(var(--title-move, 0) * 36px) calc(var(--title-move, 0) * var(--title-lift, 34px) * -1);
+    transform-origin: left top; translate: calc(var(--title-move, 0) * var(--title-shift, 0px)) calc(var(--title-move, 0) * var(--title-lift, 34px) * -1);
     scale: calc(1 - var(--title-move, 0) * (1 - var(--title-scale-to, 0.5882))); }
+  .view-head:has(.back-btn) { --title-shift: 36px; }
   .list-body { padding-top: var(--head-h); }
   /* A page with no line under its title (a project, the Inbox, a label) starts its tasks (or its empty state) as far below the
      title as Today's date line leaves them (.view-sub's margin), not right against it. */

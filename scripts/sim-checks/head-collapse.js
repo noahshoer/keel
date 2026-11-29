@@ -1,10 +1,14 @@
-// The collapsing header's edge cases: long names beside the icons, the date
-// line at rest, Search, and switching views while scrolled.
+// The collapsing header's edge cases: names beside the icons (the first two
+// projects there are, opened from Browse), the date line at rest, Search, and
+// switching views while scrolled.
 // Screenshots: today@6, long@10, word@14, search@18, switched@23.
-const open = async (text) => {
-  document.querySelector('.menu-btn').click();
-  await sleep(800);
-  [...document.querySelectorAll('.nav-item')].find((n) => n.textContent.includes(text)).click();
+const tab = (name) => [...document.querySelectorAll('.tab-btn')].find((b) => b.textContent.includes(name));
+// A tab by name, or the nth project on Browse.
+const open = async (which) => {
+  if (typeof which === 'string') { tab(which).click(); await sleep(1200); return; }
+  tab('Browse').click();
+  await sleep(1200);
+  document.querySelectorAll('.sidebar.browse [data-menu-id^="project:"]')[which]?.click();
   await sleep(1200);
 };
 const content = () => document.querySelector('.content');
@@ -17,26 +21,25 @@ const report = (at) => {
 await sleep(1000);
 report('today at rest');
 await sleep(2000);
-await open('Home improvement projects for');
+await open(0);
 document.querySelector('.view-head').style.setProperty('--title-move', '1');
 await sleep(300);
-report('long name, collapsed');
+report('first project, collapsed');
 await sleep(1700);
 document.querySelector('.view-head').style.removeProperty('--title-move');
-await open('Supercali');
+await open(1);
 document.querySelector('.view-head').style.setProperty('--title-move', '1');
 await sleep(300);
-report('one word, collapsed');
+report('second project, collapsed');
 await sleep(1500);
-document.querySelector('.search-btn').click();
+document.querySelector('.tab-search').click();
 await sleep(1500);
 const h = document.querySelector('.view-head').getBoundingClientRect();
 const sub = document.querySelector('.list-body').firstElementChild?.getBoundingClientRect();
 check(`search: head ${Math.round(h.height)} tall, first item at ${sub && Math.round(sub.top)}, title row ${getComputedStyle(content()).getPropertyValue('--title-row')}`);
 await sleep(1500);
-document.querySelector('.back-btn').click();
-await sleep(1200);
-await open('Long list');
+await open('Today');
+await open(0);
 document.querySelector('.list-scroll').scrollTop = 400;
 await sleep(300);
 report('scrolled');

@@ -33,6 +33,17 @@ it("search pushes in and pops out; everything else fades", () => {
   expect(viewMotion(search, search)).toBe("fade");
 });
 
+it("a page opened from Browse pushes in and pops back; tab switches fade", () => {
+  const browse: View = { kind: "browse" };
+  for (const v of [project, label, filter]) {
+    expect(viewMotion(browse, v)).toBe("push");
+    expect(viewMotion(v, browse)).toBe("pop");
+  }
+  expect(viewMotion(today, browse)).toBe("fade");
+  expect(viewMotion(project, today)).toBe("fade");
+  expect(pageKind(browse, "p-inbox")).toBeNull();
+});
+
 it("each list view is a page kind keel-core draws; Search isn't one", () => {
   expect(pageKind(inbox, "p-inbox")).toEqual({ kind: "project", id: "p-inbox" });
   expect(pageKind(project, "p-inbox")).toEqual({ kind: "project", id: "p" });

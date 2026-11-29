@@ -53,6 +53,30 @@ describe("headCollapse", () => {
   });
 });
 
+describe("a short page (HIG step 14: the header stalled half-collapsed)", () => {
+  // The list scrolls only 30px: the header finishes collapsing at its bottom
+  // instead of stopping part way, and is home at its top.
+  it("collapses over the page's own scroll range when that is shorter than the title row", () => {
+    expect(headCollapse(1, 42, 30)).toBe(0);
+    expect(headCollapse(15.5, 42, 30)).toBeCloseTo(0.5, 6);
+    expect(headCollapse(30, 42, 30)).toBe(1);
+    expect(titleMove(30, 42, 30)).toBe(1);
+    expect(titleMove(8, 42, 30)).toBe(0);
+    expect(listFade(30, true, 42, 30)).toBe(0);
+    expect(listFade(30 + 16, true, 42, 30)).toBeCloseTo(0.5, 6);
+  });
+
+  it("a page that only rests on its pixel of bounce room stays open", () => {
+    expect(headCollapse(1, 42, 1)).toBe(0);
+    expect(titleMove(1, 42, 1)).toBe(0);
+  });
+
+  it("a long page is unchanged", () => {
+    expect(headCollapse(21.5, 42, 2000)).toBe(0.5);
+    expect(titleMove(25, 42, 2000)).toBe(0.5);
+  });
+});
+
 describe("titleMove", () => {
   it("is done before the slow end of a spring-back, while the list's pace is still even", () => {
     expect(titleMove(1)).toBe(0);

@@ -1,0 +1,61 @@
+// HIG step 14: the tab bar's place among the layers, and the phone header
+// without the drawer's menu button.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { type Decl, readDecls } from "./cssDecls";
+
+// From disk: Vitest empties CSS imports, `?raw` included.
+const decls = readDecls(readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8"));
+const names = (d: Decl) => d.selector.split(",").map((s) => s.trim());
+const z = (selector: string) =>
+  Number(decls.filter((d) => d.prop === "z-index" && names(d).includes(selector)).at(-1)?.value);
+
+describe("the tab bar", () => {
+  it("lies over the list, its header and the +, and under every layer that opens over a page", () => {
+    const bar = z(".tab-bar");
+    for (const under of [".main", ".fab", ".view-head"]) expect(bar, under).toBeGreaterThan(z(under));
+    for (const over of [
+      ".pop-backdrop",
+      ".popover",
+      ".tv-scrim",
+      ".tv-sheet",
+      ".editor.on-keyboard",
+      ".sheet-scrim",
+      ".row-menu",
+      ".modal-scrim",
+    ])
+      expect(bar, over).toBeLessThan(z(over));
+  });
+
+  it("is only on the phone layout, and hidden with the keyboard up", () => {
+    const rules = decls.filter((d) => d.selector.startsWith(".tab-"));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const d of rules) expect(d.media, d.selector).toContain("(max-width: 700px)");
+    expect(
+      decls.some((d) => d.selector === ".tab-bar[hidden]" && d.prop === "display" && d.value === "none"),
+    ).toBe(true);
+  });
+});
+
+describe("the phone header without the menu button", () => {
+  it("a page with Back (one opened from Browse) keeps its title", () => {
+    const hidden = decls.filter(
+      (d) =>
+        d.selector.includes(":has(.back-btn)") && d.selector.includes(".view-title") && d.prop === "display",
+    );
+    expect(hidden).toEqual([]);
+    expect(decls.some((d) => d.selector.includes(":has(.back-btn)") && d.prop === "--title-row")).toBe(false);
+  });
+
+  it("the collapsed title moves beside Back only where there is one", () => {
+    const shift = decls.filter((d) => d.prop === "--title-shift");
+    expect(shift.map((d) => [d.selector, d.value])).toEqual([[".view-head:has(.back-btn)", "36px"]]);
+    const title = decls.find((d) => d.selector === ".view-head .view-title" && d.prop === "translate");
+    expect(title?.value).toContain("var(--title-shift, 0px)");
+  });
+
+  it("there is no menu button left to style", () => {
+    expect(decls.filter((d) => names(d).some((n) => n === ".menu-btn"))).toEqual([]);
+  });
+});

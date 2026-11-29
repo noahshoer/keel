@@ -31,7 +31,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 11 | [11-menus.md](hig-design/11-menus.md) | One menu style, with toggle states | — | done (design/hig, 2026-11-27; B, 250 pt menus; [artifact](https://claude.ai/artifact/Srbpahj3ynGWimMh8eLHGQ), [plan](2026-11-27-menus.md)) |
 | 12 | [12-filter-sort-contents.md](hig-design/12-filter-sort-contents.md) | Filter hint, invalid filters, sort reorder, "No priority" | 10 | done (design/hig, 2026-11-29; A / A / B; [artifact](https://claude.ai/artifact/Ui7s6ks9V6fewhpoL8QC8P), [plan](2026-11-29-filter-sort-contents.md)) |
 | 13 | [13-calendar-reminders.md](hig-design/13-calendar-reminders.md) | Past days, week start, reminders on untimed tasks | — | done (design/hig, 2026-11-29; B / B, past days darker gray and bold; [artifact](https://claude.ai/artifact/TZkft7Mcmk6eMN8pVZ2FKh), [plan](2026-11-29-calendar-reminders.md)) |
-| 14 | [14-navigation.md](hig-design/14-navigation.md) | Tab bar or drawer | 1, 2 | todo |
+| 14 | [14-navigation.md](hig-design/14-navigation.md) | Tab bar or drawer | 1, 2 | done (design/hig, 2026-11-29; C, tab bar with a Search tab; [artifact](https://claude.ai/artifact/8PrgWs6peSyq9jLpcPxPK9), [spec](../specs/2026-11-29-tab-bar-design.md), [plan](2026-11-29-tab-bar.md)) |
 | 15 | [15-top-bar.md](hig-design/15-top-bar.md) | One View options menu in the top bar | 11, 14 | todo |
 
 ## Why this order
@@ -47,6 +47,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
 
 **Phone checks (only the phone can show)**
+- Step 14: the tab bar hiding under a real keyboard (add card, Search, a Browse form) and coming back; Browse's add / rename forms above the keyboard (replaces step 9's drawer check); the Search drag and swipe back under a finger; VoiceOver on the bar; the 11 pt tab labels in daylight.
 - Step 13: the Reminders sheet's arrow keys with a hardware keyboard and VoiceOver on "Reminder choices"; "Start week on" at the largest text size on 320 pt; the darker past days against future days in daylight; the first open of an untimed task's Reminders (a tick with only the custom field).
 - Step 12: the sort grip's drag under a real finger inside the sheet (and a flick elsewhere still closing it); the chip row scrolling with the keyboard up and a chip tap keeping the keyboard; VoiceOver on the grip (adjustable), the direction menu, the chips and the drawer's ⚠; the sort row and "Filter" title at the largest text size on 320 pt.
 - Step 11: the long-press dim over the status bar (the simulator shows it lighter there, likely iOS's scroll-edge effect); the menus under a real finger; "Done with sub-tasks" and long names at the largest text size (they wrap); VoiceOver reading the menu, "checkbox, checked", and landing back on the •••; a menu near the bottom of a long sidebar opening above.
@@ -58,9 +59,9 @@ What finished steps left behind. A step that touches the same code picks its ite
 
 **Bugs found along the way (not caused by a step)**
 - ~~The long-press dim stops under the page header; the task view's ••• menu sits 8 pt from the edge.~~ Step 11 follow-up: both fixed.
-- The header stalls half-collapsed on a short page (Home with Completed shown at 375 scrolls ~30 px; the shrinking title sits beside ☰ under the icons). `web/src/screens/headScroll.ts`. Fits step 15 (top bar).
+- ~~The header stalls half-collapsed on a short page (Home with Completed shown at 375 scrolls ~30 px; the shrinking title sits beside ☰ under the icons). `web/src/screens/headScroll.ts`. Fits step 15 (top bar).~~ Step 14: the collapse finishes within a short page's range.
 - A card on a project page can show another project's parent as a grey context head (a sub-task moved on its own), with nothing saying which project it's from. `CardHead` in `web/src/lists/CardList.tsx`.
-- `scripts/sim-checks/head-collapse.js` opens projects the iPhone 17 simulator's test data no longer has ("Home improvement projects for…", "Supercali…") and stops after its first check.
+- ~~`scripts/sim-checks/head-collapse.js` opens projects the iPhone 17 simulator's test data no longer has ("Home improvement projects for…", "Supercali…") and stops after its first check.~~ Step 14: it opens the first projects there are, through Browse.
 - ~~`Sidebar.test.tsx > editing and deleting a filter` flaked once under the full `pnpm check` (container null in `pickFromMenu`); passes alone.~~ Step 9: didn't recur in two full runs; the test was reworked for the new question.
 
 - Step 13 found: a document-level Escape doesn't reach the add card's pickers (only a key inside `form.editor` does), another case for step 12's Escape stack; the picker reads the all-day time itself rather than the editor view carrying it; three older localStorage wrappers (`showSubtasks.ts`, `completion.ts`, `theme.ts`) could use `shell/devicePref.ts`.

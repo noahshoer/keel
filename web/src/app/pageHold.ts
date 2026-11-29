@@ -17,3 +17,27 @@ export function holdPage(): () => void {
     if (holders === 0) invoke("hold_page_scroll", { on: false }).catch(() => {});
   };
 }
+
+/**
+ * Holds the page while a field inside `el` has focus (moving between its
+ * fields keeps the hold); returns the function that stops watching.
+ */
+export function holdWhileFieldFocused(el: HTMLElement): () => void {
+  let release: (() => void) | null = null;
+  const onIn = (e: FocusEvent) => {
+    if (release === null && e.target instanceof HTMLElement && e.target.matches("input, textarea"))
+      release = holdPage();
+  };
+  const onOut = (e: FocusEvent) => {
+    if (e.relatedTarget instanceof Node && el.contains(e.relatedTarget)) return;
+    release?.();
+    release = null;
+  };
+  el.addEventListener("focusin", onIn);
+  el.addEventListener("focusout", onOut);
+  return () => {
+    el.removeEventListener("focusin", onIn);
+    el.removeEventListener("focusout", onOut);
+    release?.();
+  };
+}

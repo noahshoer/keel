@@ -1,10 +1,14 @@
 // The sidebar, with the markup and class names of crates/ui/src/sidebar.rs
 // so app.css applies unchanged: the fixed views, then projects, labels and
 // filters, each with its add form and row actions. The gear opens Settings.
+// On the phone layout it is the Browse tab's page instead (`browse`, HIG step
+// 14): no brand row, fixed views or search field (those are tabs), and a
+// Settings row at the end; the main pane's list is what scrolls.
 
-import { Children, useContext, useMemo, useRef, useState } from "react";
+import { Children, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Loaded } from "../app/load";
+import { holdWhileFieldFocused } from "../app/pageHold";
 import { UPCOMING_DAYS, type View } from "../app/view";
 import type { Id, Label } from "../bindings";
 import { localToday } from "../clock";
@@ -78,6 +82,7 @@ export function Sidebar({
   searchQuery,
   setSearchQuery,
   onChanged,
+  browse = false,
 }: {
   view: View;
   setView: (v: View) => void;
@@ -93,10 +98,20 @@ export function Sidebar({
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   onChanged: () => void;
+  /** The phone layout's Browse page, inside the main pane's list. */
+  browse?: boolean;
 }) {
   const wide = useWideLayout();
   const aside = useRef<HTMLElement>(null);
-  const keyboard = useDrawerKeyboard(aside);
+  // What scrolls: the drawer itself, or on Browse the main pane's list around it.
+  const scroller = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    scroller.current = browse ? (aside.current?.closest<HTMLElement>(".list-scroll") ?? null) : aside.current;
+  }, [browse]);
+  const keyboard = useDrawerKeyboard(scroller);
+  // On Browse the page holds still while one of its fields has the keyboard, as it did
+  // while the drawer was open, so WebKit revealing the field doesn't shift the page.
+  useEffect(() => (browse && aside.current ? holdWhileFieldFocused(aside.current) : undefined), [browse]);
   const [showSettings, setShowSettings] = useState(false);
   const [adding, setAdding] = useState<"project" | "label" | "filter" | null>(null);
   const projectField = useRef<HTMLInputElement>(null);
@@ -156,23 +171,25 @@ export function Sidebar({
   return (
     <aside
       ref={aside}
-      className="sidebar"
+      className={browse ? "sidebar browse" : "sidebar"}
       style={{ "--keyboard-inset": `${keyboard}px` } as React.CSSProperties}
     >
-      <div className="brand">
-        <div className="brand-mark" title="Keel">
-          <Logo size={36} />
+      {browse ? null : (
+        <div className="brand">
+          <div className="brand-mark" title="Keel">
+            <Logo size={36} />
+          </div>
+          <span className="brand-name">Keel</span>
+          <button
+            type="button"
+            className="icon-btn settings-btn"
+            title="Settings"
+            onClick={() => setShowSettings(true)}
+          >
+            <GearIcon />
+          </button>
         </div>
-        <span className="brand-name">Keel</span>
-        <button
-          type="button"
-          className="icon-btn settings-btn"
-          title="Settings"
-          onClick={() => setShowSettings(true)}
-        >
-          <GearIcon />
-        </button>
-      </div>
+      )}
       {/* In body, not the drawer: iOS WebKit clips a fixed element to a scrolling
           ancestor once it overflows (a long drawer, or large text), and Settings
           showed only as wide as the drawer. */}
@@ -189,7 +206,7 @@ export function Sidebar({
             document.body,
           )
         : null}
-      {wide ? (
+      {wide && !browse ? (
         <div className="sidebar-search">
           <span className="sidebar-search-icon">
             <SearchIcon />
@@ -210,11 +227,13 @@ export function Sidebar({
           />
         </div>
       ) : null}
-      <div className="nav-card">
-        {fixed("inbox", <InboxIcon />, "Inbox")}
-        {fixed("today", <TodayIcon day={day} />, "Today")}
-        {fixed("upcoming", <UpcomingIcon />, "Upcoming")}
-      </div>
+      {browse ? null : (
+        <div className="nav-card">
+          {fixed("inbox", <InboxIcon />, "Inbox")}
+          {fixed("today", <TodayIcon day={day} />, "Today")}
+          {fixed("upcoming", <UpcomingIcon />, "Upcoming")}
+        </div>
+      )}
 
       <SectionHead title="My Projects" add="Add project" onAdd={() => toggle("project", projectField)} />
       {adding === "project" ? (
@@ -330,6 +349,16 @@ export function Sidebar({
           );
         })}
       </NavCard>
+      {browse ? (
+        <div className="nav-card">
+          <button type="button" className="nav-item browse-settings" onClick={() => setShowSettings(true)}>
+            <span className="nav-icon gear">
+              <GearIcon />
+            </span>
+            <span className="nav-name">Settings</span>
+          </button>
+        </div>
+      ) : null}
     </aside>
   );
 }

@@ -426,15 +426,6 @@ it("the theme is picked in Settings → Appearance and sets data-theme", async (
   expect(document.documentElement.dataset["theme"]).toBeUndefined();
 });
 
-it("picking a view in the drawer closes it once the view has loaded", async () => {
-  const { container } = await start();
-  fireEvent.click(screen.getByTitle("Open menu"));
-  expect(container.querySelector(".app")?.className).toBe("app drawer-open");
-  fireEvent.click(within(sidebar()).getByText("Inbox"));
-  await waitFor(() => expect(title()).toBe("Inbox"));
-  await waitFor(() => expect(container.querySelector(".app")?.className).toBe("app"));
-});
-
 it("the gear opens Settings and Back closes it (the phone's one way out)", async () => {
   await start();
   expect(document.querySelector(".modal")).toBeNull();

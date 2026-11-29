@@ -12,7 +12,9 @@ export type View =
   | { kind: "project"; id: Id; name: string }
   | { kind: "label"; name: string }
   | { kind: "filter"; id: Id; name: string; query: string }
-  | { kind: "search" };
+  | { kind: "search" }
+  // The narrow layout's Browse tab: projects, labels, filters and Settings (app/tabs.ts).
+  | { kind: "browse" };
 
 export type Motion = "fade" | "push" | "pop" | "still";
 
@@ -62,16 +64,23 @@ export function pageKind(v: View, inbox: Id): PageKind | null {
     case "filter":
       return { kind: v.kind };
     case "search":
+    case "browse":
       return null;
   }
 }
 
-/** Search slides in over the page and back out, like an iOS push / pop; everything else fades. */
+/**
+ * Search slides in over the page and back out, like an iOS push / pop, and so
+ * does a page opened from Browse; everything else fades.
+ */
 export function viewMotion(from: View, to: View): "fade" | "push" | "pop" {
   const a = from.kind === "search";
   const b = to.kind === "search";
   if (!a && b) return "push";
   if (a && !b) return "pop";
+  const opened = (v: View) => v.kind === "project" || v.kind === "label" || v.kind === "filter";
+  if (from.kind === "browse" && opened(to)) return "push";
+  if (opened(from) && to.kind === "browse") return "pop";
   return "fade";
 }
 
@@ -85,6 +94,8 @@ export function viewTitle(v: View): string {
       return "Inbox";
     case "search":
       return "Search";
+    case "browse":
+      return "Browse";
     default:
       return v.name;
   }
@@ -104,9 +115,9 @@ export function viewSubtitle(v: View, today: string): string {
   }
 }
 
-/** Upcoming and filters have no completed list (as in Todoist). */
+/** Upcoming and filters have no completed list (as in Todoist); Browse lists no tasks. */
 export function canShowCompleted(v: View): boolean {
-  return v.kind !== "upcoming" && v.kind !== "filter";
+  return v.kind !== "upcoming" && v.kind !== "filter" && v.kind !== "browse";
 }
 
 /** Views that mix projects name each row's project. */

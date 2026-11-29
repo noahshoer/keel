@@ -70,8 +70,8 @@ const PILL = cls([
   "cal-title",
   "sched-row-label",
 ]);
-/** Keeps today's size and never grows: the drawer's brand. */
-const FIXED = cls(["brand-name"]);
+/** Keeps today's size and never grows: the sidebar's brand, and the tab bar's labels (as iOS's do). */
+const FIXED = cls(["brand-name", "tab-label"]);
 
 /** Which cap a rule's text takes, from its selector (a list takes the first group any part is in). */
 export function groupOf(selector: string): TypeGroup {
