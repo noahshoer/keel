@@ -2,12 +2,11 @@
 // streak when it repeats, Move to…, and Delete last (the shared menu,
 // MenuList). It opens under the row, or above it near the bottom; the row is
 // lifted out of the dimmed page (`.lifted`).
-import { type RefObject, useRef } from "react";
-import { createPortal } from "react-dom";
+
+import type { RefObject } from "react";
+import { AnchoredMenu } from "../shell/AnchoredPopup";
 import { ArrowRightIcon, FireIcon, SubtaskIcon, TrashSmallIcon } from "../shell/icons";
-import { MenuList } from "../shell/MenuList";
 import { type MenuAction, when } from "../shell/menu";
-import { useAnchoredPopup } from "../shell/useAnchoredPopup";
 
 export function TaskMenu({
   anchor,
@@ -32,8 +31,6 @@ export function TaskMenu({
   /** Must keep its identity. */
   close: () => void;
 }) {
-  const popup = useRef<HTMLDivElement>(null);
-  useAnchoredPopup({ anchor, popup, close });
   const choose = (act: () => void) => () => {
     close();
     act();
@@ -54,16 +51,15 @@ export function TaskMenu({
       : []),
     { kind: "destructive", label: "Delete", icon: <TrashSmallIcon />, run: choose(onDelete) },
   ];
-  return createPortal(
-    // biome-ignore lint/a11y/useKeyWithClickEvents: only keeps a click in the portal from reaching the row.
-    // biome-ignore lint/a11y/noStaticElementInteractions: see above.
-    <div
-      ref={popup}
+  return (
+    <AnchoredMenu
+      anchor={anchor}
+      close={close}
       className="popover menu row-menu action-menu task-menu"
+      // Keeps a click in the portal from reaching the row.
       onClick={(e) => e.stopPropagation()}
-    >
-      <MenuList label={label} items={items} close={close} />
-    </div>,
-    document.body,
+      label={label}
+      items={items}
+    />
   );
 }

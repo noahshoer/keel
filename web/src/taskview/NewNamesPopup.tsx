@@ -1,10 +1,10 @@
 // The save prompt for a retyped title that names new projects or labels,
 // hung from the task view's title line like the streak's move prompt.
-import { type RefObject, useRef } from "react";
-import { createPortal } from "react-dom";
+
+import type { RefObject } from "react";
 import type { NewNames } from "../bindings";
 import { NewNamesPrompt } from "../editor/NewNamesPrompt";
-import { useAnchoredPopup } from "../shell/useAnchoredPopup";
+import { AnchoredPopup } from "../shell/AnchoredPopup";
 
 export function NewNamesPopup({
   anchor,
@@ -21,12 +21,15 @@ export function NewNamesPopup({
   onClose: () => void;
   onSave: (unticked: NewNames) => void;
 }) {
-  const popup = useRef<HTMLDivElement>(null);
-  useAnchoredPopup({ anchor, popup, close: onClose });
-  return createPortal(
-    <div ref={popup} className="popover nn-popover" role="dialog" aria-label="Create these with the task?">
+  return (
+    <AnchoredPopup
+      anchor={anchor}
+      close={onClose}
+      className="popover nn-popover"
+      role="dialog"
+      aria-label="Create these with the task?"
+    >
       <NewNamesPrompt names={names} onBack={onBack} onSave={onSave} />
-    </div>,
-    document.body,
+    </AnchoredPopup>
   );
 }

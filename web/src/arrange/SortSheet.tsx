@@ -3,14 +3,13 @@
 // default_order). A row moves by its trailing grip (dragged, or its arrow
 // keys); an order level's direction is a pop-up menu (HIG step 12, A / B).
 // Every edit calls onChange; the page saves it at once.
+
 import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import type { Arrangement, SortChoice, SortField, ViewPlace } from "../bindings";
 import { defaultOrder, sortChoices } from "../core";
+import { AnchoredMenu } from "../shell/AnchoredPopup";
 import { prefersReducedMotion } from "../shell/device";
 import { GripIcon, PlusIcon, UpDownIcon, XSmallIcon } from "../shell/icons";
-import { MenuList } from "../shell/MenuList";
-import { useAnchoredPopup } from "../shell/useAnchoredPopup";
 import { gripKey, reorderTarget, shiftOf } from "./reorder";
 import {
   addGroup,
@@ -208,43 +207,37 @@ function DirectionMenu({
   close: () => void;
   onPick: (reversed: boolean) => void;
 }) {
-  const popup = useRef<HTMLDivElement>(null);
-  useAnchoredPopup({ anchor, popup, toggle: anchor, close, closeOnScroll: false });
-  return createPortal(
+  return (
     // Over the sheet, on the body. Escape here closes the menu and stops, so the sheet stays.
-    // biome-ignore lint/a11y/noStaticElementInteractions: the menu inside takes the keys; this only keeps Escape to it.
-    <div
-      ref={popup}
+    <AnchoredMenu
+      anchor={anchor}
+      toggle={anchor}
+      close={close}
+      closeOnScroll={false}
       className="popover menu action-menu sort-dir-menu"
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.stopPropagation();
         close();
       }}
-    >
-      <MenuList
-        label={`${name} order`}
-        opener={anchor}
-        close={close}
-        items={[
-          {
-            kind: "toggle",
-            label: choice.order_label,
-            icon: null,
-            checked: !reversed,
-            run: () => onPick(false),
-          },
-          {
-            kind: "toggle",
-            label: choice.reversed_label,
-            icon: null,
-            checked: reversed,
-            run: () => onPick(true),
-          },
-        ]}
-      />
-    </div>,
-    document.body,
+      label={`${name} order`}
+      items={[
+        {
+          kind: "toggle",
+          label: choice.order_label,
+          icon: null,
+          checked: !reversed,
+          run: () => onPick(false),
+        },
+        {
+          kind: "toggle",
+          label: choice.reversed_label,
+          icon: null,
+          checked: reversed,
+          run: () => onPick(true),
+        },
+      ]}
+    />
   );
 }
 

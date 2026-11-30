@@ -3,12 +3,11 @@
 // page's •••. It's tinted while the page is filtered or sorted, so the bar
 // still says so once the chips under the title have scrolled away. The menu is
 // the shared one (MenuList, the step 11 style), hanging from the button.
-import { type RefObject, useCallback, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+
+import { type RefObject, useCallback, useId, useState } from "react";
+import { AnchoredMenu } from "../shell/AnchoredPopup";
 import { CheckCircleIcon, FunnelIcon, SlidersIcon, SortIcon } from "../shell/icons";
-import { MenuList } from "../shell/MenuList";
 import { type MenuAction, when } from "../shell/menu";
-import { useAnchoredPopup } from "../shell/useAnchoredPopup";
 
 const NAME = "View options";
 
@@ -26,25 +25,6 @@ export type ViewOptionsProps = {
   onSort: () => void;
   onToggleCompleted: () => void;
 };
-
-function Menu({
-  items,
-  anchor,
-  close,
-}: {
-  items: MenuAction[];
-  anchor: ViewOptionsProps["button"];
-  close: () => void;
-}) {
-  const popup = useRef<HTMLDivElement>(null);
-  useAnchoredPopup({ anchor, popup, toggle: anchor, close });
-  return createPortal(
-    <div ref={popup} className="popover menu row-menu action-menu">
-      <MenuList label={NAME} items={items} close={close} opener={anchor} />
-    </div>,
-    document.body,
-  );
-}
 
 export function ViewOptions(props: ViewOptionsProps) {
   const { button, arrange, completed } = props;
@@ -108,7 +88,16 @@ export function ViewOptions(props: ViewOptionsProps) {
           {described}
         </span>
       )}
-      {open ? <Menu items={items} anchor={button} close={close} /> : null}
+      {open ? (
+        <AnchoredMenu
+          anchor={button}
+          toggle={button}
+          close={close}
+          className="popover menu row-menu action-menu"
+          label={NAME}
+          items={items}
+        />
+      ) : null}
     </>
   );
 }

@@ -1,13 +1,13 @@
 // The Move to… list a task's menu opens: every project with its sections
 // nested, the task's place checked. Like the task card's project pill, whose
 // items it shares. It opens against the row and closes the way the menu does.
-import { type RefObject, useRef } from "react";
-import { createPortal } from "react-dom";
+
+import type { RefObject } from "react";
 import { locationChoices, locationPick } from "../core";
 import { locationItems } from "../editor/items";
 import { cx } from "../editor/pop";
+import { AnchoredPopup } from "../shell/AnchoredPopup";
 import { CheckCircleIcon } from "../shell/icons";
-import { useAnchoredPopup } from "../shell/useAnchoredPopup";
 import type { Locations } from "./locations";
 
 export function MovePicker({
@@ -25,13 +25,15 @@ export function MovePicker({
   /** Must keep its identity. */
   close: () => void;
 }) {
-  const popup = useRef<HTMLDivElement>(null);
-  useAnchoredPopup({ anchor, popup, close });
   const items = locationItems(locationChoices(locations.projects, locations.sections));
-  return createPortal(
-    // biome-ignore lint/a11y/useKeyWithClickEvents: only keeps a click in the portal from reaching the row.
-    // biome-ignore lint/a11y/noStaticElementInteractions: see above.
-    <div ref={popup} className="popover menu row-menu move-picker" onClick={(e) => e.stopPropagation()}>
+  return (
+    <AnchoredPopup
+      anchor={anchor}
+      close={close}
+      className="popover menu row-menu move-picker"
+      // Keeps a click in the portal from reaching the row.
+      onClick={(e) => e.stopPropagation()}
+    >
       {items.map((item) => {
         const checked = item.value === current;
         return (
@@ -55,7 +57,6 @@ export function MovePicker({
           </button>
         );
       })}
-    </div>,
-    document.body,
+    </AnchoredPopup>
   );
 }

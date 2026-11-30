@@ -2,11 +2,11 @@
 // 900px (sheets/Sheet.tsx), a popover hanging from its header button from
 // 900px up. Both have the same title row: the action leading, the title,
 // Done trailing (HIG step 10, option A).
-import { type ReactNode, type RefObject, useId, useRef } from "react";
-import { createPortal } from "react-dom";
+
+import { type ReactNode, type RefObject, useId } from "react";
 import { Sheet, type SheetAction, SheetHead } from "../sheets/Sheet";
+import { AnchoredPopup } from "../shell/AnchoredPopup";
 import { useWideLayout } from "../shell/platform";
-import { useAnchoredPopup } from "../shell/useAnchoredPopup";
 
 type ArrangePanelProps = {
   title: string;
@@ -24,25 +24,24 @@ type ArrangePanelProps = {
 };
 
 function Popover(props: ArrangePanelProps) {
-  const popup = useRef<HTMLDivElement>(null);
   const titleId = useId();
   if (props.closer) props.closer.current = props.onClose;
-  // Not on a scroll: the panel scrolls itself, and the list behind it re-flows as a filter is typed.
-  useAnchoredPopup({
-    anchor: props.anchor,
-    popup,
-    toggle: props.anchor,
-    close: props.onClose,
-    layoutKey: props.layoutKey,
-    closeOnScroll: false,
-  });
-  return createPortal(
-    <div ref={popup} className="arrange-panel arrange-popover" role="dialog" aria-labelledby={titleId}>
+  // On the body (AnchoredPopup), outside the header's own layers, so the add button can't draw over it.
+  // Not closed by a scroll: the panel scrolls itself, and the list behind it re-flows as a filter is typed.
+  return (
+    <AnchoredPopup
+      anchor={props.anchor}
+      toggle={props.anchor}
+      close={props.onClose}
+      layoutKey={props.layoutKey}
+      closeOnScroll={false}
+      className="arrange-panel arrange-popover"
+      role="dialog"
+      aria-labelledby={titleId}
+    >
       <SheetHead title={props.title} titleId={titleId} leading={props.leading} onDone={props.onClose} />
       {props.children}
-    </div>,
-    // On the body, outside the header's own layers, so the add button can't draw over it.
-    document.body,
+    </AnchoredPopup>
   );
 }
 

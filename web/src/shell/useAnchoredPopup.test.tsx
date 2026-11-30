@@ -71,3 +71,16 @@ it("is placed again when the layout key changes", () => {
   rerender(<Probe close={close} layoutKey={2} onPlace={onPlace} />);
   expect(onPlace.mock.calls.length).toBeGreaterThan(before);
 });
+
+it("is placed again when the window is resized, and not once it's gone", () => {
+  const onPlace = vi.fn();
+  const close = vi.fn();
+  const { unmount } = render(<Probe close={close} onPlace={onPlace} />);
+  const before = onPlace.mock.calls.length;
+  fireEvent(window, new Event("resize"));
+  expect(onPlace.mock.calls.length).toBeGreaterThan(before);
+  unmount();
+  const after = onPlace.mock.calls.length;
+  fireEvent(window, new Event("resize"));
+  expect(onPlace.mock.calls.length).toBe(after);
+});

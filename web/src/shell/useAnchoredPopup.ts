@@ -1,5 +1,5 @@
-// What a popup of a row needs from the page: its place against the row, and
-// closing on a click or touch outside it, Escape, or any scroll.
+// What a popup of a row needs from the page: its place against the row (again
+// on a resize), and closing on a click or touch outside it, Escape, or any scroll.
 import { type RefObject, useEffect, useLayoutEffect } from "react";
 import { placeRowMenu } from "./placeRowMenu";
 
@@ -25,17 +25,24 @@ export function useAnchoredPopup({
 }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `layoutKey` is the trigger, not an input.
   useLayoutEffect(() => {
-    const at = anchor.current;
-    const pop = popup.current;
-    if (!at || !pop) return;
-    const vh = window.visualViewport?.height ?? innerHeight;
-    const place = placeRowMenu(at.getBoundingClientRect(), pop.getBoundingClientRect(), innerWidth, vh);
-    Object.assign(pop.style, {
-      position: "fixed",
-      right: "auto",
-      top: `${place.top}px`,
-      left: `${place.left}px`,
-    });
+    const place = () => {
+      const at = anchor.current;
+      const pop = popup.current;
+      if (!at || !pop) return;
+      const vh = window.visualViewport?.height ?? innerHeight;
+      const spot = placeRowMenu(at.getBoundingClientRect(), pop.getBoundingClientRect(), innerWidth, vh);
+      Object.assign(pop.style, {
+        position: "fixed",
+        right: "auto",
+        top: `${spot.top}px`,
+        left: `${spot.left}px`,
+      });
+    };
+    place();
+    // A resize or rotation moves what it hangs from: it follows. (The iOS keyboard
+    // changes visualViewport, not the window, so it doesn't move popups.)
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
   }, [anchor, popup, layoutKey]);
 
   useEffect(() => {

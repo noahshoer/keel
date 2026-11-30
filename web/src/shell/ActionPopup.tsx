@@ -3,14 +3,14 @@
 // place. It opens under what it belongs to, or above it near the bottom.
 // Portaled, since a sidebar row scales while pressed and a fixed element
 // inside it would move with it.
+
 import { type ReactNode, type RefObject, useCallback, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { AnchoredPopup } from "./AnchoredPopup";
 import { useDialogFocus } from "./focus";
 import { PencilIcon, TrashSmallIcon } from "./icons";
 import type { Ask } from "./listActions";
 import { MenuList } from "./MenuList";
 import type { MenuAction } from "./menu";
-import { useAnchoredPopup } from "./useAnchoredPopup";
 
 export type PopupStep = "closed" | "menu" | "confirm";
 
@@ -79,9 +79,7 @@ export function ActionPopup({
   /** The menu's name, which VoiceOver reads. */
   label: string;
 }) {
-  const popup = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setStep("closed"), [setStep]);
-  useAnchoredPopup({ anchor, popup, toggle, close, layoutKey: step });
 
   const items: MenuAction[] = [
     ...(lead ? [{ kind: "lead", ...lead } satisfies MenuAction] : []),
@@ -89,10 +87,16 @@ export function ActionPopup({
     { kind: "destructive", label: "Delete", icon: <TrashSmallIcon />, run: () => setStep("confirm") },
   ];
 
-  return createPortal(
-    // biome-ignore lint/a11y/useKeyWithClickEvents: only keeps a click in the portal from reaching the row.
-    // biome-ignore lint/a11y/noStaticElementInteractions: see above.
-    <div ref={popup} className="popover menu row-menu action-menu" onClick={(e) => e.stopPropagation()}>
+  return (
+    <AnchoredPopup
+      anchor={anchor}
+      toggle={toggle}
+      close={close}
+      layoutKey={step}
+      className="popover menu row-menu action-menu"
+      // Keeps a click in the portal from reaching the row.
+      onClick={(e) => e.stopPropagation()}
+    >
       {step === "menu" ? (
         <MenuList label={label} items={items} close={close} opener={toggle} />
       ) : (
@@ -106,7 +110,6 @@ export function ActionPopup({
           }}
         />
       )}
-    </div>,
-    document.body,
+    </AnchoredPopup>
   );
 }
