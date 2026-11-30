@@ -1,5 +1,5 @@
-// The items of a menu (menu.ts): an icon leading each, a toggle's check
-// trailing, the destructive ones last after a divider. Focus goes to the first
+// The items of a menu (menu.ts): an icon leading each, a hint under the label,
+// a check trailing what's on, the destructive ones last after a divider. Focus goes to the first
 // item as it opens and back to where it was when it goes; the arrow keys,
 // Home and End move through the items, and Tab closes it.
 import { Fragment, type KeyboardEvent, type RefObject, useRef } from "react";
@@ -44,11 +44,16 @@ export function MenuList({
             role={KIND[item.kind].role}
             aria-checked={item.kind === "toggle" ? item.checked === true : undefined}
             className={KIND[item.kind].className}
+            // The hint is its own line, which VoiceOver would run into the label.
+            aria-label={item.hint ? `${item.label}, ${item.hint}` : undefined}
             onClick={item.run}
           >
             <span className="menu-icon">{item.icon}</span>
-            <span className="menu-label">{item.label}</span>
-            {item.kind === "toggle" && item.checked ? (
+            <span className="menu-label">
+              {item.label}
+              {item.hint ? <span className="menu-hint">{item.hint}</span> : null}
+            </span>
+            {item.checked ? (
               <span className="menu-check">
                 <CheckCircleIcon />
               </span>

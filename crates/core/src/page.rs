@@ -31,6 +31,13 @@ pub enum PageKind {
     Filter,
 }
 
+/// Whether a page can show its completed tasks under its open ones (View
+/// options → Show completed). Upcoming and saved filters have no completed
+/// list, as in Todoist.
+pub fn has_completed_list(kind: &PageKind) -> bool {
+    !matches!(kind, PageKind::Upcoming | PageKind::Filter)
+}
+
 /// How a page draws its cards. With sub-tasks shown, every match sits under
 /// its top-level parent. Otherwise a project page shows its top-level tasks,
 /// unless it's filtered, when a matched sub-task is drawn under its parent as
@@ -467,6 +474,15 @@ mod tests {
             assert_eq!(page_mode(&kind, false, false), CardMode::Heads);
             assert_eq!(page_mode(&kind, true, true), CardMode::Grouped);
         }
+    }
+
+    #[test]
+    fn upcoming_and_saved_filters_have_no_completed_list() {
+        assert!(has_completed_list(&PageKind::Today));
+        assert!(has_completed_list(&project()));
+        assert!(has_completed_list(&PageKind::Label));
+        assert!(!has_completed_list(&PageKind::Upcoming));
+        assert!(!has_completed_list(&PageKind::Filter));
     }
 
     #[test]

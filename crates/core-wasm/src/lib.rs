@@ -186,6 +186,15 @@ pub fn existing_label(
     output(&lists::existing_label(&labels, name, except.as_ref()))
 }
 
+/// `page::has_completed_list`: whether a page can show its completed tasks.
+#[wasm_bindgen(js_name = hasCompletedList)]
+pub fn has_completed_list(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').PageKind")] kind: JsValue,
+) -> Result<bool, JsError> {
+    let kind: page::PageKind = input("kind", kind)?;
+    Ok(page::has_completed_list(&kind))
+}
+
 /// `page::page_cards`: how a list page draws its tasks.
 #[wasm_bindgen(js_name = pageCards, unchecked_return_type = "import('../../bindings').PageCards")]
 pub fn page_cards(

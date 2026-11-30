@@ -29,6 +29,8 @@ const ROW_GAP = COLLAPSE_BY - 34;
  * height in app.css: a fade squeezed into a short scroll is steep enough to read
  * as a line. */
 const FADE_FULL_AT = 32;
+/** The room between the collapsed title and the first icon after it. */
+const TITLE_ICON_GAP = 8;
 /** The layout in app.css where the header collapses. */
 const COLLAPSES = "(max-width: 700px) and (pointer: coarse)";
 /** The spring's time constant in ms. Replaying flicks recorded on the phone, this
@@ -82,6 +84,33 @@ export function listFade(
   return unit((scrollTop - (collapses ? reach(collapseBy, range) : 0)) / FADE_FULL_AT);
 }
 
+/** Where the title and the icons sit in the header at rest (offsets in px, the title's scale in the top row). */
+export type TitleGeometry = {
+  /** The title's left edge and its laid-out width at full size. */
+  left: number;
+  width: number;
+  /** How far right it moves as it collapses (beside Back: `--title-shift`). */
+  shift: number;
+  /** Its scale in the top row (`headMetrics().scaleTo`). */
+  scaleTo: number;
+  /** The left edge of the first header icon after it (Infinity with none). */
+  firstIcon: number;
+  /** The room to keep between the collapsed title and that icon. */
+  gap: number;
+};
+
+/**
+ * How much narrower (at full size, in px) the title must be so that, collapsed
+ * into the top row, it ends `gap` before the first icon. 0 when it already
+ * does; never negative. CSS narrows it by this times `--title-move`.
+ */
+export function titleTrim(g: TitleGeometry): number {
+  const end = g.left + g.shift + g.width * g.scaleTo;
+  const over = end - (g.firstIcon - g.gap);
+  // Over in the top row's size; the CSS trims the full-size width, before the scale.
+  return over > 0 && g.scaleTo > 0 ? over / g.scaleTo : 0;
+}
+
 export type Followed = { value: number; speed: number };
 
 /** One frame of the spring: the exact solution, so frame lengths don't change its path. */
@@ -107,8 +136,29 @@ export function attachHeadScroll(scroller: HTMLElement, target: HTMLElement): ()
     const px = (el: Element) => Number.parseFloat(getComputedStyle(el).fontSize);
     const root = px(document.documentElement);
     if (title && px(title) > 0 && root > 0) metrics = headMetrics(px(title), root);
+    // Read everything first, then write, so the writes don't force a layout between reads.
+    // Offsets, not rects: they ignore the title's own transform, wherever it is in its move.
+    let trim: number | null = null;
+    if (title instanceof HTMLElement) {
+      const icons = [...target.querySelectorAll<HTMLElement>(":scope > button:not(.back-btn)")];
+      const head = getComputedStyle(target);
+      // Its full width is the header's content box (the title fills its own row): its own may already be trimmed.
+      const width =
+        target.clientWidth -
+        (Number.parseFloat(head.paddingLeft) || 0) -
+        (Number.parseFloat(head.paddingRight) || 0);
+      trim = titleTrim({
+        left: title.offsetLeft,
+        width: width > 0 ? width : title.offsetWidth,
+        shift: Number.parseFloat(head.getPropertyValue("--title-shift")) || 0,
+        scaleTo: metrics.scaleTo,
+        firstIcon: Math.min(...icons.map((b) => b.offsetLeft)),
+        gap: TITLE_ICON_GAP,
+      });
+    }
     target.style.setProperty("--title-lift", `${metrics.liftBy}px`);
     target.style.setProperty("--title-scale-to", String(metrics.scaleTo));
+    if (trim !== null) target.style.setProperty("--title-trim", `${trim}px`);
   };
   measure();
   const goal = () => {
@@ -161,10 +211,13 @@ export function attachHeadScroll(scroller: HTMLElement, target: HTMLElement): ()
   scroller.addEventListener("scroll", follow, { passive: true });
   media?.addEventListener("change", follow);
   window.addEventListener("keel:text-size", resized);
+  // The title's width and the icons' places follow the window's.
+  window.addEventListener("resize", resized);
   return () => {
     live = false;
     scroller.removeEventListener("scroll", follow);
     media?.removeEventListener("change", follow);
     window.removeEventListener("keel:text-size", resized);
+    window.removeEventListener("resize", resized);
   };
 }

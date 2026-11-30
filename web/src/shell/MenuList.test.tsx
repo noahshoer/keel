@@ -110,3 +110,19 @@ it("two items with the same label are still two items", () => {
   expect(error).not.toHaveBeenCalled();
   error.mockRestore();
 });
+
+it("an item's hint sits under its label and is part of its name; a set action shows the check without aria-checked", () => {
+  render(
+    <MenuList
+      label="View options"
+      items={[
+        { kind: "action", label: "Filter", hint: "p1 & today", checked: true, icon: <i />, run: () => {} },
+      ]}
+      close={() => {}}
+    />,
+  );
+  const item = screen.getByRole("menuitem", { name: "Filter, p1 & today" });
+  expect(item.querySelector(".menu-label .menu-hint")?.textContent).toBe("p1 & today");
+  expect(item.querySelector(".menu-check")).not.toBeNull();
+  expect(item.hasAttribute("aria-checked")).toBe(false);
+});

@@ -3,7 +3,7 @@
 // (crates/ui/src/main.rs `View`, `view_motion`, `MainPane`). How a page
 // groups its tasks into cards is keel-core's (`pageCards`).
 import type { Id, PageKind, SearchScope } from "../bindings";
-import { daySubtitle } from "../core";
+import { daySubtitle, hasCompletedList } from "../core";
 
 export type View =
   | { kind: "inbox" }
@@ -115,9 +115,14 @@ export function viewSubtitle(v: View, today: string): string {
   }
 }
 
-/** Upcoming and filters have no completed list (as in Todoist); Browse lists no tasks. */
-export function canShowCompleted(v: View): boolean {
-  return v.kind !== "upcoming" && v.kind !== "filter" && v.kind !== "browse";
+/**
+ * Whether a list page offers Show completed (View options): keel-core's rule
+ * (`page::has_completed_list`). Search and Browse aren't list pages; Search
+ * has its own completed toggle.
+ */
+export function canShowCompleted(v: View, inbox: Id): boolean {
+  const kind = pageKind(v, inbox);
+  return kind !== null && hasCompletedList(kind);
 }
 
 /** Views that mix projects name each row's project. */

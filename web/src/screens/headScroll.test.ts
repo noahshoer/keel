@@ -8,6 +8,7 @@ import {
   headMetrics,
   listFade,
   titleMove,
+  titleTrim,
 } from "./headScroll";
 
 describe("headMetrics", () => {
@@ -88,6 +89,31 @@ describe("titleMove", () => {
 
   it("stays home while the list bounces past its top", () => {
     expect(titleMove(-40)).toBe(0);
+  });
+});
+
+describe("titleTrim (HIG step 15: a long collapsed title ran under the icons)", () => {
+  // The phone's default title shrinks to 20/34 of its size in the top row.
+  const scaleTo = 20 / 34;
+  it("leaves a title alone when, collapsed, it ends before the first icon", () => {
+    // Today on a 375 pt phone: View options at 327.
+    expect(titleTrim({ left: 16, width: 343, shift: 0, scaleTo, firstIcon: 327, gap: 8 })).toBe(0);
+  });
+  it("narrows a long title beside Back so it ends the gap before the first icon", () => {
+    // A 320 pt phone: the title starts 36 pt further right, beside Back; View options at 216.
+    const trim = titleTrim({ left: 16, width: 288, shift: 36, scaleTo, firstIcon: 216, gap: 8 });
+    expect(16 + 36 + (288 - trim) * scaleTo).toBeCloseTo(216 - 8);
+  });
+  it("narrows more as the text grows (a larger top-row size)", () => {
+    const at = (s: number) =>
+      titleTrim({ left: 16, width: 343, shift: 36, scaleTo: s, firstIcon: 271, gap: 8 });
+    expect(at(0.8)).toBeGreaterThan(at(scaleTo));
+  });
+  it("never widens the title, and a page with no icons trims nothing", () => {
+    expect(titleTrim({ left: 16, width: 100, shift: 0, scaleTo, firstIcon: 359, gap: 8 })).toBe(0);
+    expect(
+      titleTrim({ left: 16, width: 343, shift: 36, scaleTo, firstIcon: Number.POSITIVE_INFINITY, gap: 8 }),
+    ).toBe(0);
   });
 });
 
@@ -280,5 +306,26 @@ describe("attachHeadScroll", () => {
     expect(value(target, "--head-collapse")).toBe(0);
     expect(value(target, "--title-move")).toBe(0);
     expect(value(target, "--list-fade")).toBe(0.5);
+  });
+
+  it("measures the title's room from the header, not from the title it has already narrowed", () => {
+    phone(true);
+    const { scroller, target } = setup();
+    target.style.padding = "0 16px";
+    const back = document.createElement("button");
+    back.className = "back-btn";
+    const title = document.createElement("h1");
+    title.className = "view-title";
+    const icon = document.createElement("button");
+    target.append(back, title, icon);
+    Object.defineProperty(target, "clientWidth", { value: 320 });
+    Object.defineProperty(title, "offsetLeft", { value: 16 });
+    Object.defineProperty(icon, "offsetLeft", { value: 216 });
+    // Already narrowed by an earlier trim, as when re-measured with the header collapsed.
+    Object.defineProperty(title, "offsetWidth", { value: 265 });
+    target.style.setProperty("--title-shift", "36px");
+    attachHeadScroll(scroller, target);
+    const want = titleTrim({ left: 16, width: 288, shift: 36, scaleTo: 20 / 34, firstIcon: 216, gap: 8 });
+    expect(Number.parseFloat(target.style.getPropertyValue("--title-trim"))).toBeCloseTo(want);
   });
 });

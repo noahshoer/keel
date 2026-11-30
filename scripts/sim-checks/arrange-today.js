@@ -10,14 +10,12 @@ const send = (arrangement) =>
     args: { cmd: { uuid: crypto.randomUUID(), temp_id: null, action: { type: 'view_arrange', place, arrangement } } },
   });
 // The page loads a page's arrangement with the view: leave Today and come back.
+// On the phone Inbox and Today are tabs (step 14); wider, they are sidebar rows.
 const navRow = (name) =>
-  [...document.querySelectorAll('.sidebar .nav-card > div')].find((el) => el.textContent.includes(name));
+  [...document.querySelectorAll('.tab-btn, .sidebar .nav-card > div')].find((el) => el.textContent.includes(name));
 const goto = async (name) => {
-  // On the phone the rows sit in the drawer: open it only when it is closed.
-  if (q('.menu-btn') && !q('.app.drawer-open')) { q('.menu-btn').click(); await sleep(1000); }
   navRow(name)?.click();
   await sleep(1500);
-  if (q('.app.drawer-open') && q('.drawer-scrim')) { q('.drawer-scrim').click(); await sleep(800); }
 };
 const reopen = async () => { await goto('Inbox'); await goto('Today'); };
 const state = () => ({
@@ -38,7 +36,19 @@ try {
   const set = state();
   check(`set: heading with " › " ${set.title} ${set.title ? 'PASS' : 'FAIL'}`);
   check(`set: .arrange-sub ${set.sub ? 'PASS' : 'FAIL'}`);
-  await sleep(6000); // time for a screenshot of the arranged page
+  // Sort opens from the header's View options menu (HIG step 15), showing what's set.
+  q('main.main .view-options')?.click();
+  await sleep(600);
+  const sortItem = [...document.querySelectorAll('.menu-list [role="menuitem"]')].find((i) => (i.getAttribute('aria-label') ?? '').startsWith('Sort, '));
+  check(`View options: tinted ${q('main.main .view-options.on') ? 'PASS' : 'FAIL'}, Sort says "${sortItem?.getAttribute('aria-label') ?? 'none'}" ${sortItem ? 'PASS' : 'FAIL'}`);
+  sortItem?.click();
+  await sleep(1200);
+  check(`sort sheet from the menu: ${q('.sheet .sheet-title, .sheet h2')?.textContent === 'Sort' ? 'PASS' : 'FAIL'}`);
+  const done = [...(q('.sheet')?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === 'Done');
+  done?.click();
+  await sleep(900);
+  check(`sort sheet closed, focus on View options: ${document.activeElement?.classList.contains('view-options') ? 'PASS' : 'FAIL'}`);
+  await sleep(3000); // time for a screenshot of the arranged page
 } finally {
   // However the run ends, Today goes back to how it was found.
   await send({ filter: '', groups: [], order: [] });

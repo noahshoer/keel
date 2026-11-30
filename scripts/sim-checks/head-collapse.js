@@ -13,8 +13,11 @@ const open = async (which) => {
 };
 const content = () => document.querySelector('.content');
 const report = (at) => {
-  const t = document.querySelector('.view-title').getBoundingClientRect();
-  const icon = (document.querySelector('.view-toggle') ?? document.querySelector('.search-btn')).getBoundingClientRect();
+  const t = document.querySelector('main.main .view-title').getBoundingClientRect();
+  // The first icon after the title (Back is before it).
+  const icon = [...document.querySelectorAll('main.main .view-head > button:not(.back-btn)')]
+    .map((b) => b.getBoundingClientRect())
+    .reduce((a, b) => (b.left < a.left ? b : a), { left: Infinity });
   const l = document.querySelector('.list-scroll');
   check(`${at}: "${document.querySelector('.view-title').textContent}" right ${Math.round(t.right)}, icons at ${Math.round(icon.left)}, clear ${t.right <= icon.left}, scrollTop ${l.scrollTop}, collapse ${document.querySelector('.view-head').style.getPropertyValue('--head-collapse')}, head ${document.querySelector('.view-head').offsetHeight}`);
 };

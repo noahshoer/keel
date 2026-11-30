@@ -1043,6 +1043,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* A long label (large text sizes) wraps onto a second line rather than being cut off. */
 .action-menu .menu-item { padding-block: 6px; }
 .action-menu .menu-label { white-space: normal; overflow-wrap: anywhere; }
+/* A hint under the label (View options: the filter's query, the sort), one line. */
+.menu-label > .menu-hint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-list, .confirm-step { display: flex; flex-direction: column; gap: 2px; }
 /* The views stacked in the sheet: the top one, and under it the one Back
    returns to, hidden but for an edge swipe (gestures.rs). Its header is a
@@ -1539,6 +1541,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .view-toggle-label { display: none; }
   .arrange-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; }
   .arrange-btn svg { width: 24px; height: 24px; }
+  /* With no ••• beside it (Today, Inbox, Upcoming), View options is the last icon and keeps the •••'s edge. */
+  .view-head:not(:has(.view-more)) .view-options { margin-right: -12px; }
   .section-title, .section-name { padding-left: 8px; padding-right: 8px; }
   .streak-panel { margin-left: 0; }
   /* Editor: chips wrap, pickers stay on screen, the footer sticks to the bottom. */
@@ -1710,13 +1714,18 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
     height: calc(var(--head-top) + var(--title-row) * (1 - var(--head-collapse, 0))); }
   .view-head .view-title { will-change: translate, scale;
     transform-origin: left top; translate: calc(var(--title-move, 0) * var(--title-shift, 0px)) calc(var(--title-move, 0) * var(--title-lift, 34px) * -1);
-    scale: calc(1 - var(--title-move, 0) * (1 - var(--title-scale-to, 0.5882))); }
+    scale: calc(1 - var(--title-move, 0) * (1 - var(--title-scale-to, 0.5882)));
+    /* Collapsed, it ends 8px before the first icon (headScroll.ts titleTrim). It narrows once, halfway
+       up (round), not every frame: each width change makes useTitleFit cut the words again. Narrowed,
+       it keeps to the left edge, not the end the header's rows are justified to. */
+    max-width: calc(100% - round(var(--title-move, 0), 1) * var(--title-trim, 0px)); margin-right: auto; }
   .view-head:has(.back-btn) { --title-shift: 36px; }
   .list-body { padding-top: var(--head-h); }
-  /* A page with no line under its title (a project, the Inbox, a label) starts its tasks (or its empty state) as far below the
-     title as Today's date line leaves them (.view-sub's margin), not right against it. */
-  .list-body > :is(.task-card, [data-drop-zone], .presence):first-child { margin-top: 12px; }
 }
+
+/* A page with no line under its title (a project, the Inbox, a label) starts its tasks (or its empty state) as far below the
+   title as Today's date line leaves them (.view-sub's margin), not right against it: on the phone since step 4, at every width since step 15. */
+.list-body > :is(.task-card, [data-drop-zone], .presence):first-child { margin-top: 12px; }
 
 /* Arranged pages (filter and sort): a sub-heading under a title line, and the empty filter. */
 .arrange-sub { display: inline-flex; align-items: center; gap: 4px; font-size: min(12.5rem / 17, 22px); font-weight: 600;

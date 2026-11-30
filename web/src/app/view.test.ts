@@ -71,9 +71,6 @@ it("titles, subtitles and what each view shows", () => {
   expect(viewSubtitle(upcoming, fri)).toBe("Next 14 days");
   expect(viewSubtitle(filter, fri)).toBe("p1");
   expect(viewSubtitle(inbox, fri)).toBe("");
-  expect(canShowCompleted(upcoming)).toBe(false);
-  expect(canShowCompleted(filter)).toBe(false);
-  expect(canShowCompleted(today)).toBe(true);
   expect(showsProject(today)).toBe(true);
   expect(showsProject(project)).toBe(false);
 });
@@ -123,4 +120,10 @@ it("a search opened from a project or label stays inside it; other pages search 
   expect(searchScopeFor(project)).toEqual({ kind: "project", id: "p" });
   expect(searchScopeFor(label)).toEqual({ kind: "label", name: "home" });
   for (const v of [today, inbox, upcoming, filter, search]) expect(searchScopeFor(v)).toBeNull();
+});
+
+it("which list pages have a completed list comes from keel-core; Search and Browse aren't list pages", () => {
+  for (const v of [today, inbox, project, label]) expect(canShowCompleted(v, "inbox-id")).toBe(true);
+  for (const v of [upcoming, filter, search, { kind: "browse" } as View])
+    expect(canShowCompleted(v, "inbox-id")).toBe(false);
 });

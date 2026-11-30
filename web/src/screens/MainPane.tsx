@@ -26,7 +26,7 @@ import { SortSheet } from "../arrange/SortSheet";
 import { resetSort } from "../arrange/sortEdit";
 import type { Arrangement, Card, Id, Section } from "../bindings";
 import { localToday } from "../clock";
-import { blankValues, filterReading, pageCards } from "../core";
+import { arrangementSummary, blankValues, filterReading, pageCards } from "../core";
 import { AddTask } from "../editor/AddTask";
 import { arrangeView } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
@@ -38,7 +38,7 @@ import { LocationsContext, RowPageContext } from "../lists/locations";
 import { locationsOf, locationText, rowLocationOf, showsSectionHeads } from "../lists/rowLayout";
 import { ShowSubtasksContext } from "../lists/showSubtasks";
 import { openAndFocus } from "../shell/focus";
-import { CheckCircleIcon, ChevronLeftIcon, FunnelIcon, PlusIcon, SearchIcon, SortIcon } from "../shell/icons";
+import { CheckCircleIcon, ChevronLeftIcon, PlusIcon, SearchIcon } from "../shell/icons";
 import { type ListContext, type PageEditing, pageActions } from "../shell/listActions";
 import { currentPlatform, searchTooltip } from "../shell/platform";
 import { attachHeadScroll } from "./headScroll";
@@ -47,6 +47,7 @@ import { PageEdit } from "./PageEdit";
 import { AddSection, SectionBlock } from "./SectionBlock";
 import { useTitleFit } from "./titleFit";
 import { ViewMenu } from "./ViewMenu";
+import { ViewOptions } from "./ViewOptions";
 
 /** A just-saved arrangement, held until the reload after its save has landed. */
 type Held = { place: string; id: number; arrangement: Arrangement; settledOn: Loaded | null };
@@ -95,7 +96,8 @@ export function MainPane({
   const { view } = loaded;
   const today = localToday();
   const { show: showSubtasks } = useContext(ShowSubtasksContext);
-  const toggle = canShowCompleted(view);
+  // Once per view: keel-core's rule, through wasm.
+  const toggle = useMemo(() => canShowCompleted(view, loaded.inbox.id), [view, loaded.inbox.id]);
   const heldTitle = useHeldText(viewTitle(view));
   const fullTitle = heldTitle.text;
   const title = useTitleFit(fullTitle);
@@ -176,15 +178,14 @@ export function MainPane({
     setPanelState(which ? { place, which, preview: null } : null);
   const filterField = useRef<HTMLTextAreaElement>(null);
   const openFilter = () => openAndFocus(() => setPanel("filter"), filterField);
-  const filterButton = useRef<HTMLButtonElement>(null);
-  const sortButton = useRef<HTMLButtonElement>(null);
-  // Closing a panel puts focus back on the header button that owns it.
+  // View options: the filter and sort panels hang from it, and closing one puts the focus back on it.
+  const viewButton = useRef<HTMLButtonElement>(null);
   const openPanel = useRef(panel);
   openPanel.current = panel;
   const closePanel = useCallback(() => {
     const which = openPanel.current;
     setPanelState(null);
-    if (which !== null) (which === "sort" ? sortButton : filterButton).current?.focus();
+    if (which !== null) viewButton.current?.focus();
   }, []);
   const stopEditing = () => setEditingPlace(null);
   const titleField = useRef<HTMLInputElement>(null);
@@ -257,6 +258,11 @@ export function MainPane({
   const filterSet = hasFilter(arrangement);
   const sortSet = hasSort(arrangement);
   const arranged = filterSet || sortSet;
+  // What View options says the sort is (keel-core's summary), as the chip does.
+  const sortSummary = useMemo(
+    () => (sortSet ? arrangementSummary(arrangement) : null),
+    [sortSet, arrangement],
+  );
   const headed = arrangement.groups.length > 0;
   const rowPage = { names: namesProject, sectionHeads: showsSectionHeads(arrangement.groups) };
   // Completed rows follow the open rows' rule, as text.
@@ -460,38 +466,30 @@ export function MainPane({
                   onClose={stopEditing}
                 />
               ) : null}
-              {arrangePlace !== null ? (
-                <>
-                  <button
-                    ref={filterButton}
-                    type="button"
-                    className={filterSet ? "icon-btn arrange-btn on" : "icon-btn arrange-btn"}
-                    title="Filter"
-                    aria-label="Filter"
-                    aria-pressed={filterSet}
-                    onClick={() => {
-                      if (panel === "filter") {
-                        // The button doesn't count as outside the panel, so keeping a draft that reads is done here.
-                        if (preview !== null && preview.filter.trim() !== saved.filter.trim())
-                          saveArrangement(preview);
-                        closePanel();
-                      } else openFilter();
-                    }}
-                  >
-                    <FunnelIcon />
-                  </button>
-                  <button
-                    ref={sortButton}
-                    type="button"
-                    className={sortSet ? "icon-btn arrange-btn on" : "icon-btn arrange-btn"}
-                    title="Sort"
-                    aria-label="Sort"
-                    aria-pressed={sortSet}
-                    onClick={() => setPanel(panel === "sort" ? null : "sort")}
-                  >
-                    <SortIcon />
-                  </button>
-                </>
+              {arrangePlace !== null || toggle ? (
+                <ViewOptions
+                  button={viewButton}
+                  arrange={
+                    arrangePlace === null
+                      ? null
+                      : { filter: filterSet ? arrangement.filter : null, sort: sortSummary }
+                  }
+                  completed={toggle ? { shown: showCompleted } : null}
+                  panelOpen={panel !== null}
+                  onClosePanel={() => {
+                    // The button doesn't count as outside the panel, so keeping a filter draft that reads is done here.
+                    if (
+                      panel === "filter" &&
+                      preview !== null &&
+                      preview.filter.trim() !== saved.filter.trim()
+                    )
+                      saveArrangement(preview);
+                    closePanel();
+                  }}
+                  onFilter={openFilter}
+                  onSort={() => setPanel("sort")}
+                  onToggleCompleted={onToggleCompleted}
+                />
               ) : null}
               {panel === "filter" ? (
                 <FilterSheet
@@ -499,7 +497,7 @@ export function MainPane({
                   names={loaded}
                   filters={loaded.filters}
                   counts={{ shown: page?.shown ?? 0, total: page?.total ?? 0 }}
-                  anchor={filterButton}
+                  anchor={viewButton}
                   fieldRef={filterField}
                   onDraft={(query) =>
                     setPanelState(
@@ -519,14 +517,14 @@ export function MainPane({
                     name: "Reset to default",
                     run: () => saveArrangement(resetSort(saved)),
                   }}
-                  anchor={sortButton}
+                  anchor={viewButton}
                   onClose={closePanel}
                   layoutKey={`${arrangement.groups.length}|${arrangement.order.length}`}
                 >
                   <SortSheet arrangement={saved} place={arrangePlace} onChange={saveArrangement} />
                 </ArrangePanel>
               ) : null}
-              {toggle ? (
+              {search ? (
                 <button
                   type="button"
                   className="view-toggle"
@@ -605,7 +603,7 @@ export function MainPane({
                   />
                 )}
                 {body}
-                {showCompleted && toggle && !search ? (
+                {showCompleted && toggle ? (
                   <>
                     <div className="section-title completed-title">
                       Completed

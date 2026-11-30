@@ -27,10 +27,12 @@ function Harness({
   view,
   showCompleted = false,
   showSubtasks = false,
+  tabLayout = false,
 }: {
   view: View;
   showCompleted?: boolean;
   showSubtasks?: boolean;
+  tabLayout?: boolean;
 }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [completed, setCompleted] = useState(showCompleted);
@@ -43,7 +45,7 @@ function Harness({
           loaded={loaded}
           showCompleted={completed}
           onToggleCompleted={() => setCompleted((c) => !c)}
-          tabLayout={false}
+          tabLayout={tabLayout}
           onBack={null}
           setView={() => {}}
           renameView={() => {}}
@@ -62,6 +64,25 @@ const show = async (view: View, showCompleted = false, showSubtasks = false) => 
   const r = render(<Harness view={view} showCompleted={showCompleted} showSubtasks={showSubtasks} />);
   await waitFor(() => expect(r.container.querySelector(".view-title")).not.toBeNull());
   return r;
+};
+/** The header's View options button (HIG step 15). */
+const viewButton = () => screen.getByRole("button", { name: "View options" });
+/** Picks an item from View options: Filter, Sort or Show completed. */
+const pick = (name: string) => {
+  fireEvent.click(viewButton());
+  const menu = screen.getByRole("menu", { name: "View options" });
+  const item = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find((i) =>
+    (i.getAttribute("aria-label") ?? i.textContent ?? "").startsWith(name),
+  );
+  if (!item) throw new Error(`no ${name} in View options`);
+  fireEvent.click(item);
+};
+/** Whether View options says Filter or Sort is set (its hint), looked at through the menu. */
+const isSet = (name: "Filter" | "Sort") => {
+  fireEvent.click(viewButton());
+  const set = screen.getByRole("menu").querySelector(`[aria-label^="${name}, "]`) !== null;
+  fireEvent.click(viewButton());
+  return set;
 };
 const titles = (c: HTMLElement) =>
   [...c.querySelectorAll(".section-title")].map((e) => e.firstChild?.textContent ?? "");
@@ -455,24 +476,26 @@ it("a saved filter naming a missing project says so and still lists the rest", a
 
 it("show completed lists the view's completed tasks", async () => {
   const { container } = await show({ kind: "today" });
-  const toggle = container.querySelector<HTMLButtonElement>(".view-toggle");
-  expect(toggle?.textContent).toBe("Show completed");
-  fireEvent.click(toggle as HTMLButtonElement);
+  pick("Show completed");
   await waitFor(() => expect(titles(container)).toContain("Completed"));
-  expect(container.querySelector(".view-toggle")?.textContent).toBe("Hide completed");
   const done = container.querySelector(".task.completed");
   expect(done && within(done as HTMLElement).getByText("Take out the bins")).toBeTruthy();
 });
 
-it("the completed toggle names itself and its state when only its icon shows", async () => {
-  const { container } = await show({ kind: "today" });
-  const toggle = container.querySelector<HTMLButtonElement>(".view-toggle") as HTMLButtonElement;
-  expect(toggle.querySelector(".view-toggle-label")?.textContent).toBe("Show completed");
-  expect(toggle.getAttribute("aria-label")).toBe("Show completed");
-  expect(toggle.getAttribute("aria-pressed")).toBe("false");
-  fireEvent.click(toggle);
-  await waitFor(() => expect(toggle.getAttribute("aria-pressed")).toBe("true"));
-  expect(toggle.getAttribute("aria-label")).toBe("Hide completed");
+it("Show completed is a checkbox item in View options that says whether it's on", async () => {
+  await show({ kind: "today" });
+  fireEvent.click(viewButton());
+  expect(screen.getByRole("menuitemcheckbox", { name: "Show completed" }).getAttribute("aria-checked")).toBe(
+    "false",
+  );
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Show completed" }));
+  expect(screen.queryByRole("menu")).toBeNull();
+  await waitFor(() => {
+    fireEvent.click(viewButton());
+    const on = screen.getByRole("menuitemcheckbox", { name: "Show completed" }).getAttribute("aria-checked");
+    fireEvent.click(viewButton());
+    expect(on).toBe("true");
+  });
 });
 
 it("a different view opens at the top with the full title", async () => {
@@ -491,7 +514,7 @@ it("the same view reloading keeps its place", async () => {
   const { container } = await show({ kind: "today" });
   const list = container.querySelector(".list-scroll") as HTMLElement;
   list.scrollTop = 400;
-  fireEvent.click(container.querySelector(".view-toggle") as HTMLElement);
+  pick("Show completed");
   await waitFor(() => expect(titles(container)).toContain("Completed"));
   expect(list.scrollTop).toBe(400);
 });
@@ -837,32 +860,76 @@ it("upcoming order only keeps days", async () => {
 });
 
 // Header icons and chips (issue #7).
-it("the filter and sort icons are on lists, not on Search", async () => {
+it("View options is on lists, not on Search, and isn't tinted on an untouched page", async () => {
   const search = await show({ kind: "search" });
-  expect(screen.queryByLabelText("Filter")).toBeNull();
-  expect(screen.queryByLabelText("Sort")).toBeNull();
+  expect(screen.queryByRole("button", { name: "View options" })).toBeNull();
   search.unmount();
   const { container } = await show({ kind: "today" });
-  expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("false");
-  expect(screen.getByLabelText("Sort").getAttribute("aria-pressed")).toBe("false");
-  expect(container.querySelector(".arrange-btn.on")).toBeNull();
+  expect(screen.queryByLabelText("Filter")).toBeNull();
+  expect(screen.queryByLabelText("Sort")).toBeNull();
+  expect(viewButton().classList.contains("on")).toBe(false);
+  expect(isSet("Filter")).toBe(false);
+  expect(isSet("Sort")).toBe(false);
   expect(container.querySelector(".arrange-bar")).toBeNull();
 });
 
-it("a filter shows its chip and lights the button; clearing keeps the sort", async () => {
+it("the header's buttons on each page, on the phone and wider", async () => {
+  const header = (c: HTMLElement) =>
+    [...c.querySelectorAll("main.main .view-head > button")].map((b) => b.getAttribute("aria-label"));
+  const pages: [View, string[]][] = [
+    [{ kind: "today" }, ["View options"]],
+    [{ kind: "inbox" }, ["View options"]],
+    [{ kind: "upcoming" }, ["View options"]],
+    [{ kind: "project", id: "p-home", name: "Home" }, ["View options", "Project options"]],
+    [{ kind: "label", name: "errand" }, ["View options", "Label options"]],
+    [{ kind: "filter", id: "f-p1", name: "Important", query: "p1" }, ["View options", "Filter options"]],
+    [{ kind: "search" }, ["Show completed"]],
+  ];
+  for (const tabLayout of [true, false])
+    for (const [view, buttons] of pages) {
+      const r = render(<Harness view={view} tabLayout={tabLayout} />);
+      await waitFor(() => expect(r.container.querySelector(".view-title")).not.toBeNull());
+      const wanted = tabLayout || view.kind === "search" ? buttons : [...buttons, "Search"];
+      expect(header(r.container), `${view.kind} ${tabLayout ? "phone" : "wide"}`).toEqual(wanted);
+      r.unmount();
+    }
+});
+
+it("View options offers Show completed only where the page has a completed list", async () => {
+  const items = () => {
+    fireEvent.click(viewButton());
+    const names = [...screen.getByRole("menu").querySelectorAll('[role^="menuitem"]')].map(
+      (i) => i.textContent,
+    );
+    fireEvent.click(viewButton());
+    return names;
+  };
+  for (const [view, wanted] of [
+    [{ kind: "today" }, ["Filter", "Sort", "Show completed"]],
+    [{ kind: "upcoming" }, ["Filter", "Sort"]],
+    [{ kind: "filter", id: "f-p1", name: "Important", query: "p1" }, ["Filter", "Sort"]],
+  ] as [View, string[]][]) {
+    const r = await show(view);
+    expect(items(), view.kind).toEqual(wanted);
+    r.unmount();
+  }
+});
+
+it("a filter shows its chip and tints View options; clearing keeps the sort", async () => {
   const order = [{ field: "priority", reversed: false }] as OrderLevel[];
   await arrangeView(homePlace, arrangement({ filter: "p1", order }));
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
   const texts = [...container.querySelectorAll(".arrange-chip-text")].map((e) => e.textContent);
   expect(texts).toEqual(["p1", core.arrangementSummary(arrangement({ order }))]);
   expect(container.querySelector(".arrange-chip.problem")).toBeNull();
-  expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByLabelText("Sort").getAttribute("aria-pressed")).toBe("true");
+  expect(isSet("Filter")).toBe(true);
+  expect(isSet("Sort")).toBe(true);
+  expect(viewButton().classList.contains("on")).toBe(true);
   expect(container.querySelector(".list-body")?.firstElementChild?.className).toBe("arrange-bar");
   fireEvent.click(screen.getByLabelText("Clear filter"));
   await waitFor(() => expect(screen.queryByLabelText("Clear filter")).toBeNull());
   expect(screen.getByLabelText("Reset sort")).not.toBeNull();
-  expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("false");
+  expect(isSet("Filter")).toBe(false);
 });
 
 it("resetting the sort keeps the filter", async () => {
@@ -871,7 +938,7 @@ it("resetting the sort keeps the filter", async () => {
   fireEvent.click(screen.getByLabelText("Reset sort"));
   await waitFor(() => expect(screen.queryByLabelText("Reset sort")).toBeNull());
   expect(screen.getByLabelText("Clear filter")).not.toBeNull();
-  expect(screen.getByLabelText("Sort").getAttribute("aria-pressed")).toBe("false");
+  expect(isSet("Sort")).toBe(false);
 });
 
 it("a broken remembered filter marks the chip and the list still shows every task", async () => {
@@ -899,7 +966,7 @@ it("typing a filter narrows the list behind the panel before anything is saved",
       return real(cmd, args);
     };
   }
-  fireEvent.click(screen.getByLabelText("Filter"));
+  pick("Filter");
   const field = await screen.findByLabelText("Query");
   fireEvent.change(field, { target: { value: "p1" } });
   await waitFor(() => expect(contents(container)).toEqual(["Urgent chore"]));
@@ -907,7 +974,7 @@ it("typing a filter narrows the list behind the panel before anything is saved",
   expect(screen.getByText(/^1 of \d+ tasks match$/)).not.toBeNull();
   // Closing saves it.
   fireEvent.keyDown(document, { key: "Escape" });
-  await waitFor(() => expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("true"));
+  await waitFor(() => expect(isSet("Filter")).toBe(true));
   expect(contents(container)).toEqual(["Urgent chore"]);
   if (real && window.__TAURI__) window.__TAURI__.core.invoke = real;
 });
@@ -915,13 +982,13 @@ it("typing a filter narrows the list behind the panel before anything is saved",
 it("an unsaved preview is dropped when the panel closes without a valid draft", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
   const before = contents(container);
-  fireEvent.click(screen.getByLabelText("Filter"));
+  pick("Filter");
   fireEvent.change(await screen.findByLabelText("Query"), { target: { value: "p1 &" } });
   expect(contents(container)).toEqual(before);
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(contents(container)).toEqual(before);
-  expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("false");
+  expect(isSet("Filter")).toBe(false);
 });
 
 const follows = (a: Element | null, b: Element | null) =>
@@ -989,7 +1056,7 @@ it("two quick moves down by the grip in the sort panel move a row two places", a
   const slow = slowSaves(40);
   try {
     await show({ kind: "project", id: "p-home", name: "Home" });
-    fireEvent.click(screen.getByLabelText("Sort"));
+    pick("Sort");
     const down = choice("priority").name;
     fireEvent.keyDown(await screen.findByRole("slider", { name: `Reorder ${down}` }), { key: "ArrowDown" });
     fireEvent.keyDown(screen.getByRole("slider", { name: `Reorder ${down}` }), { key: "ArrowDown" });
@@ -1007,7 +1074,7 @@ it("a double tap on a direction ends where it began, and quick adds both stay", 
   const slow = slowSaves(40);
   try {
     await show({ kind: "project", id: "p-home", name: "Home" });
-    fireEvent.click(screen.getByLabelText("Sort"));
+    pick("Sort");
     const priority = choice("priority");
     // Through the direction menu: to the reversed direction and straight back.
     fireEvent.click(
@@ -1033,7 +1100,7 @@ it("a double tap on a direction ends where it began, and quick adds both stay", 
   }
 });
 
-it("a chip opens the filter panel with the field focused, and closing returns focus to the header button", async () => {
+it("a chip opens the filter panel with the field focused, and closing returns focus to View options", async () => {
   await arrangeView(homePlace, arrangement({ filter: "p1" }));
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
   fireEvent.click(container.querySelector(".arrange-chip-main") as HTMLElement);
@@ -1041,12 +1108,12 @@ it("a chip opens the filter panel with the field focused, and closing returns fo
   expect(document.activeElement).toBe(field);
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(document.activeElement).toBe(screen.getByLabelText("Filter"));
-  fireEvent.click(screen.getByLabelText("Sort"));
+  expect(document.activeElement).toBe(viewButton());
+  pick("Sort");
   expect(screen.getByRole("dialog").getAttribute("aria-modal")).toBe("true");
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(document.activeElement).toBe(screen.getByLabelText("Sort"));
+  expect(document.activeElement).toBe(viewButton());
 });
 
 it("closing the filter panel keeps the draft's result on the page until the save has landed", async () => {
@@ -1056,7 +1123,7 @@ it("closing the filter panel keeps the draft's result on the page until the save
   try {
     const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
     expect(contents(container).length).toBeGreaterThan(1);
-    fireEvent.click(screen.getByLabelText("Filter"));
+    pick("Filter");
     fireEvent.change(await screen.findByLabelText("Query"), { target: { value: "p1" } });
     await waitFor(() => expect(contents(container)).toEqual(["Urgent chore"]));
     fireEvent.keyDown(document, { key: "Escape" });
@@ -1064,7 +1131,7 @@ it("closing the filter panel keeps the draft's result on the page until the save
     expect(slow.sent).toHaveLength(0);
     expect(contents(container)).toEqual(["Urgent chore"]);
     await waitFor(() => expect(slow.sent).toHaveLength(1));
-    await waitFor(() => expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(isSet("Filter")).toBe(true));
     expect(contents(container)).toEqual(["Urgent chore"]);
   } finally {
     slow.restore();
@@ -1081,7 +1148,7 @@ it("a project filtered down to a sub-task shows it under its parent, and the cou
   const body = container.querySelector(".list-body")?.textContent ?? "";
   expect(body).toContain("Do laundry");
   expect(body).not.toContain("Buy groceries");
-  fireEvent.click(screen.getByLabelText("Filter"));
+  pick("Filter");
   expect(document.body.querySelector(".filter-count")?.textContent).toBe(`1 of ${cardsBefore} tasks match`);
 });
 
@@ -1089,14 +1156,14 @@ it("a filter the backend turns down isn't saved, and the page says why", async (
   const check = vi.spyOn(mockHandlers, "check_filter").mockRejectedValue("No good.");
   try {
     const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
-    fireEvent.click(screen.getByLabelText("Filter"));
+    pick("Filter");
     fireEvent.change(await screen.findByLabelText("Query"), { target: { value: "p1" } });
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() =>
       expect(container.querySelector(".arrange-save-problem")?.textContent).toContain("No good."),
     );
     expect(await invoke("list_arrangements", {})).toEqual([]);
-    await waitFor(() => expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("false"));
+    await waitFor(() => expect(isSet("Filter")).toBe(false));
   } finally {
     check.mockRestore();
   }
@@ -1110,7 +1177,7 @@ it("a failed save says so on the page", async () => {
   });
   try {
     const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
-    fireEvent.click(screen.getByLabelText("Sort"));
+    pick("Sort");
     fireEvent.click(await screen.findByText("Add order"));
     fireEvent.click(screen.getByRole("button", { name: "Priority" }));
     await waitFor(() =>

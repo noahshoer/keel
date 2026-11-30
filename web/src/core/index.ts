@@ -54,6 +54,7 @@ export {
   filterHelp,
   filterInsertTerm,
   filterReading,
+  hasCompletedList,
   importLine,
   keepAsText,
   labelChoices,

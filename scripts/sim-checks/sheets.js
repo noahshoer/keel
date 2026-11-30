@@ -85,9 +85,14 @@ const goto = async (name) => {
   navRow(name)?.click();
   await sleep(1500);
 };
+// Filter and Sort sit in the header's View options menu (HIG step 15).
 const openPanel = async (label) => {
-  [...document.querySelectorAll('.arrange-btn')].find((b) => b.getAttribute('aria-label') === label)?.click();
-  await sleep(1200);
+  q('main.main .view-options')?.click();
+  await sleep(400);
+  [...document.querySelectorAll('.menu-list [role="menuitem"]')]
+    .find((i) => (i.getAttribute('aria-label') ?? i.textContent).startsWith(label))
+    ?.click();
+  await sleep(800);
   return q('.arrange-panel');
 };
 const arrangedBefore = JSON.stringify(await window.__TAURI__.core.invoke('list_arrangements', { args: {} }));

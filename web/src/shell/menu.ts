@@ -13,8 +13,10 @@ export type MenuAction = {
   kind: MenuKind;
   label: string;
   icon: ReactNode;
-  /** A toggle's state. */
+  /** A toggle's state; on an action, that what it opens is set (View options' Filter and Sort). */
   checked?: boolean;
+  /** A second line under the label: what's set (the filter's query, the sort). */
+  hint?: string;
   run: () => void;
 };
 

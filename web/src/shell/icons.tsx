@@ -32,6 +32,7 @@ import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
 import { Prohibit } from "@phosphor-icons/react/dist/csr/Prohibit";
 import { Repeat } from "@phosphor-icons/react/dist/csr/Repeat";
 import { Rows } from "@phosphor-icons/react/dist/csr/Rows";
+import { SlidersHorizontal } from "@phosphor-icons/react/dist/csr/SlidersHorizontal";
 import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { Sun } from "@phosphor-icons/react/dist/csr/Sun";
 import { Target } from "@phosphor-icons/react/dist/csr/Target";
@@ -220,6 +221,11 @@ export function WarningIcon() {
 
 export function SortIcon() {
   return <Ph icon={ArrowsDownUp} size={18} />;
+}
+
+/** The header's View options: Filter, Sort and Show completed (HIG step 15). */
+export function SlidersIcon() {
+  return <Ph icon={SlidersHorizontal} size={18} />;
 }
 
 export function CalendarSmallIcon() {
