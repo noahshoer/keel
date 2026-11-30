@@ -1,8 +1,9 @@
 // Completing a task (crates/ui/src/completion.rs): the circle fills with a
 // Keel mark, then the row switches off like an old TV (squashes to a line,
 // shrinks to a dot) before the task is actually completed. The mark is a
-// per-device preference.
+// per-device preference, kept through shell/devicePref.ts.
 import { createContext } from "react";
+import { devicePref, saveDevicePref } from "../shell/devicePref";
 
 /** How long the filled circle shows before the row switches off. */
 export const FILL_MS = 350;
@@ -14,21 +15,13 @@ export type CompletionIcon = (typeof COMPLETION_ICONS)[number];
 
 /** This device's choice (localStorage `completion-icon`, like the theme); the waterline by default. */
 export function savedIcon(): CompletionIcon {
-  try {
-    const key = localStorage.getItem("completion-icon");
-    return COMPLETION_ICONS.find((i) => i === key) ?? "wave";
-  } catch {
-    return "wave";
-  }
+  const key = devicePref("completion-icon");
+  return COMPLETION_ICONS.find((i) => i === key) ?? "wave";
 }
 
 /** Remembers this device's choice. */
 export function saveIcon(icon: CompletionIcon): void {
-  try {
-    localStorage.setItem("completion-icon", icon);
-  } catch {
-    // Private mode: the choice still applies for this session.
-  }
+  saveDevicePref("completion-icon", icon);
 }
 
 /** The name Settings shows for each mark. */

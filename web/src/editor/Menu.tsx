@@ -1,6 +1,7 @@
 // A chip that opens a list of choices; the current one is checked
 // (crates/ui/src/pickers.rs `Menu`): priority, repeat, project / section.
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
+import type { SheetCloser } from "../sheets/Sheet";
 import { CheckCircleIcon, ChevronDownSmallIcon } from "../shell/icons";
 import { PickerFrame } from "./PickerFrame";
 import { cx, type Face, type Pop, type PopProps } from "./pop";
@@ -24,10 +25,13 @@ function MenuList({
   typed,
   onTyped,
   onClose,
+  closer,
 }: {
   /** What it sets, the sheet's title on the phone. */
   title: string;
   onClose: () => void;
+  /** Filled by the sheet, so a pick slides it away. */
+  closer: SheetCloser;
   items: MenuItem[];
   selected: string;
   onPick: (value: string) => void;
@@ -35,7 +39,7 @@ function MenuList({
   onTyped: () => void;
 }) {
   return (
-    <PickerFrame title={title} className="menu" onClose={onClose}>
+    <PickerFrame title={title} className="menu" onClose={onClose} closer={closer}>
       {typed !== undefined ? <RepeatField typed={typed} onDone={onTyped} /> : null}
       {items.map((item) => {
         const checked = item.value === selected;
@@ -98,6 +102,9 @@ export function Menu({
   typed?: TypedRepeat | undefined;
 }) {
   const isOpen = open === id;
+  const closer = useRef<(() => void) | null>(null);
+  // A pick closes through the sheet's slide when there is one, else at once.
+  const closeAfterPick = () => (closer.current ?? (() => setOpen(null)))();
   return (
     <div className="chip-wrap">
       <button
@@ -125,11 +132,12 @@ export function Menu({
           selected={selected}
           onPick={(value) => {
             onSelect(value);
-            setOpen(null);
+            closeAfterPick();
           }}
           typed={typed}
-          onTyped={() => setOpen(null)}
+          onTyped={closeAfterPick}
           onClose={() => setOpen(null)}
+          closer={closer}
         />
       ) : null}
     </div>

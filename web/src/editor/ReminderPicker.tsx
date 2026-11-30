@@ -2,10 +2,9 @@
 // relative choices keel-core gives the task (offsets before its time, or days
 // before at the all-day time when it has none; choose several), and its other
 // reminders, removable (crates/ui/src/pickers.rs `ReminderPicker`).
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 import type { ReminderDraft } from "../bindings";
-import { customReminderAt, defaultAllDayTime, reminderChoices } from "../core";
-import { invoke } from "../ipc/invoke";
+import { customReminderAt, reminderChoices } from "../core";
 import { BellSmallIcon, CheckCircleIcon, XSmallIcon } from "../shell/icons";
 import { KIND, menuKey } from "../shell/menu";
 import { PickerFrame } from "./PickerFrame";
@@ -13,31 +12,11 @@ import { cx, type Face, type PopProps } from "./pop";
 
 const CHOICE = '[role="menuitemcheckbox"]';
 
-/**
- * The all-day reminder time (`HH:MM…`, `null` when off), which a task with no
- * time counts back from; `undefined` until it's read. Only asked for when needed.
- */
-function useAllDayTime(needed: boolean): string | null | undefined {
-  const [time, setTime] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    if (!needed) return;
-    let live = true;
-    invoke("get_reminder_settings", {}).then(
-      (s) => live && setTime(s.all_day_time),
-      // Unread, it's taken as the default rather than as off.
-      () => live && setTime(defaultAllDayTime() ?? null),
-    );
-    return () => {
-      live = false;
-    };
-  }, [needed]);
-  return time;
-}
-
 function ReminderMenu({
   reminders,
   hasDue,
   hasTime,
+  allDay,
   today,
   onChange,
   onClose,
@@ -45,6 +24,7 @@ function ReminderMenu({
   reminders: ReminderDraft[];
   hasDue: boolean;
   hasTime: boolean;
+  allDay: string | null | undefined;
   today: string;
   onChange: (drafts: ReminderDraft[]) => void;
   onClose: () => void;
@@ -53,7 +33,6 @@ function ReminderMenu({
   const [bad, setBad] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const untimed = hasDue && !hasTime;
-  const allDay = useAllDayTime(untimed);
   // A task with no time waits for the all-day time before its choices show.
   const c = useMemo(
     () =>
@@ -160,6 +139,7 @@ export function ReminderPicker({
   text,
   hasDue,
   hasTime,
+  allDay,
   today,
   open,
   setOpen,
@@ -173,6 +153,9 @@ export function ReminderPicker({
   hasDue: boolean;
   /** Whether the due has a time; without one the choices are days before, at the all-day time. */
   hasTime: boolean;
+  /** The view's `all_day_time`: what an untimed due counts back from, `null` when off. */
+  /** The editor view's all-day time (`null` when off or timed); `undefined` until the setting is read, while an untimed task shows no choices. */
+  allDay: string | null | undefined;
   today: string;
   onChange: (drafts: ReminderDraft[]) => void;
   /** The task view's look for the button. */
@@ -198,6 +181,7 @@ export function ReminderPicker({
           reminders={reminders}
           hasDue={hasDue}
           hasTime={hasTime}
+          allDay={allDay}
           today={today}
           onChange={onChange}
           onClose={() => setOpen(null)}

@@ -11,6 +11,7 @@ import { FilterField } from "../shell/FilterField";
 import { type FilterNames, filterProblems, useQueryCheck } from "../shell/filterQuery";
 import { openAndFocus } from "../shell/focus";
 import { WarningIcon } from "../shell/icons";
+import { useLayer } from "../shell/layers";
 import { ArrangePanel } from "./ArrangePanel";
 import { filterLine } from "./filterLine";
 
@@ -101,6 +102,8 @@ export function FilterSheet({
   const nameRef = useRef<HTMLInputElement>(null);
   const problems = useMemo(() => filterProblems(filters, names), [filters, names]);
   const saveable = !blank && problem === null && !filters.some((f) => f.query.trim() === query.trim());
+  // While naming, Escape goes back to the query (a layer above the panel's, which closes it).
+  useLayer(saveable && naming, () => setNaming(false));
   const create = () => {
     const n = name.trim();
     if (n === "" || !saveable) return;
@@ -130,7 +133,6 @@ export function FilterSheet({
           labels={names.labels}
           label="Query"
           onSubmit={submit}
-          onEscape={leave}
           inputRef={fieldRef}
         />
         <p className="filter-count">{filterLine(counts, blank ? null : problem)}</p>
@@ -150,9 +152,6 @@ export function FilterSheet({
                 if (e.key === "Enter") {
                   e.preventDefault();
                   create();
-                } else if (e.key === "Escape") {
-                  e.stopPropagation();
-                  setNaming(false);
                 }
               }}
             />

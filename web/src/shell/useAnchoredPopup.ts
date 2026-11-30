@@ -1,6 +1,7 @@
 // What a popup of a row needs from the page: its place against the row (again
 // on a resize), and closing on a click or touch outside it, Escape, or any scroll.
 import { type RefObject, useEffect, useLayoutEffect } from "react";
+import { useLayer } from "./layers";
 import { placeRowMenu } from "./placeRowMenu";
 
 export function useAnchoredPopup({
@@ -45,25 +46,22 @@ export function useAnchoredPopup({
     return () => window.removeEventListener("resize", place);
   }, [anchor, popup, layoutKey]);
 
+  useLayer(true, close);
+
   useEffect(() => {
     const outside = (e: Event) => {
       const t = e.target;
       if (t instanceof Node && !popup.current?.contains(t) && !toggle?.current?.contains(t)) close();
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
     // A touch, not just a click: a scroll or a swipe that closes the drawer sends no click.
     document.addEventListener("click", outside, true);
     document.addEventListener("contextmenu", outside, true);
     document.addEventListener("touchstart", outside, { capture: true, passive: true });
-    document.addEventListener("keydown", onKey);
     if (closeOnScroll) window.addEventListener("scroll", close, true);
     return () => {
       document.removeEventListener("click", outside, true);
       document.removeEventListener("contextmenu", outside, true);
       document.removeEventListener("touchstart", outside, { capture: true });
-      document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", close, true);
     };
   }, [popup, toggle, close, closeOnScroll]);

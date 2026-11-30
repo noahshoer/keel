@@ -40,6 +40,13 @@ export function installSheetClose(
   const { later, clear } = makeTimers();
   const reduced = () => prefersReducedMotion(win);
   let closing = false;
+  // A close that has started and not yet called `onClose`.
+  let pending = false;
+  const finish = () => {
+    if (!pending) return;
+    pending = false;
+    onClose();
+  };
 
   // `y`: px below where it rests, out of the sheet's height `h` (the scrim fades with it);
   // `s`: seconds to get there (0 follows the finger).
@@ -57,12 +64,15 @@ export function installSheetClose(
   const close = () => {
     if (closing) return;
     closing = true;
+    // Nothing in it takes another tap or key while it goes (a second pick during the slide).
+    sheet.setAttribute("inert", "");
+    pending = true;
     if (reduced()) {
-      onClose();
+      finish();
       return;
     }
     place("off", SETTLE_S);
-    later(onClose, SETTLE_S * 1000);
+    later(finish, SETTLE_S * 1000);
   };
 
   const off = installPan(doc, (ctx, ev) => {
@@ -92,6 +102,8 @@ export function installSheetClose(
     uninstall: () => {
       off();
       clear();
+      // Taken away mid-slide (a pick turned its "+ Field" pill into a row, remounting it): it still closes.
+      finish();
     },
   };
 }

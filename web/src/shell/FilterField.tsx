@@ -22,7 +22,7 @@ export function FilterField({
   /** The field's accessible name. */
   label?: string;
   onSubmit: () => void;
-  onEscape: () => void;
+  onEscape?: (() => void) | undefined;
   /** To focus it inside the tap that opened it. */
   inputRef?: RefObject<HTMLTextAreaElement | null> | undefined;
 }) {

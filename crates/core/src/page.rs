@@ -41,7 +41,7 @@ pub fn has_completed_list(kind: &PageKind) -> bool {
 /// How a page draws its cards. With sub-tasks shown, every match sits under
 /// its top-level parent. Otherwise a project page shows its top-level tasks,
 /// unless it's filtered, when a matched sub-task is drawn under its parent as
-/// the other pages draw it.
+/// the other pages draw it (a parent in the same project: see `draw`).
 pub fn page_mode(kind: &PageKind, filtered: bool, show_subtasks: bool) -> CardMode {
     match kind {
         _ if show_subtasks => CardMode::Grouped,
@@ -200,8 +200,11 @@ pub(crate) fn draw<R>(
     let filtered = arrangement.is_some_and(|a| a.flags().filtered);
     let mode = page_mode(&input.kind, filtered, input.show_subtasks);
     let unfiltered = page_mode(&input.kind, false, input.show_subtasks);
-    let count_cards =
-        |tasks: Vec<Task>, mode: CardMode| card_shapes(tasks, all, mode, today, |_| ()).len();
+    // A project's page keeps each card inside the project (views::card_shapes).
+    let within = matches!(input.kind, PageKind::Project { .. });
+    let count_cards = |tasks: Vec<Task>, mode: CardMode| {
+        card_shapes(tasks, all, mode, within, today, |_| ()).len()
+    };
     let total = count_cards(distinct(input.tasks.iter().cloned()), unfiltered);
 
     let (raw, filter_problem, kept) = match arrangement {
@@ -252,7 +255,7 @@ pub(crate) fn draw<R>(
         .into_iter()
         .map(|g| {
             let shown_tasks = g.tasks.len();
-            let cards = card_shapes(g.tasks, all, mode, today, row);
+            let cards = card_shapes(g.tasks, all, mode, within, today, row);
             let count = match g.heading {
                 PageHeading::Query { .. } => shown_tasks,
                 _ => cards.len(),
@@ -532,6 +535,53 @@ mod tests {
         );
         assert_eq!(page.groups[1].count, 1);
         assert_eq!(page.groups[2].count, 0);
+    }
+
+    #[test]
+    fn a_sub_task_moved_alone_heads_its_own_card_on_its_project_page() {
+        // "balloons" was moved alone from project h to a; its parent stays in h.
+        let party = task("party", "h", None, None);
+        let balloons = task("balloons", "a", Some("party"), None);
+        let books = task("books", "a", None, None);
+        let all = [party, balloons.clone(), books.clone()];
+        let page_tasks = [balloons, books];
+        let names = Names::new();
+        for (filter, show_subtasks, mode) in [
+            ("o", false, CardMode::Heads),
+            ("", true, CardMode::Grouped),
+            ("o", true, CardMode::Grouped),
+        ] {
+            let mut i = input(project(), &page_tasks);
+            i.show_subtasks = show_subtasks;
+            if !filter.is_empty() {
+                i.arrangement = arranged(filter, vec![], vec![]);
+            }
+            let page = names.draw(i, &all);
+            assert_eq!(page.mode, mode, "{filter:?} {show_subtasks}");
+            assert_eq!(
+                heads(&page),
+                [vec!["balloons", "books"]],
+                "{filter:?} {show_subtasks}"
+            );
+            assert!(
+                page.groups[0].cards.iter().all(|c| c.head_matches),
+                "no context head from another project: {filter:?} {show_subtasks}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_parent_from_another_project_still_heads_a_card_outside_project_pages() {
+        let party = task("party", "h", None, None);
+        let balloons = task("balloons", "a", Some("party"), Some(&today().to_string()));
+        let all = [party, balloons.clone()];
+        let page = Names::new().draw(input(PageKind::Today, &[balloons]), &all);
+        assert_eq!(heads(&page).concat(), ["party"]);
+        assert!(!page
+            .groups
+            .iter()
+            .flat_map(|g| &g.cards)
+            .any(|c| c.head_matches));
     }
 
     #[test]

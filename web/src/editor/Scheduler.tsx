@@ -77,6 +77,9 @@ export function Scheduler({
   actions?: CalendarActions | undefined;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Filled by the sheet: a pick that ends the picker slides it away; placed, it closes at once.
+  const closer = useRef<(() => void) | null>(null);
+  const closeAfterPick = () => (closer.current ?? close)();
   const [step, setStep] = useState<"quick" | "card" | "repeat">(withTime ? "quick" : "card");
   // The quick choices fading out while the calendar waits for the keyboard to set off.
   const [leaving, setLeaving] = useState(false);
@@ -147,10 +150,11 @@ export function Scheduler({
   };
 
   return (
-    // Escape anywhere in it closes it, not the editor (the Dioxus markup).
+    // Escape closes it, not the editor: the frame is a layer.
     <PickerFrame
       title={withTime ? "Date" : "Deadline"}
       onClose={close}
+      closer={closer}
       frameRef={ref}
       // `sched-card` once the quick choices give way to the calendar, so its own entrance runs (app.css).
       className={cx(
@@ -159,12 +163,6 @@ export function Scheduler({
         leaving && "sched-leaving",
         compact && "scheduler-compact",
       )}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          close();
-        }
-      }}
     >
       {step === "quick" ? (
         <div className="sched-quick">
@@ -179,7 +177,7 @@ export function Scheduler({
               )}
               onClick={() => {
                 onPick(d, timeStr);
-                close();
+                closeAfterPick();
               }}
             >
               <span className="menu-label">{label}</span>
@@ -217,7 +215,7 @@ export function Scheduler({
               onClick={() => {
                 setTimeText("");
                 onPick(null, "");
-                close();
+                closeAfterPick();
               }}
             >
               <span className="menu-label">{emptyText}</span>
@@ -325,7 +323,7 @@ export function Scheduler({
                   }
                   onPick(date, timeStr);
                   // A date still has its Time and Repeat rows to offer.
-                  if (!withTime && actions === undefined) close();
+                  if (!withTime && actions === undefined) closeAfterPick();
                 }}
               />
             )}
@@ -355,7 +353,7 @@ export function Scheduler({
                   if (e.key !== "Enter") return;
                   e.preventDefault();
                   e.stopPropagation();
-                  if (commitTime()) close();
+                  if (commitTime()) closeAfterPick();
                 }}
               />
               {time !== null ? (
@@ -378,7 +376,7 @@ export function Scheduler({
               className="menu-item sched-row"
               onClick={() => {
                 onPick(null, "");
-                close();
+                closeAfterPick();
               }}
             >
               <span className="menu-label">{emptyText}</span>

@@ -90,6 +90,9 @@ it("Escape closes the direction menu and not the sheet around it", async () => {
   expect(screen.queryByRole("menu")).toBeNull();
   await new Promise((r) => setTimeout(r, 500));
   expect(onClose).not.toHaveBeenCalled();
+  // A second Escape, from anywhere, closes the sheet.
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 });
 
 it("remove works for groups and orders", () => {

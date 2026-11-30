@@ -4,6 +4,7 @@
 // from the one `editorView` the view draws from.
 import type { EditorPick, EditorValues, EditorView, Field, Label, MissingPill } from "../bindings";
 import { locationPick, priorityName, readRepeat } from "../core";
+import { useAllDayTime } from "../editor/allDayTime";
 import { DatePicker } from "../editor/DatePicker";
 import { DeadlinePicker } from "../editor/DeadlinePicker";
 import { flagClass, locationItems, priorityItems } from "../editor/items";
@@ -51,6 +52,8 @@ export function FieldControl({
   /** "+ Description": opens an empty description row. */
   onOpenDescription: () => void;
 }) {
+  // The view's all-day time once the setting is read (`undefined` until then).
+  const allDayRead = useAllDayTime() !== undefined;
   const which =
     field === "Repeat" ? null : (field ?? (missing?.missing.kind === "Field" ? missing.missing.field : null));
   const face = (cls: string, text: string) => (missing !== null ? pillFace(missing) : rowFace(cls, text));
@@ -161,6 +164,7 @@ export function FieldControl({
           text=""
           hasDue={view.has_due}
           hasTime={view.has_time}
+          allDay={allDayRead ? view.all_day_time : undefined}
           today={today}
           {...pop}
           face={face("tv-c-reminder", view.reminders_text)}

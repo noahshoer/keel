@@ -467,6 +467,7 @@ pub fn editor_view(
     #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
     #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
     today: &str,
+    all_day_time: Option<String>,
 ) -> Result<JsValue, JsError> {
     let v: EditorValues = input("values", values)?;
     let keep: Option<String> = input("keepLabel", keep_label)?;
@@ -483,6 +484,7 @@ pub fn editor_view(
         &sections,
         &labels,
         date(today)?,
+        all_day_time.as_deref(),
     ))
 }
 

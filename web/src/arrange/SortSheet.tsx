@@ -208,18 +208,13 @@ function DirectionMenu({
   onPick: (reversed: boolean) => void;
 }) {
   return (
-    // Over the sheet, on the body. Escape here closes the menu and stops, so the sheet stays.
+    // Over the sheet, on the body. As an AnchoredMenu it is the top layer, so Escape closes it and the sheet stays.
     <AnchoredMenu
       anchor={anchor}
       toggle={anchor}
       close={close}
       closeOnScroll={false}
       className="popover menu action-menu sort-dir-menu"
-      onKeyDown={(e) => {
-        if (e.key !== "Escape") return;
-        e.stopPropagation();
-        close();
-      }}
       label={`${name} order`}
       items={[
         {

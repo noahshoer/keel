@@ -3,9 +3,10 @@
 // sheet titled for the picker. The picker's own classes go on the element
 // that holds its content either way, so its styles and the scenarios'
 // selectors (`.scheduler`, `.reminder-pop`) find it.
-import { type KeyboardEventHandler, type ReactNode, type RefObject, useContext, useRef } from "react";
+import { type ReactNode, type RefObject, useContext, useRef } from "react";
 import { PickerHost } from "../sheets/pickerHost";
-import { Sheet } from "../sheets/Sheet";
+import { Sheet, type SheetCloser } from "../sheets/Sheet";
+import { useLayer } from "../shell/layers";
 import { usePlacedPopover } from "./popover";
 
 type FrameProps = {
@@ -17,27 +18,37 @@ type FrameProps = {
   onClose: () => void;
   /** The popover's element, for a picker that rides the task card (the Scheduler). */
   frameRef?: RefObject<HTMLDivElement | null> | undefined;
-  /** The popover's own keys (the Scheduler's Escape); the sheet has its own. */
-  onKeyDown?: KeyboardEventHandler<HTMLDivElement> | undefined;
+  /**
+   * Filled, in a sheet, with its slide close (then `onClose`), so a pick that ends the picker
+   * slides it away. The placed popover leaves it empty: its picks close it at once.
+   */
+  closer?: SheetCloser | undefined;
   children: ReactNode;
 };
 
-function Placed({ className, frameRef, onKeyDown, children }: Omit<FrameProps, "title" | "onClose">) {
+// The placed popover is a layer, as the sheet is: Escape closes the picker, not the card under it.
+function Placed({ className, frameRef, onClose, children }: Omit<FrameProps, "title" | "closer">) {
   const own = useRef<HTMLDivElement>(null);
   const ref = frameRef ?? own;
   usePlacedPopover(ref);
+  useLayer(true, onClose);
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Escape in it is the picker's (the Scheduler closes on it).
-    <div ref={ref} className={`popover ${className}`} onKeyDown={onKeyDown}>
+    <div ref={ref} className={`popover ${className}`}>
       {children}
     </div>
   );
 }
 
-export function PickerFrame({ title, onClose, ...placed }: FrameProps) {
-  if (!useContext(PickerHost)) return <Placed {...placed} />;
+export function PickerFrame({ title, onClose, closer, ...placed }: FrameProps) {
+  if (!useContext(PickerHost)) return <Placed onClose={onClose} {...placed} />;
   return (
-    <Sheet title={title} onClose={onClose} className="picker-sheet" bodyClassName={placed.className}>
+    <Sheet
+      title={title}
+      onClose={onClose}
+      closer={closer}
+      className="picker-sheet"
+      bodyClassName={placed.className}
+    >
       {placed.children}
     </Sheet>
   );

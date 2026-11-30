@@ -39,6 +39,8 @@ import {
 import { PickerHost } from "../sheets/pickerHost";
 import { isTouch, prefersReducedMotion } from "../shell/device";
 import { ArrowUpIcon, FlagFilledIcon, RepeatSmallIcon } from "../shell/icons";
+import { useLayer } from "../shell/layers";
+import { useAllDayTime } from "./allDayTime";
 import { DatePicker } from "./DatePicker";
 import { DeadlinePicker } from "./DeadlinePicker";
 import { HighlightedTitle } from "./HighlightedTitle";
@@ -188,7 +190,9 @@ export function TaskEditor({
   // The filled pills in the order they were filled (`pillOrder.ts`); a new task starts over.
   const fill = useRef<string[]>([]);
   const today = localToday();
-  const view = editorView(values, true, null, null, projects, sections, labels, today);
+  const allDay = useAllDayTime();
+  const allDayRead = allDay !== undefined;
+  const view = editorView(values, true, null, null, projects, sections, labels, today, allDay ?? null);
   const pick = (p: EditorPick) => setValues((v) => applyPick(v, p, true, projects, sections, today));
   const typedRepeat = {
     read: (text: string) => readRepeat(text, view.shown.date, today)?.text ?? null,
@@ -199,7 +203,10 @@ export function TaskEditor({
   const [asking, setAsking] = useState<{ names: NewNames; values: EditorValues } | null>(null);
   const submit = () => {
     const v = latest.current;
-    if (asking !== null || !editorView(v, true, null, null, projects, sections, labels, today).can_submit)
+    if (
+      asking !== null ||
+      !editorView(v, true, null, null, projects, sections, labels, today, allDay ?? null).can_submit
+    )
       return;
     // Saving a title that names projects or labels that don't exist yet asks
     // first which to create (the prompt takes the card's place).
@@ -216,6 +223,19 @@ export function TaskEditor({
     flushSync(() => setAsking(null));
     title.current?.focus();
   };
+  // Escape, from anywhere on the page: the save prompt goes back to the card, else the open picker
+  // closes, else the card does. (An open placed picker is a layer above this one and takes it first.)
+  // A key in a field outside the card (the sidebar's search) stays that field's.
+  const cardEl = useRef<HTMLFormElement>(null);
+  useLayer(
+    true,
+    () => {
+      if (asking !== null) leavePrompt();
+      else if (open !== null) setPop(null);
+      else onCancel();
+    },
+    cardEl,
+  );
   const saveFromPrompt = (unticked: NewNames) => {
     const v = asking === null ? latest.current : asking.values;
     leavePrompt();
@@ -351,6 +371,7 @@ export function TaskEditor({
         text={view.reminders_text}
         hasDue={view.has_due}
         hasTime={view.has_time}
+        allDay={allDayRead ? view.all_day_time : undefined}
         today={today}
         open={open}
         setOpen={setPop}
@@ -411,7 +432,7 @@ export function TaskEditor({
   );
 
   const clickAway = (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the popover from the form; this is the click-away.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the popover (the card's layer); this is the click-away.
     // biome-ignore lint/a11y/noStaticElementInteractions: a click-away layer, as in the Dioxus editor.
     <div className="pop-backdrop" onClick={() => setPop(null)} onWheel={() => setPop(null)} />
   );
@@ -487,6 +508,7 @@ export function TaskEditor({
   const form = (
     <PickerHost.Provider value={false}>
       <form
+        ref={cardEl}
         className={cx(
           "editor",
           touch && "on-keyboard",
@@ -508,13 +530,6 @@ export function TaskEditor({
           e.preventDefault();
           submit();
         }}
-        onKeyDown={(e) => {
-          if (e.key !== "Escape") return;
-          e.preventDefault();
-          if (asking !== null) leavePrompt();
-          else if (open !== null) setPop(null);
-          else onCancel();
-        }}
       >
         {!touch && open !== null ? clickAway : null}
         {asking !== null ? (
@@ -531,7 +546,7 @@ export function TaskEditor({
   // color. One element throughout, so a picker closing doesn't restart its fade.
   return createPortal(
     <>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape acts from the form; this is the tap outside. */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape acts through the card's layer; this is the tap outside. */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a dimmed tap-away layer behind the card. */}
       <div
         className={open !== null ? "editor-scrim pop-backdrop" : "editor-scrim"}

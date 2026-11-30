@@ -26,6 +26,7 @@ import {
   withStoredPlain,
   withTitle,
 } from "../core";
+import { useAllDayTime } from "../editor/allDayTime";
 import { usePillFade } from "../editor/pillFade";
 import { FIELD_PICKERS, type Pop } from "../editor/pop";
 import { saveEdit } from "../editor/save";
@@ -42,7 +43,7 @@ import { checkLabels } from "../lists/checkName";
 import { CHECK_CLASS } from "../lists/chips";
 import { PickerHost } from "../sheets/pickerHost";
 import { isTouch } from "../shell/device";
-import { openAndFocus, useEscape } from "../shell/focus";
+import { openAndFocus } from "../shell/focus";
 import { haptic } from "../shell/haptics";
 import {
   CheckIcon,
@@ -53,6 +54,7 @@ import {
   TrophySmallIcon,
   XIcon,
 } from "../shell/icons";
+import { useLayer } from "../shell/layers";
 import { useWideLayout } from "../shell/platform";
 import { commitDrafts, takesStoredText } from "./drafts";
 import { FieldControl } from "./FieldControl";
@@ -181,11 +183,9 @@ function TaskViewBody({
   // On the phone layout a field picker is a sheet over the view, with its own scrim and Escape.
   const sheetOpen = useContext(PickerHost) && open !== null && FIELD_PICKERS.has(open);
   const popoverOpen = (open !== null && !sheetOpen) || moreOpen;
-  // Escape closes the open popover or ••• menu.
-  useEscape(active && popoverOpen, () => {
-    setOpen(null);
-    setMoreOpen(false);
-  });
+  // The field pickers, the ••• menu and the dialogs are layers themselves; the streak's
+  // popovers aren't, so they are one here.
+  useLayer(active && open?.startsWith("streak") === true, () => setOpen(null));
 
   type Pair = { before: EditorValues; after: EditorValues; rule: Recurrence | null };
   // A move of one occurrence resets a streak going, so it waits for an answer;
@@ -402,7 +402,8 @@ function TaskViewBody({
   // The fields show what the title being typed says (and the stored values
   // again once a phrase is backspaced to plain).
   const draft: EditorValues = { ...base, content: title, description: desc, plain };
-  const view = editorView(draft, true, keepLabel, rule, projects, sections, labels, today);
+  const allDay = useAllDayTime();
+  const view = editorView(draft, true, keepLabel, rule, projects, sections, labels, today, allDay ?? null);
   const v: EditorValues = { ...view.shown, content: base.content, description: desc };
   const { fields, missing } = fieldsShown(fieldLayout(v, loaded.inbox.id), descOpen);
   const rows = fields.filter((f) => f !== "Description");

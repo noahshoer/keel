@@ -427,7 +427,7 @@ pub fn cards(matched: Vec<Task>, all: &[Task], mode: CardMode, today: NaiveDate)
         let progress = progress(&task.id, all, today);
         CardRow { task, progress }
     };
-    card_shapes(matched, all, mode, today, row)
+    card_shapes(matched, all, mode, false, today, row)
         .into_iter()
         .map(Card::from)
         .collect()
@@ -451,11 +451,15 @@ impl From<Shaped<CardRow>> for Card {
     }
 }
 
-/// [`cards`]' grouping, with `row` making each row.
+/// [`cards`]' grouping, with `row` making each row. `within_project` (a
+/// project's page) stops every walk to a card's head at the project, as
+/// `TopLevel` always does: a sub-task moved alone to this project heads its
+/// own card here rather than sitting under a parent from another one.
 pub(crate) fn card_shapes<R>(
     mut matched: Vec<Task>,
     all: &[Task],
     mode: CardMode,
+    within_project: bool,
     today: NaiveDate,
     row: impl Fn(Task) -> R,
 ) -> Vec<Shaped<R>> {
@@ -478,7 +482,11 @@ pub(crate) fn card_shapes<R>(
     }
     let mut out: Vec<(Id, Shaped<R>)> = Vec::new();
     for task in matched {
-        let root_task = root(&task, all);
+        let root_task = if within_project {
+            root_where(&task, all, |p| p.project_id == task.project_id)
+        } else {
+            root(&task, all)
+        };
         let root_id = root_task.id.clone();
         let is_root = root_id == task.id;
         let unmatched_head = (!is_root).then(|| root_task.clone());

@@ -4,10 +4,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DueBucket, Label, ReminderDraft } from "../bindings";
+import { SETTLE_S } from "../gestures/sheet-rules";
 import { invoke } from "../ipc/invoke";
+import { PickerHost } from "../sheets/pickerHost";
 import { CheckCircleIcon } from "../shell/icons";
 import { stubMedia } from "../test/media";
 import { loadCoreForTests } from "../test/wasm";
+import { resetAllDayTimeForTest, useAllDayTime } from "./allDayTime";
 import { DatePicker } from "./DatePicker";
 import { DeadlinePicker } from "./DeadlinePicker";
 import { priorityItems } from "./items";
@@ -22,6 +25,8 @@ const TODAY = "2026-10-30";
 beforeAll(() => {
   loadCoreForTests();
 });
+
+beforeEach(resetAllDayTimeForTest);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -95,6 +100,7 @@ export function ReminderHost({
 }) {
   const [open, setOpen] = usePop();
   const [drafts, setDrafts] = useState<ReminderDraft[]>(start);
+  const allDay = useAllDayTime();
   return (
     <>
       <ReminderPicker
@@ -102,6 +108,7 @@ export function ReminderHost({
         text="Reminders"
         hasDue={hasDue}
         hasTime={hasTime}
+        allDay={allDay === undefined ? undefined : hasDue && !hasTime ? allDay : null}
         today={TODAY}
         open={open}
         setOpen={setOpen}
@@ -881,5 +888,55 @@ describe("Face", () => {
     const btn = screen.getByTitle("Priority");
     expect(btn.className).toBe("tv-pill");
     expect(btn.innerHTML).toBe("+ Priority");
+  });
+});
+
+describe("a single-choice pick in a sheet", () => {
+  const inSheet = (ui: React.ReactNode) =>
+    render(<PickerHost.Provider value={true}>{ui}</PickerHost.Provider>);
+  const sheet = () => document.querySelector(".sheet") as HTMLElement | null;
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("saves at once, slides the sheet down, and closes after SETTLE_S (Menu)", () => {
+    stubMedia({ coarse: true });
+    const onSelect = vi.fn();
+    inSheet(<MenuHost onSelect={onSelect} />);
+    fireEvent.click(screen.getByTitle("Priority"));
+    fireEvent.click(screen.getByText("Priority 1"));
+    expect(onSelect).toHaveBeenCalledWith("1");
+    expect(sheet()?.style.transform).toBe("translateY(100%)");
+    act(() => vi.advanceTimersByTime(SETTLE_S * 1000 - 10));
+    expect(sheet()).not.toBeNull();
+    act(() => vi.advanceTimersByTime(20));
+    expect(sheet()).toBeNull();
+  });
+
+  it("slides for a quick date too (Scheduler)", () => {
+    stubMedia({ coarse: true });
+    const onChange = vi.fn();
+    inSheet(<DateHost onChange={onChange} />);
+    fireEvent.click(screen.getByTitle("Date"));
+    fireEvent.click(screen.getByText("Tomorrow"));
+    expect(onChange).toHaveBeenLastCalledWith("2026-10-31", "");
+    expect(sheet()?.style.transform).toBe("translateY(100%)");
+    act(() => vi.advanceTimersByTime(SETTLE_S * 1000 + 10));
+    expect(sheet()).toBeNull();
+  });
+
+  it("under Reduce Motion it closes at once", () => {
+    stubMedia({ coarse: true, reduced: true });
+    inSheet(<MenuHost onSelect={vi.fn()} />);
+    fireEvent.click(screen.getByTitle("Priority"));
+    fireEvent.click(screen.getByText("Priority 1"));
+    expect(sheet()).toBeNull();
+  });
+
+  it("placed, it closes at once", () => {
+    stubMedia({ coarse: true });
+    render(<MenuHost onSelect={vi.fn()} />);
+    fireEvent.click(screen.getByTitle("Priority"));
+    fireEvent.click(screen.getByText("Priority 1"));
+    expect(document.querySelector(".popover")).toBeNull();
   });
 });

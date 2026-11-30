@@ -1245,6 +1245,10 @@ pub struct EditorView {
     pub has_due: bool,
     /// The due has a time; without one, reminders count from the all-day time.
     pub has_time: bool,
+    /// The all-day reminder time (`HH:MM`) when the shown values have a due
+    /// without a time and the setting is on; `None` otherwise. What a task
+    /// with no time counts its reminders back from.
+    pub all_day_time: Option<String>,
     /// The location menu's selected value.
     pub location: String,
     pub location_text: String,
@@ -1270,7 +1274,7 @@ pub struct EditorView {
 
 /// What the editor shows for `v`. `quick_add` parses the title (adding);
 /// `keep_label` names an existing custom rule and `existing` is that rule
-/// (editing).
+/// (editing). `all_day_time` is the all-day reminder setting (`None` = off).
 #[allow(clippy::too_many_arguments)]
 pub fn editor_view(
     v: &EditorValues,
@@ -1281,6 +1285,7 @@ pub fn editor_view(
     sections: &[Section],
     labels: &[Label],
     today: NaiveDate,
+    all_day_time: Option<&str>,
 ) -> EditorView {
     let qa = quick_add.then(|| parse_title(v, projects, sections, today));
     let can_submit = title_has_name(v, qa.as_ref());
@@ -1381,6 +1386,9 @@ pub fn editor_view(
         streak_offered,
         has_due,
         has_time,
+        all_day_time: all_day_time
+            .filter(|_| has_due && !has_time)
+            .map(str::to_string),
         location: shown.location(),
         location_text: location_text(
             &shown.project_id,
@@ -1975,7 +1983,21 @@ mod tests {
     }
 
     fn view_of(v: &EditorValues, quick_add: bool) -> EditorView {
-        editor_view(v, quick_add, None, None, &[], &[], &[], day30())
+        editor_view(v, quick_add, None, None, &[], &[], &[], day30(), None)
+    }
+
+    #[test]
+    fn the_all_day_time_shows_for_an_untimed_due_only() {
+        let at = |v: &EditorValues, t: Option<&str>| {
+            editor_view(v, false, None, None, &[], &[], &[], day30(), t).all_day_time
+        };
+        let mut v = typed("Call");
+        assert_eq!(at(&v, Some("09:00")), None, "no due");
+        v.date = "2026-10-19".into();
+        assert_eq!(at(&v, Some("09:00")), Some("09:00".to_string()));
+        assert_eq!(at(&v, None), None, "setting off");
+        v.time = "17:00".into();
+        assert_eq!(at(&v, Some("09:00")), None, "timed");
     }
 
     #[test]
@@ -2061,7 +2083,7 @@ mod tests {
         let mut home = Project::new("Home");
         home.id = Id::from("P-HOME");
         let v = typed("x tomorrow 5pm every day p1 #Home @phone {nov 2}");
-        let view = editor_view(&v, true, None, None, &[home], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[home], &[], &[], day30(), None);
         assert_eq!(view.date_chip.0, "Tomorrow 5 PM");
         assert_eq!(view.repeat_chip_text, "Every day");
         assert_eq!(view.priority_text, "P1");
@@ -2084,7 +2106,7 @@ mod tests {
         v.priority = "3".into();
         v.date = "2026-11-06".into();
         v.time = "09:00".into();
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert_eq!(view.priority_text, "P2");
         assert_eq!(view.shown.date, "2026-10-31");
         assert_eq!(
@@ -2101,12 +2123,12 @@ mod tests {
         let mut v = typed("x p2");
         v.priority = "3".into();
         assert_eq!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30()).priority_text,
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None).priority_text,
             "P2"
         );
         v.content = "x".into();
         assert_eq!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30()).priority_text,
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None).priority_text,
             "P3"
         );
     }
@@ -2114,7 +2136,7 @@ mod tests {
     #[test]
     fn editing_never_reads_the_title_for_the_pills() {
         let v = typed("x p2 tomorrow");
-        let view = editor_view(&v, false, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, false, None, None, &[], &[], &[], day30(), None);
         assert_eq!(view.priority_text, "Priority");
         assert_eq!(view.shown.date, v.date);
     }
@@ -2124,7 +2146,7 @@ mod tests {
         let mut v = typed("x p2");
         assert!(unhighlight(&mut v, &[], &[], day30(), 4));
         assert_eq!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30()).priority_text,
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None).priority_text,
             "Priority"
         );
     }
@@ -2267,7 +2289,7 @@ mod tests {
     #[test]
     fn a_typed_streak_shows_and_is_planned() {
         let v = typed("Run every day streak");
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert!(view.streak_offered);
         assert!(view.shown.streak);
         assert!(view.can_submit);
@@ -2278,7 +2300,7 @@ mod tests {
     fn a_typed_goal_shows_is_planned_and_survives_a_picked_repeat() {
         let mut v = typed("Run every day streak 30");
         assert_eq!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30())
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None)
                 .shown
                 .streak_goal,
             Some(30)
@@ -2332,7 +2354,7 @@ mod tests {
         apply_pick(&mut v, &on(Some(40)), true, &[], &[], day30());
         // The word goes, and the repeat it went with stays.
         assert_eq!(v.content, "Run every day");
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert!(view.shown.streak);
         assert_eq!(view.shown.streak_goal, Some(40));
         assert_eq!(add_plan(&v, &[], &[], &[], day30()).streak_goal, Some(40));
@@ -2363,7 +2385,7 @@ mod tests {
     #[test]
     fn the_streak_pill_shows_only_with_a_repeat() {
         let v = typed("Run");
-        assert!(!editor_view(&v, true, None, None, &[], &[], &[], day30()).streak_offered);
+        assert!(!editor_view(&v, true, None, None, &[], &[], &[], day30(), None).streak_offered);
 
         let mut v = typed("Run");
         apply_pick(
@@ -2376,7 +2398,7 @@ mod tests {
             &[],
             day30(),
         );
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert!(view.streak_offered);
         assert!(!view.shown.streak, "offered, not on");
 
@@ -2392,14 +2414,14 @@ mod tests {
             day30(),
         );
         assert!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30())
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None)
                 .shown
                 .streak
         );
         assert!(add_plan(&v, &[], &[], &[], day30()).streak);
 
         // Not when editing: the task view has its own.
-        assert!(!editor_view(&v, false, None, None, &[], &[], &[], day30()).streak_offered);
+        assert!(!editor_view(&v, false, None, None, &[], &[], &[], day30(), None).streak_offered);
     }
 
     #[test]
@@ -2437,7 +2459,7 @@ mod tests {
             day30(),
         );
         assert!(!v.streak);
-        assert!(!editor_view(&v, true, None, None, &[], &[], &[], day30()).streak_offered);
+        assert!(!editor_view(&v, true, None, None, &[], &[], &[], day30(), None).streak_offered);
         assert!(!add_plan(&v, &[], &[], &[], day30()).streak);
     }
 
@@ -2447,7 +2469,7 @@ mod tests {
         let mut v = typed("Run");
         v.streak = true;
         assert!(
-            !editor_view(&v, true, None, None, &[], &[], &[], day30())
+            !editor_view(&v, true, None, None, &[], &[], &[], day30(), None)
                 .shown
                 .streak
         );
@@ -2487,7 +2509,7 @@ mod tests {
             day30(),
         );
         assert_eq!(v.content, "Run every day");
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert!(view.streak_offered);
         assert!(!view.shown.streak);
     }
@@ -2774,7 +2796,7 @@ mod tests {
             (v.date.as_str(), v.time.as_str(), v.until.as_str()),
             ("2026-10-27", "07:00", "2026-12-31")
         );
-        let view = editor_view(&v, false, None, None, &[], &[], &[], day19());
+        let view = editor_view(&v, false, None, None, &[], &[], &[], day19(), None);
         assert_eq!(view.repeat_chip_text, "Every 3 weeks on Tue until Dec 31");
         assert_eq!(view.repeat_rule, v.rule);
         assert!(view
@@ -2816,7 +2838,7 @@ mod tests {
     #[test]
     fn a_repeat_typed_in_the_title_is_the_menus_checked_row() {
         let v = typed("Gym every third fri");
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day19());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day19(), None);
         assert_eq!(view.repeat_selected, "typed");
         assert!(view
             .repeat_options
@@ -2836,7 +2858,17 @@ mod tests {
         );
         assert_eq!(after, v);
         // Without one, the checked row is the chosen option.
-        let view = editor_view(&typed("Gym"), true, None, None, &[], &[], &[], day19());
+        let view = editor_view(
+            &typed("Gym"),
+            true,
+            None,
+            None,
+            &[],
+            &[],
+            &[],
+            day19(),
+            None,
+        );
         assert_eq!(view.repeat_selected, "none");
         assert!(!view
             .repeat_options
@@ -2906,12 +2938,12 @@ mod tests {
         let wed = Some(Recurrence::Weekly(vec![2]));
         let v = EditorValues::from_task(&weekly_wed(Some("2026-10-21"), "2026-10-22"));
         assert_eq!(v.moved_from, "2026-10-21");
-        let view = editor_view(&v, false, None, wed.clone(), &[], &[], &[], day19());
+        let view = editor_view(&v, false, None, wed.clone(), &[], &[], &[], day19(), None);
         assert_eq!(view.date_chip.0, "Thursday · moved from Wed 21 Oct");
         // Back on the repeat's own day, there's no move to show.
         let mut back = v.clone();
         back.date = "2026-10-21".into();
-        let view = editor_view(&back, false, None, wed, &[], &[], &[], day19());
+        let view = editor_view(&back, false, None, wed, &[], &[], &[], day19(), None);
         assert_eq!(view.date_chip.0, "Wednesday");
     }
 
@@ -3008,6 +3040,7 @@ mod tests {
             &[],
             &[],
             day19(),
+            None,
         );
         assert_eq!(view.repeat_chip_text, "Every day until Oct 21");
     }
@@ -3031,6 +3064,7 @@ mod tests {
             &[],
             &[],
             day19(),
+            None,
         );
         assert_eq!(view.repeat_chip_text, "Every day until Oct 21");
 
@@ -3123,7 +3157,7 @@ mod tests {
         v.labels = vec!["errands".into()];
         let n = new_names(&v, &projects, &[], &labels, day30());
         assert_eq!(n.labels, ["office"]);
-        let view = editor_view(&v, true, None, None, &projects, &[], &labels, day30());
+        let view = editor_view(&v, true, None, None, &projects, &[], &labels, day30(), None);
         assert_eq!(view.new_labels, ["office"]);
     }
 
@@ -3139,6 +3173,7 @@ mod tests {
             &[],
             &labels,
             day30(),
+            None,
         );
         let flag = |t: &str| {
             view.segments
@@ -3240,6 +3275,7 @@ mod tests {
             &[],
             &labels,
             day30(),
+            None,
         );
         let seg = view
             .segments
@@ -3254,7 +3290,7 @@ mod tests {
         let (projects, labels) = known();
         let mut v = typed("Buy ink @errands");
         v.labels = vec!["errands".into()];
-        let view = editor_view(&v, true, None, None, &projects, &[], &labels, day30());
+        let view = editor_view(&v, true, None, None, &projects, &[], &labels, day30(), None);
         assert!(view.new_labels.is_empty());
         assert!(view.segments.iter().all(|s| !s.is_new));
     }

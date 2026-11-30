@@ -6,8 +6,13 @@
 // `--kb` / `--vv-h`, which gestures/sheet.ts keeps on the root (app.css).
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useDialogFocus, useEscape } from "../shell/focus";
+import { useDialogFocus } from "../shell/focus";
+import { useLayer } from "../shell/layers";
 import { installSheetClose, type SheetClose } from "./sheetClose";
+import { nextTabStop, tabStops } from "./tabTrap";
+
+/** Filled with a sheet's own close (the slide, then `onClose`) while it's open; `null` otherwise. */
+export type SheetCloser = { current: (() => void) | null };
 
 /** The title row's leading button: Clear, Reset. */
 export type SheetAction = {
@@ -75,7 +80,7 @@ export function Sheet({
   /** Added to the content under the title row. */
   bodyClassName?: string;
   /** Filled with the sheet's own close (the slide, then `onClose`), for content that closes it (Return in a field). */
-  closer?: { current: (() => void) | null } | undefined;
+  closer?: SheetCloser | undefined;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -103,7 +108,7 @@ export function Sheet({
     };
   }, []);
   useDialogFocus(sheet);
-  useEscape(true, close);
+  useLayer(true, close);
 
   return createPortal(
     <>
@@ -117,6 +122,14 @@ export function Sheet({
         aria-modal="true"
         tabIndex={-1}
         aria-labelledby={titleId}
+        onKeyDown={(e) => {
+          // A menu portaled out of the sheet (its React child) moves its own focus.
+          if (e.key !== "Tab" || !sheet.current?.contains(e.target as Node)) return;
+          const to = nextTabStop(tabStops(sheet.current), document.activeElement, e.shiftKey);
+          if (!to) return;
+          e.preventDefault();
+          to.focus();
+        }}
       >
         <div className="sheet-grabber" aria-hidden="true" />
         <SheetHead title={title} titleId={titleId} leading={leading} onDone={close} />

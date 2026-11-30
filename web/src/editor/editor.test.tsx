@@ -1077,6 +1077,25 @@ it("Escape closes the popover first, then cancels", () => {
   expect(onCancel).toHaveBeenCalledTimes(1);
 });
 
+it("a picker open over the card takes Escape, and the card stays", () => {
+  adding();
+  fireEvent.click(screen.getByTitle("Priority"));
+  fireEvent.keyDown(screen.getByText("Priority 1"), { key: "Escape" });
+  expect(document.querySelector(".popover")).toBeNull();
+  expect(onCancel).not.toHaveBeenCalled();
+  expect(document.querySelector("form.editor")).not.toBeNull();
+});
+
+it("an Escape outside the form closes the open picker, then cancels the card", () => {
+  adding();
+  fireEvent.click(screen.getByTitle("Priority"));
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(document.querySelector(".popover")).toBeNull();
+  expect(onCancel).not.toHaveBeenCalled();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
 it("picks a priority and a project from the menus", () => {
   const title = adding();
   type(title, "x");

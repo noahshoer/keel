@@ -132,3 +132,28 @@ it("a flick on a wheel (month, year, time) spins the wheel, not the sheet", () =
   expect(onClose).not.toHaveBeenCalled();
   expect(el("sheet").style.transform).toBe("");
 });
+
+it("goes inert as it starts to close, so nothing in it takes a second tap during the slide", () => {
+  expect(el("sheet").hasAttribute("inert")).toBe(false);
+  ctl.close();
+  expect(el("sheet").hasAttribute("inert")).toBe(true);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it("still calls onClose once when it's taken away in the middle of its slide (its row remounted)", () => {
+  ctl.close();
+  ctl.uninstall();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  vi.runAllTimers();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("doesn't call onClose on uninstall when it wasn't closing, or had already closed", () => {
+  ctl.uninstall();
+  expect(onClose).not.toHaveBeenCalled();
+  ctl = installSheetClose(document, el("sheet"), () => el("scrim"), onClose);
+  ctl.close();
+  vi.runAllTimers();
+  ctl.uninstall();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

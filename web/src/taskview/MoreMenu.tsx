@@ -4,6 +4,7 @@
 import { type RefObject, useRef } from "react";
 import { usePlacedPopover } from "../editor/popover";
 import { FireIcon, ListChecksIcon, TrashSmallIcon } from "../shell/icons";
+import { useLayer } from "../shell/layers";
 import { MenuList } from "../shell/MenuList";
 import { type MenuAction, when } from "../shell/menu";
 
@@ -22,7 +23,7 @@ export function MoreMenu({
   doneWith: boolean | null;
   onDoneWith: () => void;
   onDelete: () => void;
-  /** Closes it (Tab). */
+  /** Closes it (Tab, Escape). */
   close: () => void;
   /** The •••, which the focus goes back to. */
   opener: RefObject<HTMLElement | null>;
@@ -30,6 +31,7 @@ export function MoreMenu({
   const ref = useRef<HTMLDivElement>(null);
   // Its right edge on the •••'s, as the page ••• and the long-press menus keep theirs.
   usePlacedPopover(ref, "end");
+  useLayer(true, close);
   const items: MenuAction[] = [
     ...when(recurring, { kind: "action", label: "Streak", icon: <FireIcon />, run: onStreak }),
     ...when(doneWith !== null, {

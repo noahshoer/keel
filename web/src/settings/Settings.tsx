@@ -7,6 +7,7 @@ import type { MenuKind, PlannedReminder, ReminderSettings, SettingMenu } from ".
 import { localToday } from "../clock";
 import { importLine, pickSetting, reminderMenus, upcomingWhen, weekStartMenu } from "../core";
 import * as diag from "../diag";
+import { setAllDayTime } from "../editor/allDayTime";
 import { regionFirstDay } from "../editor/locale";
 import { Menu } from "../editor/Menu";
 import type { Pop } from "../editor/pop";
@@ -27,6 +28,7 @@ import {
   SunIcon,
   XIcon,
 } from "../shell/icons";
+import { useLayer } from "../shell/layers";
 import { useWideLayout } from "../shell/platform";
 import { THEMES, type Theme, themeName } from "../shell/theme";
 import { InfoTip } from "./InfoTip";
@@ -257,6 +259,11 @@ export function Settings({
   };
   const closeNow = useRef(close);
   closeNow.current = close;
+  // Escape: an open menu or InfoTip first, else the screen.
+  useLayer(true, () => {
+    if (open !== null) setOpen(null);
+    else close();
+  });
   // One way out: Back on the phone's full screen, × on the desktop dialog (from 900px).
   const wide = useWideLayout();
   const head = (
@@ -344,6 +351,8 @@ export function Settings({
     void (async () => {
       try {
         await invoke("set_reminder_settings", { settings: next });
+        // Editors count from it once it's saved.
+        setAllDayTime(next.all_day_time);
       } catch (e) {
         setMessage(String(e));
       }
@@ -354,21 +363,14 @@ export function Settings({
   // The screen, the same while it loads and once it has: Escape, the swipe back and focus work from the start.
   function shell(children: ReactNode) {
     return (
+      // biome-ignore lint/a11y/useKeyWithClickEvents: Escape is the screen's layer; the scrim is a pointer target.
       // biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus dialog; the scrim closes it.
-      <div
-        className={`modal-scrim${leaving ? " leaving" : ""}`}
-        onClick={close}
-        onKeyDown={(e) => {
-          if (e.key !== "Escape") return;
-          if (open !== null) setOpen(null);
-          else close();
-        }}
-      >
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the click reaching the scrim; keys go to the scrim. */}
+      <div className={`modal-scrim${leaving ? " leaving" : ""}`} onClick={close}>
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the click reaching the scrim. */}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: see above. */}
         <div ref={modal} className="modal" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
           {open !== null ? (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the menu through the scrim's handler.
+            // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the menu (the screen's layer).
             // biome-ignore lint/a11y/noStaticElementInteractions: a transparent backdrop, as in the editor.
             <div className="pop-backdrop" onClick={() => setOpen(null)} />
           ) : null}

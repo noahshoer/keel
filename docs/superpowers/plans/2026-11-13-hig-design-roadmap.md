@@ -34,6 +34,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 14 | [14-navigation.md](hig-design/14-navigation.md) | Tab bar or drawer | 1, 2 | done (design/hig, 2026-11-29; C, tab bar with a Search tab; [artifact](https://claude.ai/artifact/8PrgWs6peSyq9jLpcPxPK9), [spec](../specs/2026-11-29-tab-bar-design.md), [plan](2026-11-29-tab-bar.md)) |
 | 15 | [15-top-bar.md](hig-design/15-top-bar.md) | One View options menu in the top bar | 11, 14 | done (design/hig, 2026-11-29; B, every width; [artifact](https://claude.ai/artifact/TLFLH736qNzFDL9HoyfTif), [plan](2026-11-29-top-bar.md)) |
 | 16 | [16-anchored-popups.md](hig-design/16-anchored-popups.md) | One anchored popup for menus and popovers; placed again on resize | 15 | done (design/hig, 2026-11-29; [plan](2026-11-29-anchored-popups.md)) |
+| 17 | [17-leftovers.md](hig-design/17-leftovers.md) | Leftovers: the grey parent card, one Escape order, picker slide and Tab trap, all-day time and device prefs | 10–16 | done (design/hig, 2026-11-29; A: B, head left out; [artifact](https://claude.ai/artifact/MMY4jJjLjVnPY1qhLYFAkr), [plan](2026-11-29-leftovers.md)) |
 
 ## Why this order
 
@@ -48,6 +49,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
 
 **Phone checks (only the phone can show)**
+- Step 17: the single-choice picker sheets' slide under a real finger (a second tap during it does nothing); Tab / Shift+Tab and Escape with a hardware keyboard in sheets and over the add card; A with real data (a sub-task moved alone, filtered and with "Show sub-tasks").
 - Step 16: an open menu while the phone rotates stays under its button.
 - Step 15: View options and its menu under a real finger; the filter sheet from the menu raising the keyboard; the collapsed title's one-time re-cut with real long names; VoiceOver on "View options" (its description), "Filter, odd" and "Show completed, checkbox"; the tint in daylight.
 - Step 14: the tab bar hiding under a real keyboard (add card, Search, a Browse form) and coming back; Browse's add / rename forms above the keyboard (replaces step 9's drawer check); the Search drag and swipe back under a finger; VoiceOver on the bar; the 11 pt tab labels in daylight.
@@ -55,21 +57,21 @@ What finished steps left behind. A step that touches the same code picks its ite
 - Step 12: the sort grip's drag under a real finger inside the sheet (and a flick elsewhere still closing it); the chip row scrolling with the keyboard up and a chip tap keeping the keyboard; VoiceOver on the grip (adjustable), the direction menu, the chips and the drawer's ⚠; the sort row and "Filter" title at the largest text size on 320 pt.
 - Step 11: the long-press dim over the status bar (the simulator shows it lighter there, likely iOS's scroll-edge effect); the menus under a real finger; "Done with sub-tasks" and long names at the largest text size (they wrap); VoiceOver reading the menu, "checkbox, checked", and landing back on the •••; a menu near the bottom of a long sidebar opening above.
 - Step 10: the swipe down on the filter, sort and picker sheets under a real finger (flick, spring back, a long saved-filter list still scrolls); the filter sheet and the Reminders / Labels / Repeat picker sheets on the phone's keyboard (the simulator shows the filter sheet sitting on it; this replaces CLAUDE.md's "not yet checked" note once the phone agrees); the Date sheet's wheels spin without moving the sheet; Clear / Reset / Done under a finger and at the largest text size.
-- Step 9: the keyboard over the taller add / rename form in the drawer (Cancel and Add must stay above it); the theme control under a real finger and at the largest text size.
-- Step 8: with real data, each drawer number equals the cards on its page (Inbox, Today, Upcoming, each project; with a saved filter too). The page pipeline (`keel_core::page`, merged in 4413a4e) runs in wasm on every change: opening the drawer, switching pages and ticking a task shouldn't feel slower than before.
+- Step 9: the keyboard over the taller add / rename form in Browse (Cancel and Add must stay above it); the theme control under a real finger and at the largest text size.
+- Step 8: with real data, each Browse count equals the cards on its page (Inbox, Today, Upcoming, each project; with a saved filter too). The page pipeline (`keel_core::page`, merged in 4413a4e) runs in wasm on every change: opening Browse, switching pages and ticking a task shouldn't feel slower than before.
 - Step 7: the footers and the ⓘ note at the largest text size; the footer while iOS blocks notifications; a finger on the ⓘ.
 - Step 4: the pressed dim under a real finger; the Settings spinner on a slow first open; Settings' swipe back while it loads; the 12 pt title gap and the + room with real data.
 
 **Bugs found along the way (not caused by a step)**
 - ~~The long-press dim stops under the page header; the task view's ••• menu sits 8 pt from the edge.~~ Step 11 follow-up: both fixed.
 - ~~The header stalls half-collapsed on a short page (Home with Completed shown at 375 scrolls ~30 px; the shrinking title sits beside ☰ under the icons). `web/src/screens/headScroll.ts`. Fits step 15 (top bar).~~ Step 14: the collapse finishes within a short page's range.
-- A card on a project page can show another project's parent as a grey context head (a sub-task moved on its own), with nothing saying which project it's from. `CardHead` in `web/src/lists/CardList.tsx`.
+- ~~A card on a project page can show another project's parent as a grey context head (a sub-task moved on its own), with nothing saying which project it's from. `CardHead` in `web/src/lists/CardList.tsx`.~~ Taken up in step 17 (A).
 - ~~`scripts/sim-checks/head-collapse.js` opens projects the iPhone 17 simulator's test data no longer has ("Home improvement projects for…", "Supercali…") and stops after its first check.~~ Step 14: it opens the first projects there are, through Browse.
 - ~~`Sidebar.test.tsx > editing and deleting a filter` flaked once under the full `pnpm check` (container null in `pickFromMenu`); passes alone.~~ Step 9: didn't recur in two full runs; the test was reworked for the new question.
 
-- Step 15 found: `useAnchoredPopup` doesn't re-place an open menu on resize; ActionPopup, SortSheet's direction menu and ViewOptions could share one portaled menu. Taken up as step 16.
-- Step 13 found: a document-level Escape doesn't reach the add card's pickers (only a key inside `form.editor` does), another case for step 12's Escape stack; the picker reads the all-day time itself rather than the editor view carrying it; three older localStorage wrappers (`showSubtasks.ts`, `completion.ts`, `theme.ts`) could use `shell/devicePref.ts`.
-- Step 10: picking in a single-choice picker sheet closes without the slide; sheets don't trap Tab on a narrow desktop window. ~~Return in the filter field closes without the slide; a long "Filter <project>" title at AX sizes on 320 pt; the filter hint's size and wording~~ done in step 12.
+- ~~Step 15 found: `useAnchoredPopup` doesn't re-place an open menu on resize; ActionPopup, SortSheet's direction menu and ViewOptions could share one portaled menu.~~ Done in step 16.
+- ~~Step 13 found: a document-level Escape doesn't reach the add card's pickers (only a key inside `form.editor` does), another case for step 12's Escape stack; the picker reads the all-day time itself rather than the editor view carrying it; three older localStorage wrappers (`showSubtasks.ts`, `completion.ts`, `theme.ts`) could use `shell/devicePref.ts`.~~ Taken up in step 17 (B, D).
+- ~~Step 10: picking in a single-choice picker sheet closes without the slide; sheets don't trap Tab on a narrow desktop window.~~ Taken up in step 17 (C). ~~Return in the filter field closes without the slide; a long "Filter <project>" title at AX sizes on 320 pt; the filter hint's size and wording~~ done in step 12.
 
 **Design nits left from step 4's reviews**
 - ~~"Completed" is 14 px beside 17 px section headings.~~ Done in step 6.

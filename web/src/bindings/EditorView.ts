@@ -35,6 +35,12 @@ has_due: boolean,
  */
 has_time: boolean, 
 /**
+ * The all-day reminder time (`HH:MM`) when the shown values have a due
+ * without a time and the setting is on; `None` otherwise. What a task
+ * with no time counts its reminders back from.
+ */
+all_day_time: string | null, 
+/**
  * The location menu's selected value.
  */
 location: string, location_text: string, locations: Array<LocationChoice>, priority_text: string, labels_text: string, repeat_options: Array<[string, string]>, 
