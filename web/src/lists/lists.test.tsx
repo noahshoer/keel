@@ -13,7 +13,7 @@ import { loadCoreForTests } from "../test/wasm";
 import { CardList } from "./CardList";
 import { CompletedRow } from "./CompletedRow";
 import { LocationsContext } from "./locations";
-import type { RowLocation } from "./rowLayout";
+import type { RowPlace } from "./rowLayout";
 import { TaskRow } from "./TaskRow";
 
 beforeAll(() => {
@@ -64,7 +64,7 @@ function renderRow(
   opts: {
     reminders?: Reminder[];
     progress?: CardRow["progress"];
-    location?: RowLocation | null;
+    location?: RowPlace | null;
     labels?: Label[];
   } = {},
 ) {
@@ -73,7 +73,7 @@ function renderRow(
     <TaskRow
       row={row(task, opts.progress ?? null)}
       today={today}
-      location={opts.location === undefined ? { project: "Home", section: null } : opts.location}
+      location={opts.location === undefined ? { name: "Home", sub: null } : opts.location}
       labels={opts.labels ?? fx.labels}
       reminders={opts.reminders ?? []}
       onChanged={onChanged}
@@ -148,7 +148,7 @@ it("a repeating task comes back on when its next date arrives", async () => {
     <TaskRow
       row={row(next)}
       today={today}
-      location={{ project: "Home", section: null }}
+      location={{ name: "Home", sub: null }}
       labels={fx.labels}
       reminders={[]}
       onChanged={() => {}}
@@ -163,7 +163,7 @@ it("due chips are coloured by keel-core's bucket", () => {
       <TaskRow
         row={row(fixture("t-taxes"))}
         today={today}
-        location={{ project: "Inbox", section: null }}
+        location={{ name: "Inbox", sub: null }}
         labels={[]}
         reminders={[]}
         onChanged={() => {}}
@@ -171,7 +171,7 @@ it("due chips are coloured by keel-core's bucket", () => {
       <TaskRow
         row={row(fixture("t-laundry"))}
         today={today}
-        location={{ project: "Home", section: null }}
+        location={{ name: "Home", sub: null }}
         labels={[]}
         reminders={[]}
         onChanged={() => {}}
@@ -289,7 +289,7 @@ it("the when group gets its own row above labels and project", () => {
 
 it("the project shows on every row, with its section apart so it can shorten first", () => {
   const { container } = renderRow(fixture("t-laundry"), {
-    location: { project: "Home", section: "Chores" },
+    location: { name: "Home", sub: "Chores" },
   });
   const project = container.querySelector(".task-project");
   expect(project?.textContent).toBe("Home / Chores");
@@ -338,7 +338,7 @@ it("a label with no record still shows, in the default group", () => {
 it("beside a long project the when group never shortens, the project does", () => {
   const task = { ...fixture("t-laundry"), labels: [] };
   const { container } = renderRow(task, {
-    location: { project: "A very long project name indeed", section: "A long section" },
+    location: { name: "A very long project name indeed", sub: "A long section" },
   });
   expect(container.querySelector(".task-when")?.className).not.toContain("row-shrink");
   expect(container.querySelector(".task-project")?.className).toContain("row-shrink");
@@ -410,6 +410,7 @@ it("a card whose head doesn't match shows it as context, with its sub-task rows"
       cards={[{ head: row(parent, { done: 0, total: 1 }), head_matches: false, rows: [row(sub)] }]}
       today={today}
       locations={new Map()}
+      page={{ names: true, sectionHeads: true }}
       labels={[]}
       reminders={[]}
       onChanged={() => {}}
@@ -488,6 +489,7 @@ it("a card head opens its task", () => {
       ]}
       today={today}
       locations={new Map()}
+      page={{ names: true, sectionHeads: true }}
       labels={fx.labels}
       reminders={[]}
       onChanged={() => {}}

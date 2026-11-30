@@ -471,6 +471,8 @@ it("while it loads: the title and Back at once; the status line from the start, 
   expect(screen.getByRole("status")).toBe(status);
   expect(status.textContent).toBe("Loading settings");
   expect(document.querySelector(".modal-loading")).not.toBeNull();
+  // HIG step 18 (B2): the iOS activity indicator, eight spokes.
+  expect(document.querySelectorAll(".modal-loading > i")).toHaveLength(8);
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(onClose).toHaveBeenCalledTimes(1);
 });

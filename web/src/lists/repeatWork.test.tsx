@@ -31,7 +31,7 @@ function Row({ labels, tick }: { labels: string[]; tick: number }) {
       <TaskRow
         row={{ task: { ...base, labels }, progress: null }}
         today={`2026-11-0${tick}`}
-        location={{ project: "Home", section: null }}
+        location={{ name: "Home", sub: null }}
         labels={fx.labels}
         reminders={[]}
         onChanged={() => {}}

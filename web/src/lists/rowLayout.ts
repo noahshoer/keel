@@ -5,13 +5,11 @@ import { allDone } from "../core";
 
 export type RowLocation = { project: string; section: string | null };
 
+/** A row's place line: the name, and what follows it after a slash. */
+export type RowPlace = { name: string; sub: string | null };
+
 /** The fallback when a task's project can't be found. */
 export const INBOX_LOCATION: RowLocation = { project: "Inbox", section: null };
-
-/** The bottom of a row: labels share the project's row unless a when group needs its own. */
-export function bottomLayout(hasWhen: boolean, hasLabels: boolean): "one-row" | "two-rows" {
-  return hasWhen && hasLabels ? "two-rows" : "one-row";
-}
 
 export function subtaskState(p: Progress): "none" | "some" | "all" {
   if (p.done === 0) return "none";
@@ -48,19 +46,24 @@ export function showsSectionHeads(groups: readonly SortField[]): boolean {
  * section headings already do, unless its headings are by something else, where
  * a row keeps its section (shown alone, in the name's place).
  */
-export function rowLocation(l: RowLocation, page: RowPage): RowLocation | null {
-  if (page.names) return l;
-  if (!page.sectionHeads && l.section !== null) return { project: l.section, section: null };
+export function rowLocation(l: RowLocation, page: RowPage): RowPlace | null {
+  if (page.names) return placeOf(l);
+  if (!page.sectionHeads && l.section !== null) return { name: l.section, sub: null };
   return null;
 }
 
+/** A task's project and section as a place line. */
+export function placeOf(l: RowLocation): RowPlace {
+  return { name: l.project, sub: l.section };
+}
+
 /** Task `id`'s project part on `page`, looked up in `locations` (the Inbox when it isn't there). */
-export function rowLocationOf(locations: Map<Id, RowLocation>, id: Id, page: RowPage): RowLocation | null {
+export function rowLocationOf(locations: Map<Id, RowLocation>, id: Id, page: RowPage): RowPlace | null {
   return rowLocation(locations.get(id) ?? INBOX_LOCATION, page);
 }
 
-export function locationText(l: RowLocation): string {
-  return l.section === null ? l.project : `${l.project} / ${l.section}`;
+export function locationText(l: RowPlace): string {
+  return l.sub === null ? l.name : `${l.name} / ${l.sub}`;
 }
 
 /** Each task's project and section. Falls back to the Inbox's name. */

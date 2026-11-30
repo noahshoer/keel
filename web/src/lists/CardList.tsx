@@ -1,13 +1,12 @@
 // Lists as cards (crates/ui/src/cards.rs): each top-level task is a card,
 // and in dated views the sub-tasks that match sit inside their parent's card.
-import { type ReactNode, useContext, useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import type { Card, CardRow, Id, Label, Reminder } from "../bindings";
 import { ChevronRightIcon, FlagFilledIcon } from "../shell/icons";
 import { useTaskNav } from "../taskview/nav-context";
 import { dueChip, FLAG_CLASS } from "./chips";
-import { RowPageContext } from "./locations";
 import { useFreshIds, useGrowIn } from "./presence";
-import { type RowLocation, rowLocationOf } from "./rowLayout";
+import { type RowLocation, type RowPage, rowLocationOf } from "./rowLayout";
 import { SubtaskProgress } from "./SubtaskProgress";
 import { TaskRow } from "./TaskRow";
 
@@ -43,6 +42,7 @@ export function CardList({
   cards,
   today,
   locations,
+  page,
   labels,
   reminders,
   onChanged,
@@ -51,11 +51,12 @@ export function CardList({
   today: string;
   /** Each task's project and section. */
   locations: Map<Id, RowLocation>;
+  /** What the page already says about where its tasks are; rows leave that out. */
+  page: RowPage;
   labels: Label[];
   reminders: Reminder[];
   onChanged: () => void;
 }) {
-  const page = useContext(RowPageContext);
   const where = (id: Id) => rowLocationOf(locations, id, page);
   // A card that wasn't here last time (a new task, one moved in) grows in.
   const fresh = useFreshIds(cards.map((c) => c.head.task.id));

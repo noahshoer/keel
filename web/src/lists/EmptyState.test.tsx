@@ -54,7 +54,14 @@ const card = (id: string): Card => {
 it("grows in a card that arrives, and not the ones already there", () => {
   const animate = vi.fn();
   Element.prototype.animate = animate as unknown as Element["animate"];
-  const props = { today: "2026-11-06", locations: new Map(), labels: [], reminders: [], onChanged: () => {} };
+  const props = {
+    today: "2026-11-06",
+    locations: new Map(),
+    page: { names: true, sectionHeads: true },
+    labels: [],
+    reminders: [],
+    onChanged: () => {},
+  };
   const list = (ids: string[]) => (
     <TaskNavProvider all={fx.tasks}>
       <CardList cards={ids.map(card)} {...props} />

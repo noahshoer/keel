@@ -2,10 +2,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as fx from "../ipc/fixtures";
 import { loadCoreForTests } from "../test/wasm";
 import {
-  bottomLayout,
   hiddenCount,
   INBOX_LOCATION,
   locationsOf,
+  placeOf,
   ringDash,
   rowLocation,
   rowLocationOf,
@@ -15,17 +15,6 @@ import {
 
 beforeAll(() => {
   loadCoreForTests();
-});
-
-describe("bottomLayout", () => {
-  it.each([
-    [false, false, "one-row"],
-    [true, false, "one-row"],
-    [false, true, "one-row"],
-    [true, true, "two-rows"],
-  ] as const)("when %s, labels %s: %s", (hasWhen, hasLabels, want) => {
-    expect(bottomLayout(hasWhen, hasLabels)).toBe(want);
-  });
 });
 
 describe("subtaskState", () => {
@@ -91,8 +80,12 @@ describe("rowLocation", () => {
   const loose = { project: "Home", section: null };
 
   it("pages that mix projects name the project and section", () => {
-    expect(rowLocation(chores, { names: true, sectionHeads: false })).toEqual(chores);
-    expect(rowLocation(chores, { names: true, sectionHeads: true })).toEqual(chores);
+    expect(rowLocation(chores, { names: true, sectionHeads: false })).toEqual({
+      name: "Home",
+      sub: "Chores",
+    });
+    expect(rowLocation(chores, { names: true, sectionHeads: true })).toEqual({ name: "Home", sub: "Chores" });
+    expect(rowLocation(loose, { names: true, sectionHeads: true })).toEqual({ name: "Home", sub: null });
   });
 
   it("a project's own page with its section headers names neither", () => {
@@ -101,11 +94,15 @@ describe("rowLocation", () => {
   });
 
   it("a project page headed by something else keeps the row's section", () => {
-    expect(rowLocation(chores, { names: false, sectionHeads: false })).toEqual({
-      project: "Chores",
-      section: null,
-    });
+    expect(rowLocation(chores, { names: false, sectionHeads: false })).toEqual({ name: "Chores", sub: null });
     expect(rowLocation(loose, { names: false, sectionHeads: false })).toBeNull();
+  });
+});
+
+describe("placeOf", () => {
+  it("names the project, with the section after it", () => {
+    expect(placeOf({ project: "Home", section: "Chores" })).toEqual({ name: "Home", sub: "Chores" });
+    expect(placeOf(INBOX_LOCATION)).toEqual({ name: "Inbox", sub: null });
   });
 });
 
@@ -127,12 +124,15 @@ describe("rowLocationOf", () => {
   const locations = new Map([["t1", { project: "Home", section: "Chores" }]]);
   it("looks the task up and applies the page's rule", () => {
     expect(rowLocationOf(locations, "t1", { names: true, sectionHeads: true })).toEqual({
-      project: "Home",
-      section: "Chores",
+      name: "Home",
+      sub: "Chores",
     });
     expect(rowLocationOf(locations, "t1", { names: false, sectionHeads: true })).toBeNull();
   });
   it("a task it can't find is in the Inbox", () => {
-    expect(rowLocationOf(locations, "nope", { names: true, sectionHeads: true })).toEqual(INBOX_LOCATION);
+    expect(rowLocationOf(locations, "nope", { names: true, sectionHeads: true })).toEqual({
+      name: "Inbox",
+      sub: null,
+    });
   });
 });

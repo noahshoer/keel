@@ -279,8 +279,10 @@ it("with Show completed on, the room for the floating add button comes after the
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" }, true);
   await waitFor(() => expect(titles(container)).toContain("Completed"));
   const body = container.querySelector(".list-body") as Element;
-  expect(body.lastElementChild?.className).toBe("fab-spacer");
-  expect(container.querySelectorAll(".fab-spacer")).toHaveLength(1);
+  expect(body.parentElement?.classList.contains("fab-room")).toBe(true);
+  // The room is the page's own bottom padding, so the completed list is its last child.
+  expect(body.lastElementChild?.querySelector(".completed")).not.toBeNull();
+  expect(container.querySelector(".fab-spacer")).toBeNull();
 });
 
 it("a label or filter page's ••• has no Add section", async () => {
@@ -290,16 +292,12 @@ it("a label or filter page's ••• has no Add section", async () => {
   expect(entries).toEqual(["Edit", "Delete"]);
 });
 
-it("the room for the floating add button is at the end of the page, not between the view's add row and its sections", async () => {
+it("the room for the floating add button is the list body's bottom padding, not an element between the view's add row and its sections", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
-  const spacers = container.querySelectorAll(".fab-spacer");
-  expect(spacers).toHaveLength(1);
-  const spacer = spacers[0] as Element;
-  const follows = (el: Element | null) =>
-    el !== null && Boolean(el.compareDocumentPosition(spacer) & Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(follows(container.querySelector(".view-add"))).toBe(true);
-  expect(follows(container.querySelector(".section-block"))).toBe(true);
-  expect(follows(container.querySelector(".add-section-row"))).toBe(true);
+  expect(container.querySelectorAll(".list-scroll.fab-room > .list-body")).toHaveLength(1);
+  expect(container.querySelector(".fab-spacer")).toBeNull();
+  const body = container.querySelector(".list-body") as Element;
+  expect(body.lastElementChild?.classList.contains("add-section-row")).toBe(true);
 });
 
 it("tapping outside the Add section field closes it and brings the row back, dropping what was typed", async () => {

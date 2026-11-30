@@ -35,6 +35,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 15 | [15-top-bar.md](hig-design/15-top-bar.md) | One View options menu in the top bar | 11, 14 | done (design/hig, 2026-11-29; B, every width; [artifact](https://claude.ai/artifact/TLFLH736qNzFDL9HoyfTif), [plan](2026-11-29-top-bar.md)) |
 | 16 | [16-anchored-popups.md](hig-design/16-anchored-popups.md) | One anchored popup for menus and popovers; placed again on resize | 15 | done (design/hig, 2026-11-29; [plan](2026-11-29-anchored-popups.md)) |
 | 17 | [17-leftovers.md](hig-design/17-leftovers.md) | Leftovers: the grey parent card, one Escape order, picker slide and Tab trap, all-day time and device prefs | 10–16 | done (design/hig, 2026-11-29; A: B, head left out; [artifact](https://claude.ai/artifact/MMY4jJjLjVnPY1qhLYFAkr), [plan](2026-11-29-leftovers.md)) |
+| 18 | [18-last-leftovers.md](hig-design/18-last-leftovers.md) | The last leftovers: search field at the largest sizes, Settings spinner, pressed dim's release, step 4's code cleanups | 1–17 | done (design/hig, 2026-11-30; A1, B2, C1; [artifact](https://claude.ai/artifact/2Rz3ehBJVhPSn7o2m54S16)) |
 
 ## Why this order
 
@@ -49,6 +50,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
 
 **Phone checks (only the phone can show)**
+- Step 18: the pressed fade under a real finger; the Settings spinner on a slow first open; the Search field at AX4 / AX5.
 - Step 17: the single-choice picker sheets' slide under a real finger (a second tap during it does nothing); Tab / Shift+Tab and Escape with a hardware keyboard in sheets and over the add card; A with real data (a sub-task moved alone, filtered and with "Show sub-tasks").
 - Step 16: an open menu while the phone rotates stays under its button.
 - Step 15: View options and its menu under a real finger; the filter sheet from the menu raising the keyboard; the collapsed title's one-time re-cut with real long names; VoiceOver on "View options" (its description), "Filter, odd" and "Show completed, checkbox"; the tint in daylight.
@@ -63,6 +65,7 @@ What finished steps left behind. A step that touches the same code picks its ite
 - Step 4: the pressed dim under a real finger; the Settings spinner on a slow first open; Settings' swipe back while it loads; the 12 pt title gap and the + room with real data.
 
 **Bugs found along the way (not caused by a step)**
+- ~~`scripts/sim-checks/settings.js` still opens Settings through the drawer's `.menu-btn` (gone since step 14) and logs nothing.~~ Step 18: opens from Browse.
 - ~~The long-press dim stops under the page header; the task view's ••• menu sits 8 pt from the edge.~~ Step 11 follow-up: both fixed.
 - ~~The header stalls half-collapsed on a short page (Home with Completed shown at 375 scrolls ~30 px; the shrinking title sits beside ☰ under the icons). `web/src/screens/headScroll.ts`. Fits step 15 (top bar).~~ Step 14: the collapse finishes within a short page's range.
 - ~~A card on a project page can show another project's parent as a grey context head (a sub-task moved on its own), with nothing saying which project it's from. `CardHead` in `web/src/lists/CardList.tsx`.~~ Taken up in step 17 (A).
@@ -76,12 +79,12 @@ What finished steps left behind. A step that touches the same code picks its ite
 **Design nits left from step 4's reviews**
 - ~~"Completed" is 14 px beside 17 px section headings.~~ Done in step 6.
 - ~~The desktop title gap is still 2 px at 900 px and up (step 4 only moved the phone's).~~ Step 15: 12 px at every width.
-- "Search tasks" clips again from AX3 on a 375 pt phone (the field's text has no size cap).
+- ~~"Search tasks" clips again from AX3 on a 375 pt phone (the field's text has no size cap).~~ Step 18 (A; it clips from AX4).
 - ~~Focus falls to `body` when the window crosses 900 px with Settings' dismiss button focused (Back and × swap).~~ Step 7: doesn't reproduce; guarded by a test.
-- The light theme's spinner track is faint (`--divider`); the pressed dim has no fade-back.
+- ~~The light theme's spinner track is faint (`--divider`); the pressed dim has no fade-back.~~ Step 18 (B, C).
 
 **Code cleanups deferred from step 4's /simplify**
-- Pass the page's row rule as mapped props instead of `RowPageContext`.
-- A `{ name, sub }` shape for a row's location, instead of `rowLocation` putting a lone section in `project`.
-- Turn `.fab-spacer` into `.list-body` bottom padding.
-- Collapse TaskRow's two bottom-row branches (and maybe `bottomLayout`).
+- ~~Pass the page's row rule as mapped props instead of `RowPageContext`.~~ Step 18 (D).
+- ~~A `{ name, sub }` shape for a row's location, instead of `rowLocation` putting a lone section in `project`.~~ Step 18 (D).
+- ~~Turn `.fab-spacer` into `.list-body` bottom padding.~~ Step 18 (D).
+- ~~Collapse TaskRow's two bottom-row branches (and maybe `bottomLayout`).~~ Step 18 (D).

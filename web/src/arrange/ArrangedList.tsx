@@ -6,13 +6,14 @@ import type { CSSProperties } from "react";
 import type { Id, Label, PageGroup, Reminder } from "../bindings";
 import { labelColorVar } from "../editor/labelColors";
 import { CardList } from "../lists/CardList";
-import type { RowLocation } from "../lists/rowLayout";
+import type { RowLocation, RowPage } from "../lists/rowLayout";
 import { TagSmallIcon } from "../shell/icons";
 
 export function ArrangedList({
   groups,
   today,
   locations,
+  page,
   labels,
   reminders,
   onChanged,
@@ -21,6 +22,7 @@ export function ArrangedList({
   groups: PageGroup[];
   today: string;
   locations: Map<Id, RowLocation>;
+  page: RowPage;
   labels: Label[];
   reminders: Reminder[];
   onChanged: () => void;
@@ -52,6 +54,7 @@ export function ArrangedList({
           cards={group.cards}
           today={today}
           locations={locations}
+          page={page}
           labels={labels}
           reminders={reminders}
           onChanged={onChanged}

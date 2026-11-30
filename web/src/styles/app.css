@@ -311,7 +311,10 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 @media (hover: hover) { .icon-btn:hover { background: var(--icon-hover); color: var(--text); } }
 /* Pressed, a button's contents dim (HIG: pressed controls dim or highlight, they don't grow); on touch its highlight shows too (below). */
 .icon-btn, .view-toggle, .tv-round { -webkit-tap-highlight-color: transparent; }
-.icon-btn:active > *, .view-toggle:active > *, .tv-round:active > * { opacity: .45; }
+.icon-btn:active > *, .view-toggle:active > *, .tv-round:active > * { opacity: .45; transition: none; }
+/* Let go, it fades back (HIG step 18, C1); pressing still dims at once (above). */
+.icon-btn > *, .view-toggle > *, .tv-round > * { transition: opacity .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .icon-btn > *, .view-toggle > *, .tv-round > * { transition: none; } }
 
 /* Main pane: a rounded card floating on the app background */
 .main { --page-bg: var(--page); flex: 1; min-width: 0; display: flex; overflow: hidden; background: var(--page-bg); margin: 8px 8px 8px 0;
@@ -325,6 +328,8 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 /* Both edges: a scrollbar that takes up room leaves the list centered under the header. */
 .list-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; }
 .list-body { max-width: 820px; margin: 0 auto; padding: 0 48px 96px; }
+/* Room under the last row of the page, completed ones included, so the floating add button (and on the phone the tab bar) doesn't cover it: the 96px plus 88px. */
+.list-scroll.fab-room > .list-body { padding-bottom: 184px; }
 /* Touch: a short list still scrolls and bounces. One pixel over is enough, and
    a mouse would get a scrollbar for it. */
 @media (pointer: coarse) { .list-scroll > .list-body { min-height: calc(100% + 1px); } }
@@ -477,7 +482,6 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .streak-panel input:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--focus-ring); }
 
 /* Add task */
-.fab-spacer { height: 88px; }
 .fab { position: absolute; z-index: 5; right: 18px; bottom: calc(26px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center;
   width: 58px; height: 58px; padding: 0; border: none; border-radius: 50%; background: var(--accent); color: #fff; cursor: pointer;
   box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .12s var(--ease); }
@@ -879,6 +883,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .section-head .icon-btn svg { width: 20px; height: 20px; }
   /* Fields read at full size, and iOS doesn't zoom into them. */
   input:not([type="checkbox"]), textarea, select { font-size: calc(16rem / 17); }
+  /* The Search field holds its text at AX1's size (HIG step 18, A1); 16 px at the default, so iOS still doesn't zoom. */
+  input.search-input { font-size: min(16rem / 17, 26px); }
   .project-input, .search-input, .time-input { min-height: 44px; }
   .project-input { padding: 10px 12px; }
   /* The custom scrollbar draws nothing on iOS but still takes 10px from some of the sidebar's rows. */
@@ -1299,7 +1305,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .search-box { position: relative; display: flex; align-items: center; margin: 6px 0 14px; }
 .search-icon { position: absolute; left: 13px; display: inline-flex; color: var(--icon); pointer-events: none; }
 .search-input { width: 100%; height: 42px; padding: 0 40px 0 40px; border: none; border-radius: 999px;
-  font-size: calc(16rem / 17); outline: none; background: var(--field-fill); color: var(--text); transition: background .16s;
+  /* Grows with the text size up to AX1's (a 28 px root), then holds, so "Search tasks" fits the field (HIG step 18, A1). */
+  font-size: min(16rem / 17, 26px); outline: none; background: var(--field-fill); color: var(--text); transition: background .16s;
   -webkit-appearance: none; appearance: none; }
 .search-scope { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: calc(13rem / 17); }
 .scope-chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 10px; border: none;
@@ -1409,9 +1416,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .modal-close { margin-left: auto; }
 /* Settings renders either Back or × (Settings.tsx); Back shows wherever it's rendered. */
 .modal .back-btn { display: inline-flex; }
-/* Settings while it loads (shown after 300ms): a small spinner under the title. */
-.modal-loading { width: 22px; height: 22px; margin: 40px auto 0; border-radius: 50%; border: 2.5px solid var(--divider);
-  border-top-color: var(--muted); animation: spin .8s linear infinite; }
+/* Settings while it loads (shown after 300ms): the iOS activity indicator under the title, eight spokes
+   fading round (HIG step 18, B2), each placed by its --i. */
+.modal-loading { position: relative; width: 22px; height: 22px; margin: 40px auto 0; animation: spin 1s steps(8) infinite; }
+.modal-loading > i { position: absolute; left: 9.75px; top: 0; width: 2.5px; height: 6.5px; border-radius: 1.25px; background: var(--muted);
+  transform-origin: 1.25px 11px; transform: rotate(calc(var(--i) * 45deg)); opacity: calc(.25 + var(--i) * .107); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .modal-status { text-align: center; margin: 24px 0 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -1519,13 +1528,13 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .tab-btn:active > *, .tab-search:active > * { opacity: .45; }
   /* The + sits 14px above the bar, and the list ends clear of both. */
   .fab { right: 16px; bottom: calc(max(8px, env(safe-area-inset-bottom) - 10px) + 62px + 14px); }
-  .fab-spacer { height: 164px; }
   /* Search dragged in (searchDrag.ts): once it has landed its screen sits at --push px from the left edge, over the copy of the page it leaves; "settle" runs the rest at the slide's pace. */
   .app[data-push-drag] .main:has(.search-input) { transform: translateX(var(--push, 100%)); box-shadow: -10px 0 30px rgba(0,0,0,.25); }
   .app[data-push-drag="settle"] .main:has(.search-input) { transition: transform .36s var(--ease-sheet); }
   .back-btn { display: inline-flex; }
   .main { margin: 0; border-radius: 0; box-shadow: none; }
   .list-body { padding: 0 16px 80px; }
+  .list-scroll.fab-room > .list-body { padding-bottom: 244px; }
   .view-head { padding: calc(10px + env(safe-area-inset-top)) 16px 0; }
   /* The icons get a row, menu to the left and the rest to the right, and the
      title gets the full width beneath. The toggle is its icon alone, sized
@@ -1562,7 +1571,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   /* iOS keeps its activity indicator turning under Reduce Motion; a still ring reads as broken. */
-  .modal-loading { animation: spin 1.6s linear infinite !important; }
+  .modal-loading { animation: spin 1.6s steps(8) infinite !important; }
 }
 /* Touch: tapped controls keep WebKit's sticky :hover, so hover styles are
    mouse-only (above); a brief press state gives touch its feedback. */

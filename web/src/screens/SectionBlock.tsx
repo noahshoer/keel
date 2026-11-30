@@ -13,7 +13,7 @@ import { addSection, addSectionGetId, deleteSection, moveTask, renameSection } f
 import { AddRow } from "../lists/AddRow";
 import { CardList } from "../lists/CardList";
 import { DropZone } from "../lists/DropZone";
-import { locationsOf } from "../lists/rowLayout";
+import { locationsOf, type RowPage } from "../lists/rowLayout";
 import { useCloseOnClickOutside } from "../shell/clickOutside";
 import { closeAndFocus } from "../shell/focus";
 import { sectionQuestion } from "../shell/listActions";
@@ -27,6 +27,7 @@ export function SectionBlock({
   cards,
   count,
   all,
+  page,
   loaded,
   today,
   reminders,
@@ -39,6 +40,8 @@ export function SectionBlock({
   count: number;
   /** Every task, for the rows' locations. */
   all: Task[];
+  /** What the page says about where its tasks are. */
+  page: RowPage;
   /** The lists the section's "+ Add task" editor picks from. */
   loaded: Pick<Loaded, "projects" | "sections" | "labels">;
   today: string;
@@ -105,6 +108,7 @@ export function SectionBlock({
         cards={cards}
         today={today}
         locations={locationsOf(all, loaded.projects, loaded.sections)}
+        page={page}
         labels={loaded.labels}
         reminders={reminders}
         onChanged={onChanged}

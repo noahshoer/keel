@@ -2,7 +2,7 @@
 // preferences, the completion mark, the Todoist import and diagnostics
 // logging. A full screen on the phone, a dialog on desktop. Notifications are
 // per device, so these never sync.
-import { type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
 import type { MenuKind, PlannedReminder, ReminderSettings, SettingMenu } from "../bindings";
 import { localToday } from "../clock";
 import { importLine, pickSetting, reminderMenus, upcomingWhen, weekStartMenu } from "../core";
@@ -44,6 +44,9 @@ const upcomingInto = (set: (r: PlannedReminder[]) => void): Promise<void> =>
  * line is there from the start, so VoiceOver reads its words when they come; the timer goes
  * with this once the settings arrive.
  */
+/** The activity indicator's eight spokes, in turn. */
+const SPOKES = [0, 1, 2, 3, 4, 5, 6, 7];
+
 function Loading({ failed }: { failed: boolean }) {
   const slow = useDelayed(300);
   if (failed)
@@ -54,7 +57,13 @@ function Loading({ failed }: { failed: boolean }) {
     );
   return (
     <>
-      {slow ? <div className="modal-loading" aria-hidden="true" /> : null}
+      {slow ? (
+        <div className="modal-loading" aria-hidden="true">
+          {SPOKES.map((i) => (
+            <i key={i} style={{ "--i": i } as CSSProperties} />
+          ))}
+        </div>
+      ) : null}
       <p className="modal-status sr-only" role="status">
         {slow ? "Loading settings" : ""}
       </p>

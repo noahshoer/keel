@@ -36,7 +36,7 @@ import { CompletionIconContext, FILL_MS, nextOnTap, OFF_MS, type Phase, sleep } 
 import { LocationsContext } from "./locations";
 import { MovePicker } from "./MovePicker";
 import { markCollapse } from "./presence";
-import { bottomLayout, type RowLocation } from "./rowLayout";
+import type { RowPlace } from "./rowLayout";
 import { StreakPanel } from "./StreakPanel";
 import { SubtaskProgress } from "./SubtaskProgress";
 import { TaskMenu } from "./TaskMenu";
@@ -87,7 +87,7 @@ export function TaskRow({
   row: CardRow;
   today: string;
   /** The task's project and section; null on a page that already says them (`rowLocation`). */
-  location: RowLocation | null;
+  location: RowPlace | null;
   /** Every label; a task's are grouped by their colors. */
   labels: Label[];
   /** Every task reminder; the row shows its own. */
@@ -207,15 +207,14 @@ export function TaskRow({
     </div>
   ) : null;
   const labelRow = groups.length > 0 ? <RowLabels groups={groups} /> : null;
-  // With one bottom row, the when group or else the labels share it with the project.
-  const bottom = whenGroup ?? labelRow;
+  // A when group and labels each take a row; otherwise whichever there is shares the project's.
+  const whenOwnRow = whenGroup !== null && labelRow !== null;
+  const bottom = whenOwnRow ? labelRow : (whenGroup ?? labelRow);
   const project =
     location === null ? null : (
       <span className="task-project row-shrink">
-        <span className="task-project-name">{location.project}</span>
-        {location.section !== null ? (
-          <span className="task-project-section">{` / ${location.section}`}</span>
-        ) : null}
+        <span className="task-project-name">{location.name}</span>
+        {location.sub !== null ? <span className="task-project-section">{` / ${location.sub}`}</span> : null}
       </span>
     );
 
@@ -259,15 +258,8 @@ export function TaskRow({
             </div>
           ) : null}
           {task.description ? <div className="task-desc">{task.description}</div> : null}
-          {bottomLayout(hasWhen, labelRow !== null) === "two-rows" ? (
-            <>
-              {whenGroup}
-              <div className="task-bottom">
-                {labelRow}
-                {project}
-              </div>
-            </>
-          ) : bottom !== null || project !== null ? (
+          {whenOwnRow ? whenGroup : null}
+          {bottom !== null || project !== null ? (
             <div className="task-bottom">
               {bottom}
               {project}

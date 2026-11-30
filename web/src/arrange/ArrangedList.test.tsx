@@ -33,6 +33,7 @@ const draw = (groups: PageGroup[]) =>
         groups={groups}
         today="2026-01-01"
         locations={new Map()}
+        page={{ names: true, sectionHeads: true }}
         labels={[]}
         reminders={[]}
         onChanged={() => {}}
