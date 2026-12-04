@@ -12,10 +12,12 @@ import type { View } from "../app/view";
 import type { Action, Id } from "../bindings";
 import { localToday } from "../clock";
 import { taskDetail } from "../core";
+import { HOLD_MS, installLongPress } from "../gestures/long-press";
 import { setStreak } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
 import { mockHandlers } from "../ipc/mock";
 import { stubMedia } from "../test/media";
+import { touch } from "../test/touch";
 import { loadCoreForTests } from "../test/wasm";
 import { TaskNavProvider } from "./nav";
 import { useTaskNav } from "./nav-context";
@@ -907,4 +909,82 @@ it("Escape closes the ••• menu", async () => {
   fireEvent.keyDown(document, { key: "Escape" });
   expect(within(top()).queryByText("Delete task")).toBeNull();
   expect(stack()).toBe("t-trip");
+});
+
+// A sub-task's row has the same menu as a list row: a long press or a right click (long-press.ts).
+const subRow = (name: string) =>
+  [...top().querySelectorAll<HTMLElement>(".tv-sub")].find(
+    (r) => r.querySelector(".task-content")?.textContent === name,
+  ) as HTMLElement;
+const menuItems = () => [...document.querySelectorAll(".task-menu .menu-label")].map((e) => e.textContent);
+
+it("a right click on a sub-task row opens the row menu with Move to…, and moving it saves", async () => {
+  const off = installLongPress(document);
+  try {
+    await show(["t-trip"]);
+    const sent = spyActions();
+    fireEvent.contextMenu(subRow("Print the tickets").querySelector(".tv-sub-body") as HTMLElement);
+    expect(menuItems()).toEqual(["Add sub-task", "Move to…", "Delete"]);
+    expect(subRow("Print the tickets").hasAttribute("data-lifted")).toBe(true);
+    fireEvent.click(screen.getByText("Move to…"));
+    fireEvent.click(within(document.querySelector(".move-picker") as HTMLElement).getByText("Home"));
+    await waitFor(async () => expect((await task("t-tickets"))?.project_id).toBe("p-home"));
+    expect(sent).toContainEqual(expect.objectContaining({ type: "task_move", id: "t-tickets" }));
+    // The view stays on its parent, and the row is back to rest.
+    expect(stack()).toBe("t-trip");
+    await waitFor(() => expect(subRow("Print the tickets").hasAttribute("data-lifted")).toBe(false));
+  } finally {
+    off();
+  }
+});
+
+it("a long press on a sub-task row opens the menu", async () => {
+  const off = installLongPress(document);
+  try {
+    await show(["t-trip"]);
+    const body = subRow("Print the tickets").querySelector(".tv-sub-body") as HTMLElement;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      touch("touchstart", body, 20, 20);
+      act(() => {
+        vi.advanceTimersByTime(HOLD_MS);
+      });
+      touch("touchend", body, 20, 20);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(menuItems()).toContain("Move to…");
+    expect(stack()).toBe("t-trip");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(document.querySelector(".task-menu")).toBeNull());
+  } finally {
+    off();
+  }
+});
+
+it("a plain tap on a sub-task row opens its view, with no menu", async () => {
+  const off = installLongPress(document);
+  try {
+    await show(["t-trip"]);
+    const body = subRow("Print the tickets").querySelector(".tv-sub-body") as HTMLElement;
+    touch("touchstart", body, 20, 20);
+    touch("touchend", body, 20, 20);
+    fireEvent.click(body);
+    expect(stack()).toBe("t-trip t-tickets");
+    expect(document.querySelector(".task-menu")).toBeNull();
+  } finally {
+    off();
+  }
+});
+
+it("Delete in a sub-task row's menu deletes it and the view drops the row", async () => {
+  const off = installLongPress(document);
+  try {
+    await show(["t-trip"]);
+    fireEvent.contextMenu(subRow("Print the tickets").querySelector(".tv-sub-body") as HTMLElement);
+    fireEvent.click(within(document.querySelector(".task-menu") as HTMLElement).getByText("Delete"));
+    await waitFor(() => expect(top().textContent).not.toContain("Print the tickets"));
+  } finally {
+    off();
+  }
 });

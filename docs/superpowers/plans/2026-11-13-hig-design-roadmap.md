@@ -36,6 +36,7 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 | 16 | [16-anchored-popups.md](hig-design/16-anchored-popups.md) | One anchored popup for menus and popovers; placed again on resize | 15 | done (design/hig, 2026-11-29; [plan](2026-11-29-anchored-popups.md)) |
 | 17 | [17-leftovers.md](hig-design/17-leftovers.md) | Leftovers: the grey parent card, one Escape order, picker slide and Tab trap, all-day time and device prefs | 10–16 | done (design/hig, 2026-11-29; A: B, head left out; [artifact](https://claude.ai/artifact/MMY4jJjLjVnPY1qhLYFAkr), [plan](2026-11-29-leftovers.md)) |
 | 18 | [18-last-leftovers.md](hig-design/18-last-leftovers.md) | The last leftovers: search field at the largest sizes, Settings spinner, pressed dim's release, step 4's code cleanups | 1–17 | done (design/hig, 2026-11-30; A1, B2, C1; [artifact](https://claude.ai/artifact/2Rz3ehBJVhPSn7o2m54S16)) |
+| 19 | [19-phone-findings.md](hig-design/19-phone-findings.md) | What the phone checks found: sheet scrolling, notification state, menu taps, title flash, section counts, moving a sub-task | 1–18 | done (design/hig, 2026-12-04) |
 
 ## Why this order
 
@@ -62,6 +63,7 @@ What finished steps left behind. A step that touches the same code picks its ite
 - Fine as is: the theme control doesn't fit at the largest text size (Noah: not now); the app doesn't rotate (Noah: fine).
 
 **Phone checks (only the phone can show)**
+- Step 19: a tap outside a menu only closes it; a long press on the task view's ••• selects nothing (and whether it opens the menu); the sub-task row menu's Move to… under a finger.
 - Step 18: the pressed fade under a real finger; the Settings spinner on a slow first open; the Search field at AX4 / AX5.
 - Step 17: the single-choice picker sheets' slide under a real finger (a second tap during it does nothing); Tab / Shift+Tab and Escape with a hardware keyboard in sheets and over the add card; A with real data (a sub-task moved alone, filtered and with "Show sub-tasks").
 - Step 16: an open menu while the phone rotates stays under its button.

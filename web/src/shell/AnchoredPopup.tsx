@@ -19,6 +19,8 @@ type Anchoring = {
   close: () => void;
   /** Whether any scroll closes it (the default). */
   closeOnScroll?: boolean;
+  /** Whether the tap that closes it is kept from what's underneath (menus: yes; the default is no). */
+  swallowOutside?: boolean;
   /** Placed again when this changes (its size does). */
   layoutKey?: unknown;
   className: string;
@@ -32,13 +34,14 @@ export function AnchoredPopup({
   toggle,
   close,
   closeOnScroll = true,
+  swallowOutside = false,
   layoutKey,
   className,
   children,
   ...box
 }: AnchoredPopupProps) {
   const popup = useRef<HTMLDivElement>(null);
-  useAnchoredPopup({ anchor, popup, toggle, close, layoutKey, closeOnScroll });
+  useAnchoredPopup({ anchor, popup, toggle, close, layoutKey, closeOnScroll, swallowOutside });
   return createPortal(
     <div ref={popup} className={className} {...box}>
       {children}
@@ -60,7 +63,7 @@ export function AnchoredMenu({
   opener?: RefObject<HTMLElement | null> | undefined;
 }) {
   return (
-    <AnchoredPopup {...popup}>
+    <AnchoredPopup swallowOutside {...popup}>
       <MenuList label={label} items={items} close={popup.close} opener={opener ?? popup.toggle} />
     </AnchoredPopup>
   );

@@ -243,6 +243,27 @@ describe("swipes on the phone layout", () => {
     });
   const title = (c: HTMLElement) => c.querySelector(".view-title")?.textContent;
 
+  it("Back's still copy shows the page being left as it was: its back button, its title", async () => {
+    setWidth(390);
+    stubMediaLive({ wide: false });
+    try {
+      const { container } = render(<App />);
+      await screen.findByText("Do laundry");
+      const tabs = screen.getByRole("navigation", { name: "Tabs" });
+      fireEvent.click(within(tabs).getByRole("button", { name: "Browse" }));
+      await waitFor(() => expect(title(container)).toBe("Browse"));
+      fireEvent.click(within(container.querySelector(".sidebar.browse") as HTMLElement).getByText("Home"));
+      await waitFor(() => expect(title(container)).toBe("Home"));
+      fireEvent.click(container.querySelector("main.main .back-btn") as HTMLElement);
+      const copy = document.querySelector(".view-ghost");
+      expect(copy).not.toBeNull();
+      expect(copy?.querySelector(".view-head .back-btn")).not.toBeNull();
+      expect(copy?.querySelector(".view-head .view-title")?.textContent).toBe("Home");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("a swipe right on a tab's first page does nothing; on a page opened from Browse it goes back", async () => {
     setWidth(390);
     stubMediaLive({ wide: false });

@@ -1,4 +1,4 @@
-// Long press on a task row, a section's header or a sidebar row (touch only). Held
+// Long press on a task row, a section's header, a sidebar row or a sub-task row in the task view (touch only). Held
 // for half a second, a section's header or a sidebar row is sent `ROW_PRESS`, which
 // opens its menu. A task is sent `ROW_HOLD` (it lifts, and may be dragged from there,
 // drag.ts) and then `ROW_PRESS` (its menu, `TaskMenu`), with the finger still down; a
@@ -12,10 +12,10 @@ import { haptic } from "../shell/haptics";
 /** How long a finger holds still on a row before it is a long press (ms). */
 export const HOLD_MS = 500;
 const SLOP = 10;
-const ROWS = ".task-row, .nav-item, .section-row";
+const ROWS = ".task-row, .nav-item, .section-row, .tv-sub";
 const ACTIONS = ".task-actions, .row-menu";
 
-/** Sent to a task, a section's header or a sidebar row to open its menu: by a long press or a right click. */
+/** Sent to a task, a section's header, a sidebar row or a task view's sub-task row to open its menu: by a long press or a right click. */
 export const ROW_PRESS = "keel-row-press";
 /** Sent to a task once it has been held (detail: where the finger is): it lifts, and may be dragged. */
 export const ROW_HOLD = "keel-row-hold";

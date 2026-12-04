@@ -93,6 +93,7 @@ export function ActionPopup({
       toggle={toggle}
       close={close}
       layoutKey={step}
+      swallowOutside
       className="popover menu row-menu action-menu"
       // Keeps a click in the portal from reaching the row.
       onClick={(e) => e.stopPropagation()}

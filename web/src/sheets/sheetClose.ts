@@ -5,7 +5,7 @@
 //   release rules are the drawer's `panCommits`: past halfway or a flick) and
 //   carries on off the screen, or springs back.
 // A swipe that starts in content scrolled down scrolls it, and one in a
-// focused field or on a wheel (`data-pan-own`) is the field's or the wheel's. Reduce Motion: no slide, the sheet goes at
+// focused field, on a wheel (`data-pan-own`) or on a row that scrolls sideways is the field's, the wheel's or the row's. Reduce Motion: no slide, the sheet goes at
 // once and a short swipe snaps back. Nothing swipes at 900 px and up.
 import { installPan } from "../gestures/pan";
 import { FIELD } from "../gestures/sheet";
@@ -26,6 +26,16 @@ const OWN_PAN = "[data-pan-own]";
 function scrolledAbove(target: Element, sheet: HTMLElement): boolean {
   for (let e: Element | null = target; e && e !== sheet.parentElement; e = e.parentElement) {
     if (e.scrollTop > 0) return true;
+  }
+  return false;
+}
+
+/** Whether anything from `target` up to `sheet` scrolls sideways (the filter sheet's chip row): a drag there is its. */
+function scrollsSideways(target: Element, sheet: HTMLElement, win: Window): boolean {
+  for (let e: Element | null = target; e && e !== sheet.parentElement; e = e.parentElement) {
+    if (e.scrollWidth <= e.clientWidth) continue;
+    const x = win.getComputedStyle(e).overflowX;
+    if (x === "auto" || x === "scroll") return true;
   }
   return false;
 }
@@ -81,7 +91,7 @@ export function installSheetClose(
     const field = t.closest(FIELD);
     if (field?.contains(doc.activeElement)) return null;
     if (t.closest(OWN_PAN)) return null;
-    if (scrolledAbove(t, sheet)) return null;
+    if (scrolledAbove(t, sheet) || scrollsSideways(t, sheet, win)) return null;
     const range = sheet.offsetHeight;
     return {
       axis: "y",

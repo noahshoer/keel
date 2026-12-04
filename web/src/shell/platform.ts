@@ -13,6 +13,17 @@ export function detect(platform: string, touchPoints: number, userAgent: string)
   return "other";
 }
 
+/** Whether this is an iPhone or iPad (an iPad can report a Mac with touch points). */
+export function detectIos(platform: string, touchPoints: number, userAgent: string): boolean {
+  if (["iPhone", "iPad", "iPod"].some((m) => platform.includes(m) || userAgent.includes(m))) return true;
+  return platform.startsWith("Mac") && touchPoints > 1;
+}
+
+/** Whether the app runs on iOS now (read from the navigator each time, so tests can stub it). */
+export function isIos(): boolean {
+  return detectIos(navigator.platform ?? "", navigator.maxTouchPoints ?? 0, navigator.userAgent ?? "");
+}
+
 let current: Platform | null = null;
 
 /** This device's platform (read from the navigator once). */

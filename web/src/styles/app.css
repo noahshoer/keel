@@ -912,10 +912,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
     background: transparent; border: 2px dotted color-mix(in srgb, var(--text) 35%, transparent); }
   .add-row .plus svg { display: none; }
 }
-/* Touch: no text selection or callout from a long press anywhere in the lists or the sidebar (a hold on "Add task" selected across the page); fields still select. */
+/* Touch: no text selection or callout from a long press anywhere in the lists, the sidebar or the task view (.tv-sheet: a hold on its ••• selected text); fields still select. */
 @media (hover: none) {
-  .list-scroll, .view-head, .sidebar, .tv-scrim, .editor-scrim, .modal-scrim, .sheet-scrim, .sheet { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .list-scroll :is(input, textarea, [contenteditable]), .view-head :is(input, textarea, [contenteditable]), .sidebar :is(input, textarea, [contenteditable]), .sheet :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  .list-scroll, .view-head, .sidebar, .tv-scrim, .editor-scrim, .modal-scrim, .sheet-scrim, .sheet, .tv-sheet { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .list-scroll :is(input, textarea, [contenteditable]), .view-head :is(input, textarea, [contenteditable]), .sidebar :is(input, textarea, [contenteditable]), .sheet :is(input, textarea, [contenteditable]), .tv-sheet :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 }
 /* One line: titleFit.ts cuts between words, the ellipsis is for one huge word. */
 .view-head .view-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1257,7 +1257,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 @media (max-width: 899px) { .title-wrap.filter-field > .title-mirror, .title-wrap.filter-field > .title-input { font-size: calc(16rem / 17); line-height: 1.25; } }
 .filter-hint { color: var(--muted); font-size: calc(13rem / 17); line-height: calc(18 / 13); }
 /* Example terms under a filter field (HIG step 12): one row that scrolls sideways, each painted as the field paints it. */
-.filter-examples { display: flex; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.filter-examples { display: flex; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  /* Sideways only: a diagonal drag would otherwise scroll the sheet's body under it as well. */
+  touch-action: pan-x; }
 .filter-examples::-webkit-scrollbar { display: none; }
 /* In a sheet the row runs to its edges, so a chip cut off at the edge says there are more. */
 .filter-panel .filter-examples { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
@@ -1333,11 +1335,15 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .sheet-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.2); animation: fade-in .2s var(--ease); }
 .sheet { position: fixed; z-index: 61; left: 0; right: 0; bottom: var(--kb, 0px); max-height: min(80dvh, calc(var(--vv-h, 100dvh) - 24px));
   display: flex; flex-direction: column; padding: 0 16px; background: var(--app-bg); color: var(--text);
+  /* clip, not hidden: the box never scrolls (a focus can't shift it), only .sheet-body does; the box's own touches stay off the page. */
+  overflow: clip; overscroll-behavior: contain;
   border-radius: 26px 26px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18); animation: sheet-up .34s var(--ease-sheet); }
 /* .sheet-grabber is the task view's grabber (.tv-grabber). */
 /* The sheet takes the focus as it opens, for VoiceOver and the keyboard; its own box shows no ring (its controls do). */
 .sheet:focus { outline: none; }
 /* Equal sides keep the title centred; a long one ellipsizes before it reaches the buttons. */
+/* The grabber and title row don't scroll; a touch on them is the swipe-down's (sheetClose.ts), never the page's. */
+.sheet-grabber, .sheet-head { touch-action: none; }
 .sheet-head { flex: none; display: grid; grid-template-columns: 1fr minmax(0, max-content) 1fr; align-items: center; gap: 8px; min-height: 44px; }
 .sheet-title { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
   font-size: calc(17rem / 17); font-weight: 700; }
@@ -1346,7 +1352,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .sheet-action { justify-self: start; text-align: left; }
 .sheet-done { justify-self: end; font-weight: 600; }
 .sheet-action:active, .sheet-done:active { opacity: .45; }
-.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .sheet > .sheet-body { padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
 /* Room for a focused field's ring, which the body's scroll would clip at its sides. */
 .arrange-panel.sheet > .sheet-body { margin: 0 -4px; padding-inline: 4px; }
@@ -1439,6 +1445,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .setting-hint { font-size: calc(14rem / 17); line-height: calc(19 / 14); color: var(--secondary); margin-top: 2px; }
 .setting-warning { margin: 8px 0 4px; padding: 8px 10px; border-radius: var(--r); font-size: calc(12.5rem / 17);
   background: var(--p1-bg); color: var(--p1); }
+.setting-warning .setting-link { display: block; min-height: 44px; margin-top: 4px; padding: 0; border: none; background: none;
+  color: var(--p1); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .setting-group { transition: opacity .16s var(--ease); }
 .setting-group.disabled { opacity: .45; }
 .switch { position: relative; width: 40px; height: 24px; flex-shrink: 0; border: none; border-radius: 999px;
@@ -1810,3 +1818,6 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   /* The ⓘ's note takes the width, like the other popovers on touch, so large text keeps its lines. */
   [data-text-size="ax"] .popover.info-tip { width: calc(100vw - 16px); max-width: none; }
 }
+
+/* A sub-task row in the task view whose menu is open (SubtaskRow): held in the hover color. */
+.tv-sub[data-lifted] { background: var(--hover); }

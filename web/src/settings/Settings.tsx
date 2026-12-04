@@ -29,10 +29,10 @@ import {
   XIcon,
 } from "../shell/icons";
 import { useLayer } from "../shell/layers";
-import { useWideLayout } from "../shell/platform";
+import { isIos, useWideLayout } from "../shell/platform";
 import { THEMES, type Theme, themeName } from "../shell/theme";
 import { InfoTip } from "./InfoTip";
-import { BLOCKED, projectNameOf, remindersFoot, turnOn } from "./rules";
+import { blockedWarning, projectNameOf, remindersFoot, remindersShown, turnOn } from "./rules";
 import { useDelayed } from "./useDelayed";
 
 /** Loads the coming-up list (empty when it fails). */
@@ -193,9 +193,12 @@ function Switch({
   on,
   title,
   describedBy,
+  disabled = false,
   onClick,
 }: {
   on: boolean;
+  /** Can't be turned (the system blocks what it controls). */
+  disabled?: boolean;
   title: string;
   /** The footer that explains it. */
   describedBy?: string | undefined;
@@ -209,6 +212,7 @@ function Switch({
       aria-checked={on}
       aria-describedby={describedBy}
       title={title}
+      disabled={disabled}
       onClick={onClick}
     >
       <span className="knob" />
@@ -328,21 +332,25 @@ export function Settings({
 
   useEffect(() => {
     void (async () => {
-      const ok = <T,>(p: Promise<T>) =>
+      // A failed read leaves its part of the screen as it was; the diagnostics log says which.
+      const ok = <T,>(p: Promise<T>, what: string) =>
         p.then(
           (v) => ({ v }),
-          () => null,
+          (e: unknown) => {
+            diag.log(`settings: ${what} failed: ${diag.describe(e)}`);
+            return null;
+          },
         );
-      const s = await ok(invoke("get_reminder_settings", {}));
+      const s = await ok(invoke("get_reminder_settings", {}), "get_reminder_settings");
       if (s) {
         latest.current = s.v;
         setSettings(s.v);
       } else setFailed(true);
-      const p = await ok(invoke("notification_permission", {}));
+      const p = await ok(invoke("notification_permission", {}), "notification_permission");
       if (p) setPermission(p.v);
-      const c = await ok(invoke("reminders_when_closed", {}));
+      const c = await ok(invoke("reminders_when_closed", {}), "reminders_when_closed");
       if (c) setWhenClosed(c.v);
-      const d = await ok(invoke("diag_enabled", {}));
+      const d = await ok(invoke("diag_enabled", {}), "diag_enabled");
       if (d) setDiagOn(d.v);
       await upcomingInto(setUpcoming);
     })();
@@ -392,8 +400,11 @@ export function Settings({
 
   if (settings === null) return shell(<Loading failed={failed} />);
 
-  const enabled = settings.enabled;
-  const remindersNote = remindersFoot(permission, whenClosed);
+  const blocked = permission === "denied";
+  const enabled = remindersShown(settings.enabled, permission);
+  const ios = isIos();
+  const warning = blockedWarning(ios);
+  const remindersNote = remindersFoot(whenClosed);
   const remindersFootId = remindersNote !== null ? footId("reminders") : undefined;
   const menus = reminderMenus(settings);
   const pick = (kind: MenuKind) => (value: string) => {
@@ -401,6 +412,7 @@ export function Settings({
   };
 
   const toggle = () => {
+    if (blocked) return;
     const s = latest.current ?? settings;
     setMessage(null);
     if (s.enabled) {
@@ -410,8 +422,8 @@ export function Settings({
     // Turning on asks the OS for permission first.
     void turnOn(permission, () => invoke("request_notification_permission", {})).then((r) => {
       setPermission(r.permission);
+      // A refusal shows as the blocked state (the warning), not a message.
       if (r.granted) save({ ...(latest.current ?? settings), enabled: true });
-      else if (!r.granted) setMessage(BLOCKED);
     });
   };
 
@@ -480,8 +492,30 @@ export function Settings({
       <h3 className="modal-section">Notifications</h3>
       <div className="settings-card">
         <SettingRow name="Task reminders">
-          <Switch on={enabled} title="Task reminders" describedBy={remindersFootId} onClick={toggle} />
+          <Switch
+            on={enabled}
+            title="Task reminders"
+            describedBy={blocked ? footId("blocked") : remindersFootId}
+            disabled={blocked}
+            onClick={toggle}
+          />
         </SettingRow>
+        {blocked ? (
+          <div className="setting-warning" id={footId("blocked")}>
+            <strong>{warning.title}</strong> {warning.body}
+            {ios ? (
+              <button
+                type="button"
+                className="setting-link"
+                onClick={() => {
+                  invoke("open_app_settings", {}).catch((e: unknown) => setMessage(String(e)));
+                }}
+              >
+                Open iOS Settings
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {message !== null ? <div className="setting-warning">{message}</div> : null}
       </div>
       {remindersNote !== null ? <SettingFoot id={footId("reminders")}>{remindersNote}</SettingFoot> : null}

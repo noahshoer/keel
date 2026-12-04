@@ -45,12 +45,12 @@ import {
 import { type Motion, sameView, searchScopeFor, type View, viewKey, viewMotion } from "./view";
 
 export function App() {
-  const [view, setView] = useState<View>({ kind: "today" });
+  const [view, setViewState] = useState<View>({ kind: "today" });
   const [reloadKey, setReloadKey] = useState(0);
   const [showCompleted, setShowCompleted] = useState(false);
   const tabLayout = useTabLayout();
   // The wide layouts have no Browse page: widening on it shows Today.
-  if (!tabLayout && wideView(view) !== view) setView(wideView(view));
+  if (!tabLayout && wideView(view) !== view) setViewState(wideView(view));
   // Where each tab was (Browse's last page).
   const tabMemory = useRef<TabMemory>({ browse: { kind: "browse" } });
   tabMemory.current = remember(tabMemory.current, view);
@@ -115,6 +115,24 @@ export function App() {
   };
   // While a page is dragged back: "drag" until the page behind has landed, "cancel" while it is wanted back.
   const panGhost = useRef<"drag" | "cancel" | null>(null);
+  // Search and Browse's pages slide in and out: a still copy of the page being
+  // left is taken as the view is asked for, before React draws anything for the
+  // new one (taken after, its header had already lost the back button and its
+  // place: the title flashed on Back). The wide layout's own correction (above)
+  // only brings `requested` up to date.
+  const requested = useRef<View>(view);
+  useEffect(() => {
+    requested.current = view;
+  }, [view]);
+  const setView = useCallback((v: View) => {
+    const before = requested.current;
+    if (before !== v) {
+      requested.current = v;
+      const motion = viewMotion(before, v);
+      if (motion !== "fade" && panGhost.current === null) ghost(motion);
+    }
+    setViewState(v);
+  }, []);
   // The page dragged back, wanted again if the drag is let go short.
   const draggedFrom = useRef<View | null>(null);
   useEffect(
@@ -153,7 +171,7 @@ export function App() {
           setView(beforeSearch.current);
         },
       }),
-    [backFrom],
+    [backFrom, setView],
   );
   useEffect(
     () =>
@@ -179,7 +197,7 @@ export function App() {
           ?.focus(),
       60,
     );
-  }, []);
+  }, [setView]);
   useEffect(() => () => clearTimeout(focusTimer.current), []);
   openSearchNow.current = openSearch;
   // "/" (when not typing) or Ctrl/Cmd+K does too.
@@ -192,17 +210,6 @@ export function App() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [openSearch]);
-
-  // Search and Browse's pages slide in and out: a still copy of the page being
-  // left is taken as soon as the view changes (before the new one loads).
-  const requested = useRef<View>(view);
-  useEffect(() => {
-    const before = requested.current;
-    if (before === view) return;
-    requested.current = view;
-    const motion = viewMotion(before, view);
-    if (motion !== "fade" && panGhost.current === null) ghost(motion);
-  }, [view]);
 
   // Each time a different view's data lands, the page fades in again
   // (`swap` alternates the animation so it restarts).

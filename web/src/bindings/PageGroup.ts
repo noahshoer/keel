@@ -13,5 +13,6 @@ key: string, heading: PageHeading, cards: Array<Card>,
 /**
  * The number its heading shows: a section's cards, a title line's cards
  * across the groups under it, a comma group's tasks; otherwise its cards.
+ * With sub-tasks shown it counts what `drawn` counts, as the drawer does.
  */
 count: number, };

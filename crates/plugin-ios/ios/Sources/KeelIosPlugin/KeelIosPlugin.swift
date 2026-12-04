@@ -67,6 +67,19 @@ class KeelIosPlugin: Plugin {
       invoke.resolve()
     }
   }
+
+  /// Opens Keel's page in the iOS Settings app (notifications are turned back on there).
+  @objc public func openAppSettings(_ invoke: Invoke) throws {
+    DispatchQueue.main.async {
+      guard let url = URL(string: UIApplication.openSettingsURLString) else {
+        invoke.reject("no settings URL")
+        return
+      }
+      UIApplication.shared.open(url) { ok in
+        if ok { invoke.resolve() } else { invoke.reject("couldn't open iOS Settings") }
+      }
+    }
+  }
 }
 
 @_cdecl("init_plugin_keel_ios")

@@ -2,19 +2,27 @@
 // footer, the delivery note, an imported file's project name, and turning
 // reminders on (which asks the system first).
 
-/** The warning when turning reminders on finds them blocked. */
-export const BLOCKED =
-  "Notifications are blocked. Allow them for Keel in your system settings, then try again.";
-
-/** The switch's footer while the system blocks Keel's notifications. */
-export const BLOCKED_FOOT = "Notifications are blocked for Keel in your system settings.";
+/** The warning inside the Notifications card while the system blocks Keel's notifications. */
+export function blockedWarning(ios: boolean): { title: string; body: string } {
+  return {
+    title: `Notifications are off for Keel in ${ios ? "iOS Settings" : "your system settings"}.`,
+    body: "No reminders will arrive until you turn them on there.",
+  };
+}
 
 /**
- * The footer under "Task reminders": that the system blocks them, or how they reach this
- * device (`whenClosed`, null until `reminders_when_closed` answers). Null means no footer.
+ * Whether the reminders switch shows on and their rows are live: the saved choice, unless the
+ * system blocks notifications (the saved choice itself is left alone).
  */
-export function remindersFoot(permission: string, whenClosed: boolean | null): string | null {
-  if (permission === "denied") return BLOCKED_FOOT;
+export function remindersShown(saved: boolean, permission: string): boolean {
+  return saved && permission !== "denied";
+}
+
+/**
+ * The footer under "Task reminders": how they reach this device (`whenClosed`, null until
+ * `reminders_when_closed` answers). Null means no footer. A block is the warning's job.
+ */
+export function remindersFoot(whenClosed: boolean | null): string | null {
   return whenClosed === null ? null : deliveryNote(whenClosed);
 }
 

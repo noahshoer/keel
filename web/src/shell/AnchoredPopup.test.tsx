@@ -93,3 +93,30 @@ it("AnchoredMenu is a MenuList of the given items in the box", () => {
   fireEvent.click(screen.getByRole("menuitem", { name: "Do it" }));
   expect(run).toHaveBeenCalledOnce();
 });
+
+it("a tap outside a plain popup reaches what's underneath, and one outside a menu doesn't", () => {
+  const at = anchor();
+  const under = vi.fn();
+  const { rerender } = render(
+    <>
+      <button type="button" onClick={under}>
+        under
+      </button>
+      <AnchoredPopup anchor={at} close={() => {}} className="popover">
+        x
+      </AnchoredPopup>
+    </>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "under" }));
+  expect(under).toHaveBeenCalledOnce();
+  rerender(
+    <>
+      <button type="button" onClick={under}>
+        under
+      </button>
+      <AnchoredMenu anchor={at} close={() => {}} className="popover" label="M" items={[]} />
+    </>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "under" }));
+  expect(under).toHaveBeenCalledOnce();
+});

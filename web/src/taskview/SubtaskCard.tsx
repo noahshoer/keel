@@ -10,6 +10,7 @@ import { blankValues } from "../core";
 import { addFromEditor } from "../editor/save";
 import { TaskEditor } from "../editor/TaskEditor";
 import { AddRow } from "../lists/AddRow";
+import { LocationsContext } from "../lists/locations";
 import { SubtaskProgress } from "../lists/SubtaskProgress";
 import { closeAndFocus } from "../shell/focus";
 import { useTaskNav } from "./nav-context";
@@ -38,6 +39,7 @@ export function SubtaskCard({
   const { task, progress } = detail;
   const title = useRef<HTMLTextAreaElement>(null);
   const row = useRef<HTMLButtonElement>(null);
+  const locations = useMemo(() => ({ projects, sections }), [projects, sections]);
   const defaults = useMemo<EditorValues>(
     () => ({ ...blankValues(task.project_id, task.section_id, "", []), parent_id: task.id }),
     [task.project_id, task.section_id, task.id],
@@ -61,9 +63,11 @@ export function SubtaskCard({
         ) : null}
       </div>
       <div className="tv-card tv-subtasks">
-        {detail.visible.map((row) => (
-          <SubtaskRow key={row.task.id} row={row} onOpen={onOpen} onChanged={onChanged} />
-        ))}
+        <LocationsContext.Provider value={locations}>
+          {detail.visible.map((row) => (
+            <SubtaskRow key={row.task.id} row={row} onOpen={onOpen} onChanged={onChanged} />
+          ))}
+        </LocationsContext.Provider>
         {adding ? (
           <div className="tv-add-editor">
             <TaskEditor

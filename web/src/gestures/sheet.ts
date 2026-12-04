@@ -21,6 +21,7 @@
 import { log } from "../diag";
 import { prefersReducedMotion } from "../shell/device";
 import { currentPlatform } from "../shell/platform";
+import { ROW_PRESS } from "./long-press";
 import {
   atEdge,
   type Detent,
@@ -334,6 +335,10 @@ export function installSheet(doc: Document, win: Window, onClose: () => void): (
   };
   const onEdgeEnd = (ev: TouchEvent) => edgeEnd(false, ev.timeStamp);
   const onEdgeCancel = (ev: TouchEvent) => edgeEnd(true, ev.timeStamp);
+  const onRowPress = () => {
+    g = null;
+    e = null;
+  };
   const onEnd = () => end(false);
   const onCancel = () => end(true);
 
@@ -441,6 +446,8 @@ export function installSheet(doc: Document, win: Window, onClose: () => void): (
   doc.addEventListener("touchmove", onEdgeMove, nonPassive);
   doc.addEventListener("touchend", onEdgeEnd, passive);
   doc.addEventListener("touchcancel", onEdgeCancel, passive);
+  // A row's long press (its menu opens, finger still down): the finger moving on isn't a sheet drag or a swipe back.
+  doc.addEventListener(ROW_PRESS, onRowPress, true);
   doc.addEventListener("touchend", onEnd, passive);
   doc.addEventListener("touchcancel", onCancel, passive);
   win.keelKeyboard = keyboard;
@@ -457,6 +464,7 @@ export function installSheet(doc: Document, win: Window, onClose: () => void): (
     doc.removeEventListener("touchmove", onEdgeMove, true);
     doc.removeEventListener("touchend", onEdgeEnd, true);
     doc.removeEventListener("touchcancel", onEdgeCancel, true);
+    doc.removeEventListener(ROW_PRESS, onRowPress, true);
     doc.removeEventListener("touchend", onEnd, true);
     doc.removeEventListener("touchcancel", onCancel, true);
     if (win.keelKeyboard === keyboard) delete win.keelKeyboard;

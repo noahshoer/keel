@@ -221,7 +221,7 @@ it("turning reminders off saves them off and greys the group", async () => {
   await waitFor(() => expect(document.querySelector(".setting-group")?.hasAttribute("inert")).toBe(false));
 });
 
-it("turning on while the system denies shows the warning and saves nothing", async () => {
+it("turning on while the system denies ends in the blocked state and saves nothing", async () => {
   const calls = backend({
     get_reminder_settings: async () => ({
       enabled: false,
@@ -234,13 +234,56 @@ it("turning on while the system denies shows the warning and saves nothing", asy
   });
   await open();
   fireEvent.click(reminderSwitch());
-  await screen.findByText(
-    "Notifications are blocked. Allow them for Keel in your system settings, then try again.",
-  );
+  await screen.findByText("Notifications are off for Keel in your system settings.");
   expect(saves(calls)).toHaveLength(0);
   expect(reminderSwitch().className).toBe("switch");
-  // The switch's footer says so in place of the delivery note.
-  expect(feet()[0]).toBe("Notifications are blocked for Keel in your system settings.");
+  expect(screen.queryByText(/Allow them for Keel/)).toBeNull();
+});
+
+const SAVED_ON = { enabled: true, offset_minutes: 0, all_day_time: null, daily_summary: null };
+const blockedBackend = () =>
+  backend({ get_reminder_settings: async () => SAVED_ON, notification_permission: async () => "denied" });
+
+it("blocked by the system: a warning in the card, the switch off and dead, the rows inert", async () => {
+  const calls = blockedBackend();
+  await open();
+  await screen.findByText("Notifications are off for Keel in your system settings.");
+  expect(screen.getByText("No reminders will arrive until you turn them on there.")).toBeTruthy();
+  expect(document.querySelector(".settings-card .setting-warning")).toBeTruthy();
+  expect(reminderSwitch().className).toBe("switch");
+  expect(reminderSwitch().getAttribute("aria-checked")).toBe("false");
+  expect(reminderSwitch().hasAttribute("disabled")).toBe(true);
+  const warning = document.querySelector(".setting-warning");
+  expect(reminderSwitch().getAttribute("aria-describedby")).toBe(warning?.id);
+  expect(document.querySelector(".setting-group")?.className).toBe("setting-group disabled");
+  expect(document.querySelector(".setting-group")?.hasAttribute("inert")).toBe(true);
+  // No gray blocked footer; the delivery note is all that's left.
+  expect(feet().some((f) => f?.includes("blocked"))).toBe(false);
+  fireEvent.click(reminderSwitch());
+  expect(calls.some((c) => c.cmd === "request_notification_permission")).toBe(false);
+  expect(saves(calls)).toHaveLength(0);
+  // Desktop: no button.
+  expect(screen.queryByText("Open iOS Settings")).toBeNull();
+});
+
+it("blocked on iOS: the warning names iOS Settings and a button opens Keel's page there", async () => {
+  vi.stubGlobal("navigator", { platform: "iPhone", maxTouchPoints: 5, userAgent: "iPhone" });
+  const calls = blockedBackend();
+  await open();
+  await screen.findByText("Notifications are off for Keel in iOS Settings.");
+  fireEvent.click(screen.getByRole("button", { name: "Open iOS Settings" }));
+  await waitFor(() => expect(calls.some((c) => c.cmd === "open_app_settings")).toBe(true));
+});
+
+it("granted: no warning, the saved switch and rows as before", async () => {
+  vi.stubGlobal("navigator", { platform: "iPhone", maxTouchPoints: 5, userAgent: "iPhone" });
+  backend({ get_reminder_settings: async () => SAVED_ON });
+  await open();
+  expect(document.querySelector(".setting-warning")).toBeNull();
+  expect(screen.queryByText("Open iOS Settings")).toBeNull();
+  expect(reminderSwitch().className).toBe("switch on");
+  expect(reminderSwitch().hasAttribute("disabled")).toBe(false);
+  expect(document.querySelector(".setting-group")?.hasAttribute("inert")).toBe(false);
 });
 
 it("turning on asks the system, then saves them on", async () => {

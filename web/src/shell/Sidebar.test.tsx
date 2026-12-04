@@ -613,6 +613,7 @@ it("another row's long press swaps the open menu", async () => {
   fireEvent.touchStart(errand);
   fireEvent(errand, new Event(ROW_PRESS));
   expect(document.querySelectorAll(".row-menu")).toHaveLength(1);
+  fireEvent.click(document.body); // the dismissing touch's click
 });
 
 it("the delete confirm closes on a click outside, leaving the row", async () => {
@@ -631,6 +632,7 @@ it("a touch outside closes a row's menu, so a swipe can't leave it behind", asyn
   fireEvent(row, new Event(ROW_PRESS));
   fireEvent.touchStart(document.body);
   expect(document.querySelector(".row-menu")).toBeNull();
+  fireEvent.click(document.body); // the click a real touch sends, which the dismissing touch takes
 });
 
 it.each([

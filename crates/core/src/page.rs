@@ -99,6 +99,7 @@ pub struct PageGroup {
     pub cards: Vec<Card>,
     /// The number its heading shows: a section's cards, a title line's cards
     /// across the groups under it, a comma group's tasks; otherwise its cards.
+    /// With sub-tasks shown it counts what `drawn` counts, as the drawer does.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub count: usize,
 }
@@ -258,7 +259,7 @@ pub(crate) fn draw<R>(
             let cards = card_shapes(g.tasks, all, mode, within, today, row);
             let count = match g.heading {
                 PageHeading::Query { .. } => shown_tasks,
-                _ => cards.len(),
+                _ => drawn(&cards, mode),
             };
             Drawn {
                 key: g.key,
@@ -277,7 +278,7 @@ pub(crate) fn draw<R>(
         {
             line = i;
         } else if matches!(groups[i].heading, PageHeading::Arranged { .. }) && i != line {
-            let n = groups[i].cards.len();
+            let n = drawn(&groups[i].cards, mode);
             groups[line].count += n;
         }
     }
@@ -695,6 +696,30 @@ mod tests {
         );
         assert_eq!((page.groups[0].count, page.groups[1].count), (2, 1));
         assert_eq!(page.total, 2, "a task in two groups is one card");
+    }
+
+    #[test]
+    fn a_sections_count_follows_the_sub_tasks_setting_like_the_pages() {
+        let mut names = Names::new();
+        let mut s = Section::new(Id::from("a"), "s1", 1);
+        s.id = Id::from("s1");
+        names.sections.push(s);
+        let mut par = task("par", "a", None, None);
+        par.section_id = Some(Id::from("s1"));
+        let mut one = task("one", "a", Some("par"), None);
+        one.section_id = Some(Id::from("s1"));
+        let mut two = task("two", "a", Some("par"), None);
+        two.section_id = Some(Id::from("s1"));
+        let all = [par, one, two];
+        let mut on = input(project(), &all);
+        on.show_subtasks = true;
+        let page = names.draw(on, &all);
+        assert_eq!(page.mode, CardMode::Grouped);
+        assert_eq!(page.groups[1].count, 3);
+        assert_eq!(page.groups[1].count, drawn_count(&page));
+        assert_eq!(page.total, 1);
+        let off = names.draw(input(project(), &all), &all);
+        assert_eq!(off.groups[1].count, 1);
     }
 
     #[test]

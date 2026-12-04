@@ -157,3 +157,25 @@ it("doesn't call onClose on uninstall when it wasn't closing, or had already clo
   ctl.uninstall();
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+it("a swipe that starts on a row that scrolls sideways (the filter chips) is the row's, not the sheet's", () => {
+  const row = document.createElement("div");
+  row.id = "chips";
+  row.style.overflowX = "auto";
+  el("body").append(row);
+  Object.defineProperty(row, "scrollWidth", { configurable: true, value: 600 });
+  Object.defineProperty(row, "clientWidth", { configurable: true, value: 300 });
+  swipe(row, 200);
+  expect(el("sheet").style.transform).toBe("");
+  vi.runAllTimers();
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it("a row that doesn't overflow sideways doesn't stop the swipe", () => {
+  const row = document.createElement("div");
+  row.style.overflowX = "auto";
+  el("body").append(row);
+  swipe(row, 200);
+  vi.runAllTimers();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
