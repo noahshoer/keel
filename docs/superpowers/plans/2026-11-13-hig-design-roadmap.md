@@ -49,6 +49,18 @@ All steps land on one branch, `design/hig`, as one squashed commit each. It merg
 
 What finished steps left behind. A step that touches the same code picks its item up (say so in that step's Log, and strike it here); the rest wait for the end of the roadmap or their own issue. Details are in each step's Log.
 
+**Phone check results (Noah, on the iPhone, 2026-12-04; [checklist](https://claude.ai/artifact/DvN8AjhninuFN42FdGD86m))**
+
+44 checks: 34 good, 2 bad, 8 not checked (VoiceOver and a hardware keyboard: still open below). Found:
+- Bad (step 10): at the largest text size, a picker or sheet taller than the screen doesn't scroll.
+- Bad (step 7): with Keel's notifications off in iOS Settings, Keel's Settings shows no footer and "Task reminders" stays on.
+- Step 11: a long press on the task view's ••• selects text instead of opening the menu; with a list page's ••• menu open, a tap outside acts on the list instead of only closing the menu.
+- Step 12: in the filter sheet the whole sheet scrolls, not only the chip row.
+- Step 18: with a list scrolled so the title has collapsed, letting go of a pressed header button flashes the title back to full size.
+- Step 8: a section heading's count ignores "Show sub-tasks in lists" (counts top-level only), while Browse's count follows it.
+- Step 17: a sub-task can only be moved to another project once "Show sub-tasks in lists" is on (Move is on list rows only).
+- Fine as is: the theme control doesn't fit at the largest text size (Noah: not now); the app doesn't rotate (Noah: fine).
+
 **Phone checks (only the phone can show)**
 - Step 18: the pressed fade under a real finger; the Settings spinner on a slow first open; the Search field at AX4 / AX5.
 - Step 17: the single-choice picker sheets' slide under a real finger (a second tap during it does nothing); Tab / Shift+Tab and Escape with a hardware keyboard in sheets and over the add card; A with real data (a sub-task moved alone, filtered and with "Show sub-tasks").
