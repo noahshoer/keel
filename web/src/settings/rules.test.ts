@@ -1,10 +1,29 @@
 import { expect, it } from "vitest";
-import { deliveryNote, permissionHint, projectNameOf, turnOn } from "./rules";
+import { blockedWarning, deliveryNote, projectNameOf, remindersFoot, remindersShown, turnOn } from "./rules";
 
-it("the switch's hint says when the system blocks reminders", () => {
-  expect(permissionHint("denied", true)).toBe("Blocked by the system");
-  expect(permissionHint("granted", true)).toBe("On");
-  expect(permissionHint("prompt", false)).toBe("Off");
+it("the switch's footer is the delivery note (a block is the warning's job)", () => {
+  expect(remindersFoot(true)).toBe(deliveryNote(true));
+  expect(remindersFoot(false)).toBe(deliveryNote(false));
+  // Not known yet: no footer rather than a guess.
+  expect(remindersFoot(null)).toBeNull();
+});
+
+it("blocked, the reminders show off and their rows are dead, whatever was saved", () => {
+  expect(remindersShown(true, "denied")).toBe(false);
+  expect(remindersShown(false, "denied")).toBe(false);
+  expect(remindersShown(true, "granted")).toBe(true);
+  expect(remindersShown(true, "prompt")).toBe(true);
+  expect(remindersShown(true, "")).toBe(true);
+  expect(remindersShown(false, "granted")).toBe(false);
+});
+
+it("the blocked warning names iOS Settings only on iOS", () => {
+  expect(blockedWarning(true)).toEqual({
+    title: "Notifications are off for Keel in iOS Settings.",
+    body: "No reminders will arrive until you turn them on there.",
+  });
+  expect(blockedWarning(false).title).toBe("Notifications are off for Keel in your system settings.");
+  expect(blockedWarning(false).body).toBe("No reminders will arrive until you turn them on there.");
 });
 
 it("the delivery note describes only this device", () => {

@@ -8,7 +8,7 @@ import type { SearchResults, SearchScope, Task } from "../bindings";
 import { filterReading, progress } from "../core";
 import { invoke } from "../ipc/invoke";
 import { CompletedRow } from "../lists/CompletedRow";
-import { INBOX_LOCATION, locationsOf, locationText } from "../lists/rowLayout";
+import { INBOX_LOCATION, locationsOf, locationText, placeOf } from "../lists/rowLayout";
 import { TaskRow } from "../lists/TaskRow";
 import { SearchIcon, XSmallIcon } from "../shell/icons";
 import { currentPlatform, searchHint, useWideLayout } from "../shell/platform";
@@ -77,7 +77,7 @@ export function SearchPane({
     document.addEventListener("touchmove", onMove, { passive: true });
     return () => document.removeEventListener("touchmove", onMove);
   }, []);
-  const where = (t: Task) => locations.get(t.id) ?? INBOX_LOCATION;
+  const where = (t: Task) => placeOf(locations.get(t.id) ?? INBOX_LOCATION);
   // The last results stay up while a newer query loads (as Dioxus'
   // use_resource keeps its value); "Searching…" only before the first one.
   const current = found.results === null && found.error === null ? null : found;
@@ -160,7 +160,7 @@ export function SearchPane({
           <input
             className="search-input"
             type="search"
-            placeholder="Search tasks, descriptions and labels"
+            placeholder="Search tasks"
             // biome-ignore lint/a11y/noAutofocus: the Search view exists to type into (as in the Dioxus UI).
             autoFocus
             spellCheck={false}

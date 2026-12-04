@@ -1,34 +1,25 @@
 // Theme preference: "system" (follow the OS), "light" or "dark", applied as
-// `data-theme` on <html> and remembered in localStorage (crates/ui/src/theme.rs).
+// `data-theme` on <html> and remembered in localStorage through shell/devicePref.ts
+// (crates/ui/src/theme.rs).
+import { devicePref, saveDevicePref } from "./devicePref";
+
 export type Theme = "system" | "light" | "dark";
 
 export function savedTheme(): Theme {
-  try {
-    const t = localStorage.getItem("theme");
-    return t === "light" || t === "dark" ? t : "system";
-  } catch {
-    return "system";
-  }
+  const t = devicePref("theme");
+  return t === "light" || t === "dark" ? t : "system";
 }
 
 /** Applies and remembers a preference. */
 export function applyTheme(t: Theme): void {
-  try {
-    localStorage.setItem("theme", t);
-  } catch {
-    // Private mode: the theme still applies for this session.
-  }
+  saveDevicePref("theme", t);
   if (t === "system") delete document.documentElement.dataset["theme"];
   else document.documentElement.dataset["theme"] = t;
 }
 
-/** System → Light → Dark → System. */
-export function nextTheme(t: Theme): Theme {
-  return t === "system" ? "light" : t === "light" ? "dark" : "system";
-}
+/** The choices, in the order Settings shows them. */
+export const THEMES: Theme[] = ["system", "light", "dark"];
 
-export function themeLabel(t: Theme): string {
-  if (t === "light") return "Theme: Light (click for Dark)";
-  if (t === "dark") return "Theme: Dark (click for System)";
-  return "Theme: System (click for Light)";
+export function themeName(t: Theme): string {
+  return t === "light" ? "Light" : t === "dark" ? "Dark" : "System";
 }

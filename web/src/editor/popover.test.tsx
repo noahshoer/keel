@@ -8,6 +8,14 @@ import { placePopover, usePlacedPopover } from "./popover";
 describe("placePopover", () => {
   const pop = rect(0, 0, 280, 300);
 
+  it("with `end`, lines its right edge up with its chip's (a ••• at the right)", () => {
+    // A 44 pt ••• whose right edge is 16 from a 375 screen: the menu keeps that 16.
+    const menu = rect(0, 0, 250, 170);
+    expect(placePopover(rect(315, 100, 44, 44), menu, 375, 812, 0, "end").left).toBe(109);
+    // Still on screen when the chip is near the left.
+    expect(placePopover(rect(10, 100, 44, 44), menu, 375, 812, 0, "end").left).toBe(8);
+  });
+
   it("sits 6px below its chip", () => {
     expect(placePopover(rect(20, 100, 80, 30), pop, 1200, 900)).toEqual({ top: 136, left: 20 });
   });
@@ -18,6 +26,13 @@ describe("placePopover", () => {
 
   it("shifts left at the right edge of a phone", () => {
     expect(placePopover(rect(300, 100, 60, 30), pop, 375, 812).left).toBe(87);
+  });
+
+  it("keeps clear of the home indicator", () => {
+    // 900 tall with 34 at the bottom: below the chip it would end at 876, past 900 - 34 - 8, so it flips.
+    expect(placePopover(rect(20, 540, 80, 30), pop, 1200, 900).top).toBe(576);
+    expect(placePopover(rect(20, 540, 80, 30), pop, 1200, 900, 34).top).toBe(234);
+    expect(placePopover(rect(20, 100, 80, 30), rect(0, 0, 280, 900), 375, 900, 34).top).toBe(8);
   });
 
   it("clamps to the margin when neither side fits", () => {
@@ -31,9 +46,9 @@ export function Picker() {
   return <div ref={ref} className="popover" />;
 }
 
-export function ChipPicker() {
+export function ChipPicker({ align }: { align?: "start" | "end" }) {
   const ref = useRef<HTMLDivElement>(null);
-  usePlacedPopover(ref);
+  usePlacedPopover(ref, align);
   return (
     <div>
       <button type="button">chip</button>
@@ -55,6 +70,19 @@ describe("usePlacedPopover by its chip", () => {
     });
     // jsdom's window is 768 tall: 536 + 400 won't fit below, so it flips above.
     expect(pop.style.top).toBe("94px");
+  });
+
+  it("lines up with its chip's right edge when asked (`end`)", async () => {
+    const { container } = render(<ChipPicker align="end" />);
+    const chip = container.querySelector("button") as HTMLElement;
+    const pop = container.querySelector(".popover") as HTMLElement;
+    chip.getBoundingClientRect = () => rect(700, 100, 44, 44) as DOMRect;
+    pop.getBoundingClientRect = () => rect(0, 0, 250, 170) as DOMRect;
+    pop.appendChild(document.createElement("div"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(pop.style.left).toBe("494px");
   });
 
   it("scrolls when it's taller than the window", async () => {

@@ -12,10 +12,12 @@ import type { View } from "../app/view";
 import type { Action, Id } from "../bindings";
 import { localToday } from "../clock";
 import { taskDetail } from "../core";
+import { HOLD_MS, installLongPress } from "../gestures/long-press";
 import { setStreak } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
 import { mockHandlers } from "../ipc/mock";
 import { stubMedia } from "../test/media";
+import { touch } from "../test/touch";
 import { loadCoreForTests } from "../test/wasm";
 import { TaskNavProvider } from "./nav";
 import { useTaskNav } from "./nav-context";
@@ -114,6 +116,9 @@ const stack = () => screen.getByTestId("stack").textContent;
 const top = () => document.querySelector(".task-view:not(.tv-under)") as HTMLElement;
 const titleField = () => top().querySelector(".tv-title textarea") as HTMLTextAreaElement;
 
+/** The open picker: on the phone a sheet over the view, titled for the field. */
+const picker = (title: string) => screen.getByRole("dialog", { name: title });
+
 async function show(start: Id[], under = false) {
   render(<Harness start={start} under={under} />);
   const last = start.at(-1);
@@ -124,7 +129,9 @@ it("the header has Close and More, with no name and no Back at the top", async (
   await show(["t-trip"]);
   expect(top().querySelector(".tv-head .tv-close.tv-round")?.getAttribute("title")).toBe("Close");
   expect(top().querySelector(".tv-crumb")).toBeNull();
-  expect(top().querySelector(".tv-head-actions .tv-more")?.getAttribute("title")).toBe("More");
+  expect(within(top()).getByRole("button", { name: "Task options" })).toBe(
+    top().querySelector(".tv-head-actions .tv-more"),
+  );
   expect(top().querySelector(".tv-back")).toBeNull();
   expect(titleField().value).toBe("Pack for the trip");
   expect(top().getAttribute("aria-hidden")).toBe("false");
@@ -157,7 +164,7 @@ it("the sub-task card counts, toggles completed, and strikes the checked row", a
   expect(rows()).toEqual(["Find the passport", "Pack the bag", "Print the tickets"]);
   const done = top().querySelector(".tv-sub.done") as HTMLElement;
   expect(done.querySelector(".task-content")?.textContent).toBe("Find the passport");
-  expect(done.querySelector("button.check.done")?.getAttribute("title")).toBe("Mark as not done");
+  expect(within(done).getByRole("button", { name: "Reopen Find the passport" }).className).toContain("done");
 });
 
 it("set fields are rows in order; missing ones are pills", async () => {
@@ -216,7 +223,7 @@ it("the pills never wrap, at any width", () => {
 it("a repeat gets its own row, under the date", async () => {
   await show(["t-trip"]);
   fireEvent.click(within(top()).getByText("+ Repeat"));
-  fireEvent.click(within(top()).getByText("Every day"));
+  fireEvent.click(within(picker("Repeat")).getByText("Every day"));
   await waitFor(() => {
     const rows = [...top().querySelectorAll(".tv-fields > .tv-row")].map((r) => r.textContent);
     expect(rows.slice(0, 2)).toEqual(["Today", "Every day"]);
@@ -300,14 +307,18 @@ it("an Inbox task has no project row, and a + Project pill", async () => {
 it("without sub-tasks there's no count, only Add sub-task", async () => {
   await show(["t-inbox"]);
   expect(top().querySelector(".tv-sub-head")?.textContent).toBe("Sub-tasks");
-  expect(top().querySelector(".tv-subtasks .tv-add-sub")?.textContent).toBe("Add sub-task");
+  const add = top().querySelector(".tv-subtasks .tv-add-sub");
+  expect(add?.textContent).toBe("Add sub-task");
+  expect(add?.tagName).toBe("BUTTON");
+  expect(add?.classList.contains("add-row")).toBe(true);
+  expect(add?.querySelector(".plus")).not.toBeNull();
   expect(top().querySelector(".tv-sub")).toBeNull();
 });
 
 it("picking Priority 1 from its pill saves it and it becomes a row", async () => {
   await show(["t-trip"]);
   fireEvent.click(within(top()).getByText("+ Priority"));
-  fireEvent.click(within(top()).getByText("Priority 1"));
+  fireEvent.click(within(picker("Priority")).getByText("Priority 1"));
   await waitFor(async () => expect((await task("t-trip"))?.priority).toBe("P1"));
   await waitFor(() =>
     expect([...top().querySelectorAll(".tv-fields > .tv-row")].map((r) => r.textContent)).toContain(
@@ -388,8 +399,8 @@ it("Enter in the title leaves it, which saves", async () => {
 it("a double tap on the title circle completes once and goes back", async () => {
   await show(["t-trip", "t-bag"]);
   const sent = spyActions();
-  const circle = top().querySelector(".tv-titleline button.check") as HTMLButtonElement;
-  expect(circle.getAttribute("title")).toBe("Complete task");
+  const titleLine = top().querySelector(".tv-titleline") as HTMLElement;
+  const circle = within(titleLine).getByRole("button", { name: "Complete Pack the bag" });
   fireEvent.click(circle);
   fireEvent.click(circle);
   await waitFor(() => expect(stack()).toBe("t-trip"));
@@ -428,8 +439,9 @@ it("a repeating sub-task done for today shows done in its own view, and its circ
   );
   await show(["t-trip", "t-bag"]);
   const sent = spyActions();
-  const circle = top().querySelector(".tv-titleline button.check.done") as HTMLButtonElement;
-  expect(circle.title).toBe("Mark as not done");
+  const titleLine = top().querySelector(".tv-titleline") as HTMLElement;
+  const circle = within(titleLine).getByRole("button", { name: "Reopen Pack the bag" });
+  expect(circle.className).toContain("done");
   fireEvent.click(circle);
   await waitFor(() => expect(sent).toEqual([{ type: "task_uncomplete", id: "t-bag" }]));
 });
@@ -437,7 +449,7 @@ it("a repeating sub-task done for today shows done in its own view, and its circ
 it("a sub-task's circle completes it and the view stays", async () => {
   await show(["t-trip"]);
   const row = within(top()).getByText("Print the tickets").closest(".tv-sub") as HTMLElement;
-  fireEvent.click(within(row).getByTitle("Complete sub-task"));
+  fireEvent.click(within(row).getByRole("button", { name: "Complete Print the tickets" }));
   await waitFor(async () => expect((await task("t-tickets"))?.checked).toBe(true));
   await waitFor(() => expect(within(top()).queryByText("Print the tickets")).toBeNull());
   expect(stack()).toBe("t-trip");
@@ -448,7 +460,7 @@ it("a checked sub-task's circle reopens it", async () => {
   await show(["t-trip"]);
   fireEvent.click(within(top()).getByText("Show completed"));
   const row = within(top()).getByText("Find the passport").closest(".tv-sub") as HTMLElement;
-  fireEvent.click(within(row).getByTitle("Mark as not done"));
+  fireEvent.click(within(row).getByRole("button", { name: "Reopen Find the passport" }));
   await waitFor(async () => expect((await task("t-passport"))?.checked).toBe(false));
 });
 
@@ -468,6 +480,10 @@ it("Delete task in ••• deletes, and the view closes after the reload", asy
   // Not repeating: no Streak.
   expect(items.map((i) => i.textContent)).toEqual(["Done with sub-tasks", "Delete task"]);
   expect(items[1]?.className).toBe("menu-item danger");
+  // The destructive item is last, after a divider; the toggle says it's off.
+  expect(items[1]?.previousElementSibling?.className).toBe("menu-divider");
+  expect(items[0]?.getAttribute("role")).toBe("menuitemcheckbox");
+  expect(items[0]?.getAttribute("aria-checked")).toBe("false");
   fireEvent.click(items[1] as HTMLElement);
   await waitFor(() => expect(stack()).toBe(""));
   expect((await allTasks()).some((t) => t.id === "t-trip")).toBe(false);
@@ -478,7 +494,7 @@ it("Done with sub-tasks in ••• turns the setting on and closes the menu", 
   await show(["t-trip"]);
   fireEvent.click(top().querySelector(".tv-more") as HTMLElement);
   const item = within(top()).getByText("Done with sub-tasks").closest(".menu-item") as HTMLElement;
-  expect(item.classList.contains("checked")).toBe(false);
+  expect(item.getAttribute("aria-checked")).toBe("false");
   fireEvent.click(item);
   await waitFor(() =>
     expect(sent).toContainEqual({ type: "task_set_done_with_subtasks", id: "t-trip", enabled: true }),
@@ -499,7 +515,7 @@ it("Done with sub-tasks shows checked when on, and a tap turns it off", async ()
   await show(["t-trip"]);
   fireEvent.click(top().querySelector(".tv-more") as HTMLElement);
   const item = within(top()).getByText("Done with sub-tasks").closest(".menu-item") as HTMLElement;
-  expect(item.classList.contains("checked")).toBe(true);
+  expect(item.getAttribute("aria-checked")).toBe("true");
   expect(item.querySelector(".menu-check")).not.toBeNull();
   fireEvent.click(item);
   await waitFor(() =>
@@ -511,6 +527,14 @@ it("a task without sub-tasks has no Done with sub-tasks item", async () => {
   await show(["t-inbox"]);
   fireEvent.click(top().querySelector(".tv-more") as HTMLElement);
   expect(within(top()).queryByText("Done with sub-tasks")).toBeNull();
+});
+
+it("Escape in the sub-task editor hands the focus back to Add sub-task", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(top().querySelector(".tv-add-sub") as HTMLElement);
+  const title = top().querySelector(".tv-add-editor .editor textarea") as HTMLTextAreaElement;
+  fireEvent.keyDown(title, { key: "Escape" });
+  expect(document.activeElement).toBe(top().querySelector(".tv-add-sub"));
 });
 
 it("Add sub-task opens the editor; Enter adds under this task and it stays open", async () => {
@@ -798,4 +822,169 @@ it("the task view's names prompt takes focus on its first header check", async (
   fireEvent.blur(titleField());
   expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: /^New label/ }));
   fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
+});
+
+it("on the phone a field's picker is a sheet over the view, titled for it, with Done", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByText("+ Reminders"));
+  const sheet = picker("Reminders");
+  expect(top().contains(sheet)).toBe(false);
+  expect(sheet.querySelector(".sheet-grabber")).not.toBeNull();
+  // The trip is due today with no time: day choices, once the all-day time is read.
+  expect(await within(sheet).findByText("1 day before")).toBeTruthy();
+  // One scrim over the view: the sheet's, not the view's click-away layer too.
+  expect(top().querySelector(".pop-backdrop")).toBeNull();
+  fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Reminders" })).toBeNull());
+});
+
+it.each(["scrim", "Escape"])("a picker's sheet closes on the %s", async (how) => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByText("Today"));
+  expect(picker("Date")).toBeTruthy();
+  if (how === "scrim") fireEvent.click(document.querySelector(".sheet-scrim") as Element);
+  else fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Date" })).toBeNull());
+  expect(stack()).toBe("t-trip");
+});
+
+it("Labels, Deadline and Project open as sheets too", async () => {
+  await show(["t-trip"]);
+  for (const [pill, title] of [
+    ["+ Deadline", "Deadline"],
+    ["errand", "Labels"],
+    ["Trip", "Project / section"],
+  ] as const) {
+    fireEvent.click(within(top()).getByText(pill));
+    expect(picker(title)).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: title })).toBeNull());
+  }
+});
+
+it("from 900 px up the pickers stay popovers in the panel, and Escape closes them", async () => {
+  stubMedia({ wide: true });
+  try {
+    await show(["t-trip"]);
+    fireEvent.click(within(top()).getByText("+ Priority"));
+    expect(top().querySelector(".popover.menu")).not.toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Priority" })).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(top().querySelector(".popover.menu")).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("the ••• menu is a menu with an icon on every item, focused as it opens, with no dim behind it", async () => {
+  await show(["t-trip"]);
+  const more = within(top()).getByRole("button", { name: "Task options" });
+  expect(more.getAttribute("aria-haspopup")).toBe("menu");
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(more);
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  const menu = within(top()).getByRole("menu", { name: "Task options" });
+  expect(menu.closest(".popover")?.classList.contains("action-menu")).toBe(true);
+  for (const item of menu.querySelectorAll(".menu-item"))
+    expect(item.querySelector(".menu-icon svg")).not.toBeNull();
+  expect(document.activeElement?.textContent).toBe("Done with sub-tasks");
+  // The click-away layer is still there, but it doesn't dim: only a long press does.
+  expect(top().querySelector(".pop-backdrop")?.classList.contains("dim")).toBe(false);
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(document.activeElement).toBe(more);
+});
+
+it("a tap on the click-away layer closes the ••• menu and not the view", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByRole("button", { name: "Task options" }));
+  fireEvent.click(top().querySelector(".pop-backdrop") as HTMLElement);
+  expect(within(top()).queryByRole("menu")).toBeNull();
+  expect(stack()).toBe("t-trip");
+});
+
+it("Escape closes the ••• menu", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByRole("button", { name: "Task options" }));
+  expect(within(top()).getByText("Delete task")).toBeTruthy();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(within(top()).queryByText("Delete task")).toBeNull();
+  expect(stack()).toBe("t-trip");
+});
+
+// A sub-task's row has the same menu as a list row: a long press or a right click (long-press.ts).
+const subRow = (name: string) =>
+  [...top().querySelectorAll<HTMLElement>(".tv-sub")].find(
+    (r) => r.querySelector(".task-content")?.textContent === name,
+  ) as HTMLElement;
+const menuItems = () => [...document.querySelectorAll(".task-menu .menu-label")].map((e) => e.textContent);
+
+it("a right click on a sub-task row opens the row menu with Move to…, and moving it saves", async () => {
+  const off = installLongPress(document);
+  try {
+    await show(["t-trip"]);
+    const sent = spyActions();
+    fireEvent.contextMenu(subRow("Print the tickets").querySelector(".tv-sub-body") as HTMLElement);
+    expect(menuItems()).toEqual(["Add sub-task", "Move to…", "Delete"]);
+    expect(subRow("Print the tickets").hasAttribute("data-lifted")).toBe(true);
+    fireEvent.click(screen.getByText("Move to…"));
+    fireEvent.click(within(document.querySelector(".move-picker") as HTMLElement).getByText("Home"));
+    await waitFor(async () => expect((await task("t-tickets"))?.project_id).toBe("p-home"));
+    expect(sent).toContainEqual(expect.objectContaining({ type: "task_move", id: "t-tickets" }));
+    // The view stays on its parent, and the row is back to rest.
+    expect(stack()).toBe("t-trip");
+    await waitFor(() => expect(subRow("Print the tickets").hasAttribute("data-lifted")).toBe(false));
+  } finally {
+    off();
+  }
+});
+
+it("a long press on a sub-task row opens the menu", async () => {
+  const off = installLongPress(document);
+  try {
+    await show(["t-trip"]);
+    const body = subRow("Print the tickets").querySelector(".tv-sub-body") as HTMLElement;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      touch("touchstart", body, 20, 20);
+      act(() => {
+        vi.advanceTimersByTime(HOLD_MS);
+      });
+      touch("touchend", body, 20, 20);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(menuItems()).toContain("Move to…");
+    expect(stack()).toBe("t-trip");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(document.querySelector(".task-menu")).toBeNull());
+  } finally {
+    off();
+  }
+});
+
+it("a plain tap on a sub-task row opens its view, with no menu", async () => {
+  const off = installLongPress(document);
+  try {
+    await show(["t-trip"]);
+    const body = subRow("Print the tickets").querySelector(".tv-sub-body") as HTMLElement;
+    touch("touchstart", body, 20, 20);
+    touch("touchend", body, 20, 20);
+    fireEvent.click(body);
+    expect(stack()).toBe("t-trip t-tickets");
+    expect(document.querySelector(".task-menu")).toBeNull();
+  } finally {
+    off();
+  }
+});
+
+it("Delete in a sub-task row's menu deletes it and the view drops the row", async () => {
+  const off = installLongPress(document);
+  try {
+    await show(["t-trip"]);
+    fireEvent.contextMenu(subRow("Print the tickets").querySelector(".tv-sub-body") as HTMLElement);
+    fireEvent.click(within(document.querySelector(".task-menu") as HTMLElement).getByText("Delete"));
+    await waitFor(() => expect(top().textContent).not.toContain("Print the tickets"));
+  } finally {
+    off();
+  }
 });

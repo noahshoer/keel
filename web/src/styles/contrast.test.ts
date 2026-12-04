@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LABEL_COLORS } from "../editor/labelColors";
+import { readDecls } from "./cssDecls";
 
 // From disk: Vitest empties CSS imports, `?raw` included.
 const css = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
@@ -100,6 +101,20 @@ function onBg(value: string, bg: string): string {
   return mix(`#${hex(Number(m[1]))}${hex(Number(m[2]))}${hex(Number(m[3]))}`, Number(m[4]), bg);
 }
 
+describe.each(THEMES)("the tab bar (HIG step 14), %s", (_theme, tokens) => {
+  it("a tab's label on the bar, and the current tab's on --active-tint, are at least 4.5:1", () => {
+    expect(css).toMatch(/\.tab-btn \{[^}]*color: var\(--icon\)/);
+    expect(css).toMatch(
+      /\.tab-btn\.on, \.tab-search\.on \{ background: var\(--active-tint\); color: var\(--active-text\); \}/,
+    );
+    // The bar is --bg at 94% over the page; the label is read against --bg (the page under it is lighter or the same).
+    expect(contrast(tokens["--icon"] as string, tokens["--bg"] as string)).toBeGreaterThanOrEqual(4.5);
+    const rgba = [...css.matchAll(/--active-tint:\s*(rgba\([^)]*\))/g)].pop()?.[1];
+    const tint = onBg(tokens["--active-tint"] ?? (rgba as string), tokens["--bg"] as string);
+    expect(contrast(tokens["--active-text"] as string, tint)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe.each(THEMES)("the filter and sort buttons and chips, %s", (_theme, tokens) => {
   it("a set button's icon on --active-tint is at least 4.5:1", () => {
     expect(css).toMatch(
@@ -158,6 +173,16 @@ describe.each(THEMES)("a day outside the shown month, %s", (_theme, tokens) => {
   it("is grayer than other secondary text", () => {
     const toBg = (t: string) => contrast(tokens[t] as string, tokens["--bg"] as string);
     expect(toBg("--cal-other")).toBeLessThan(toBg("--secondary"));
+  });
+});
+
+describe.each(THEMES)("a day before today, %s", (_theme, tokens) => {
+  // Noah's pick (step 13): dimmed, but darker than other months' days so a past month still lights up.
+  it("is readable on --bg and sits between full text and the other-month gray", () => {
+    const toBg = (t: string) => contrast(tokens[t] as string, tokens["--bg"] as string);
+    expect(toBg("--secondary")).toBeGreaterThanOrEqual(4.5);
+    expect(toBg("--secondary")).toBeLessThan(toBg("--text"));
+    expect(toBg("--secondary")).toBeGreaterThan(toBg("--cal-other"));
   });
 });
 
@@ -248,8 +273,14 @@ describe("text that used to miss the rule", () => {
   it("other-month days aren't faded below it", () => {
     expect(css).not.toMatch(/\.cal-day\.other \{[^}]*opacity/);
   });
-  it("gray in the calendar only means outside the shown month, so a past month still lights up", () => {
-    expect(css).not.toMatch(/\.cal-day\.past/);
+  it("a past month still lights up: past days take the darker gray, keep their weight, and give way", () => {
+    const rule = css.match(/\.cal-day\.past\s*\{([^}]*)\}/)?.[1];
+    expect(rule).toMatch(/color:\s*var\(--secondary\)/);
+    expect(rule).not.toMatch(/font-weight|opacity/);
+    // Other months' days and the chosen day come later at the same weight, so their colors win.
+    const at = (sel: string) => css.indexOf(`${sel} {`);
+    expect(at(".cal-day.past")).toBeLessThan(at(".cal-day.other"));
+    expect(at(".cal-day.past")).toBeLessThan(at(".cal-day.selected"));
   });
 });
 
@@ -298,7 +329,7 @@ describe("the view header", () => {
     expect(phone).toMatch(/\.view-head \{[^}]*position: absolute;/);
     expect(phone).toMatch(/\.list-body \{ padding-top: var\(--head-h\); \}/);
     expect(phone).toMatch(
-      /\.view-head \.view-title \{[^}]*scale: calc\(1 - var\(--title-move, 0\) \* 0\.412\)/,
+      /\.view-head \.view-title \{[^}]*scale: calc\(1 - var\(--title-move, 0\) \* \(1 - var\(--title-scale-to, 0\.5882\)\)\)/,
     );
   });
 });
@@ -343,5 +374,41 @@ describe("a new-name pill with its picker open", () => {
     expect(selectors).toContain(".chip-btn.pill-new.chip-open");
     expect(selectors).toContain(".on-keyboard .pill-tinted.chip-btn.pill-new.chip-open");
     expect(rule?.body).toContain("var(--new-");
+  });
+});
+
+// HIG step 5: tomorrow and P2 shared an amber; tomorrow turned teal (Noah, 2026-11-14).
+describe.each(THEMES)("tomorrow's teal, %s", (theme, tokens) => {
+  const tomorrow = tokens["--due-tomorrow"] as string;
+  const bg = tokens["--bg"] as string;
+
+  it("is the teal labels use", () => {
+    expect(tomorrow).toBe(theme === "light" ? "#0b6c7a" : "#4ec3d4");
+    expect(tomorrow).toBe(tokens["--label-teal"]);
+  });
+
+  // Apart from today, and on a filled pill's tint: "due date colors" and "a filled pill" above.
+  it("isn't P2's color", () => {
+    expect(tomorrow).not.toBe(tokens["--p2-text"]);
+  });
+
+  it("leaves the title at least 4.5:1 over its highlight", () => {
+    const share = theme === "light" ? 0.22 : 0.36;
+    expect(css).toContain(`--hl-a: ${share * 100}%;`);
+    expect(contrast(tokens["--text"] as string, blend(tomorrow, bg, share))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// HIG step 5: the reminder bell shared tomorrow's teal; reminders turned pink (Noah, 2026-11-14).
+describe("the reminder color", () => {
+  it("is the pink labels use", () => {
+    const decl = readDecls(css).find((d) => d.selector === ":root" && d.prop === "--c-reminder");
+    expect(decl?.value).toBe("var(--label-pink)");
+  });
+
+  it.each(THEMES)("isn't tomorrow's, today's or P2's, %s", (_theme, tokens) => {
+    const pink = tokens["--label-pink"];
+    expect(pink).toBeDefined();
+    for (const t of ["--due-tomorrow", "--due-today", "--p2-text"]) expect(pink).not.toBe(tokens[t]);
   });
 });

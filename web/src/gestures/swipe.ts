@@ -5,8 +5,11 @@ import type { Swipe } from "./sheet-rules";
 
 const BLOCK =
   "input, textarea, select, [contenteditable], .editor, .editor-scrim, .pop-backdrop, .popover, .menu";
-/** A touch on the scrim counts as in the sheet, so a swipe there doesn't open the drawer over it. */
-const SHEET = ".tv-sheet, .tv-scrim";
+/**
+ * A touch on the scrim counts as in the sheet, so a swipe there doesn't open the drawer over it;
+ * the same for the filter, sort and picker sheets (sheets/Sheet.tsx).
+ */
+const SHEET = ".tv-sheet, .tv-scrim, .sheet, .sheet-scrim";
 /** The Settings screen; its fields, menus and popovers are still blocked. */
 const SETTINGS = ".modal-scrim";
 

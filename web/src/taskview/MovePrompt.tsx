@@ -1,9 +1,9 @@
 // Asks before a date pick moves one occurrence of a task with a streak going
 // (issue #8): the move resets the streak. Hangs from the task view's fields,
 // in the look of a row's Delete confirm (`ActionPopup`).
-import { type RefObject, useRef } from "react";
-import { createPortal } from "react-dom";
-import { useAnchoredPopup } from "../shell/useAnchoredPopup";
+
+import type { RefObject } from "react";
+import { AnchoredPopup } from "../shell/AnchoredPopup";
 
 export function MovePrompt({
   anchor,
@@ -18,11 +18,10 @@ export function MovePrompt({
   /** Must keep its identity (it's the outside-click close). */
   onCancel: () => void;
 }) {
-  const popup = useRef<HTMLDivElement>(null);
-  useAnchoredPopup({ anchor, popup, close: onCancel });
-  return createPortal(
-    <div
-      ref={popup}
+  return (
+    <AnchoredPopup
+      anchor={anchor}
+      close={onCancel}
       className="popover menu row-menu move-prompt"
       role="alertdialog"
       aria-label="Move this one?"
@@ -36,7 +35,6 @@ export function MovePrompt({
           Move
         </button>
       </div>
-    </div>,
-    document.body,
+    </AnchoredPopup>
   );
 }

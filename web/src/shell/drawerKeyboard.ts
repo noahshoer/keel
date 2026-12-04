@@ -1,7 +1,9 @@
-// A form in the drawer stays above the keyboard. While the drawer is open the
-// page holds still (App's `holdPage`), so the drawer is the one thing that
-// scrolls: it gains the keyboard's height as room to scroll into, and moves the
-// whole form above the keyboard, where WebKit alone would reveal only the cursor.
+// A form in the sidebar's list stays above the keyboard: on the phone that is
+// Browse (HIG step 14; the drawer before it), whose page holds still while a
+// field has focus (`holdWhileFieldFocused`), so its scroller is the one thing
+// that moves: it gains the keyboard's height as room to scroll into, and moves
+// the whole form above the keyboard, where WebKit alone would reveal only the
+// cursor. (The name is the drawer's.)
 import { type RefObject, useEffect, useState } from "react";
 import { useKeyboard } from "../editor/keyboardAnchor";
 import { isTouch } from "./device";

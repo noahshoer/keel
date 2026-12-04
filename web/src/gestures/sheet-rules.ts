@@ -1,11 +1,11 @@
-import { WIDE_MIN } from "../shell/device";
+import { TAB_MAX, WIDE_MIN } from "../shell/device";
 
-// Pure rules for the phone's gestures: the drawer swipe, the task sheet's
+// Pure rules for the phone's gestures: the page swipes, the task sheet's
 // drag and detents, the keyboard's inset, and the swipe back inside a
 // sub-task. Ported from crates/ui/src/gestures.rs with the same numbers.
 
-/** The layout is a drawer below this width (matches the CSS breakpoint). */
-export const NARROW_MAX = 700;
+/** The phone layout (the tab bar's) up to this width: where the one-finger pans run. */
+export const NARROW_MAX = TAB_MAX;
 /** The task view is a bottom sheet below this width, a panel at it and above. */
 export const SHEET_MAX = WIDE_MIN;
 /** A swipe must travel at least this far sideways... */
@@ -37,7 +37,7 @@ const BACK_FLICK = 0.5;
 /** Seconds the sheet and the swipe back take to settle, and their easing. */
 export const SETTLE_S = 0.3;
 export const EASE = "cubic-bezier(.32,.72,0,1)";
-/** The softer curve the drawer and the list's fades use (`--ease` in app.css). */
+/** The softer curve the list's fades use (`--ease` in app.css). */
 export const EASE_SOFT = "cubic-bezier(.2,.8,.2,1)";
 
 /** One finished touch. */
@@ -48,9 +48,9 @@ export type Swipe = {
   width: number;
   /** It started in a field, the editor, a popover or a dialog. */
   blocked: boolean;
-  /** It started in the task view's sheet or its scrim (no drawer swipes there). */
+  /** It started in the task view's sheet or its scrim (no page swipes there). */
   inSheet: boolean;
-  /** It started on the Settings screen (which handles its own swipe; no drawer or search swipes there). */
+  /** It started on the Settings screen (which handles its own swipe; no page swipes there). */
   inSettings: boolean;
 };
 
@@ -60,14 +60,17 @@ function isSideways(s: Swipe): boolean {
   return Math.abs(s.dx) >= MIN_DISTANCE && Math.abs(s.dy) <= Math.abs(s.dx) * MAX_SLOPE;
 }
 
-/** A swipe left on a page with a search button, with the drawer shut, opens Search. */
-export function searchSwipe(s: Swipe, drawerOpen: boolean, hasSearchButton: boolean): boolean {
-  return hasSearchButton && !drawerOpen && !s.inSettings && isSideways(s) && s.dx < 0;
+/** A swipe left on a page Search can open over (any page but Search itself) opens Search. */
+export function searchSwipe(s: Swipe, canOpenSearch: boolean): boolean {
+  return canOpenSearch && !s.inSettings && isSideways(s) && s.dx < 0;
 }
 
-/** A swipe right on the Search page goes back to the page it came from (not to the drawer). */
-export function searchBackSwipe(s: Swipe, onSearch: boolean): boolean {
-  return onSearch && !s.inSettings && isSideways(s) && s.dx > 0;
+/**
+ * A swipe right on a page with a Back (Search, or a page opened from Browse)
+ * goes back; on a tab's first page it does nothing (app/tabs.ts `backOf`).
+ */
+export function backSwipe(s: Swipe, hasBack: boolean): boolean {
+  return hasBack && !s.inSettings && isSideways(s) && s.dx > 0;
 }
 
 /** The sheet's two resting heights on the phone: medium (where it opens) and large. */
@@ -270,19 +273,33 @@ export function velocity(samples: Array<[number, number]>): number {
   return dt > 0 ? (b[1] - a[1]) / dt : 0;
 }
 
-/** Where a touch that started a horizontal pan stands: still a tap, a sideways pan, or a scroll to leave alone. */
-export type PanIntent = "pending" | "horizontal" | "vertical";
+/** Where a touch that may start a pan stands: still a tap, a move along the pan's axis, or one across it to leave alone. */
+export type PanIntent = "pending" | "along" | "across";
 
-/** Decided once the touch has moved DRAG_SLOP; sideways (within MAX_SLOPE of level) is a pan. */
-export function panIntent(dx: number, dy: number): PanIntent {
-  if (Math.abs(dx) < DRAG_SLOP && Math.abs(dy) < DRAG_SLOP) return "pending";
-  return Math.abs(dy) <= Math.abs(dx) * MAX_SLOPE ? "horizontal" : "vertical";
+/**
+ * Decided once the touch has moved DRAG_SLOP: travel on the pan's axis
+ * (`along`: x for a sideways pan, y for a sheet's) within MAX_SLOPE of it is
+ * the pan; more across it is a scroll.
+ */
+export function panIntent(along: number, across: number): PanIntent {
+  if (Math.abs(along) < DRAG_SLOP && Math.abs(across) < DRAG_SLOP) return "pending";
+  return Math.abs(across) <= Math.abs(along) * MAX_SLOPE ? "along" : "across";
 }
 
 /** How far along a pan is, 0 to 1: `dx` along `dir` (1 right, -1 left) over `range` px. */
 export function panProgress(dx: number, dir: 1 | -1, range: number): number {
   if (range <= 0) return 0;
   return Math.min(1, Math.max(0, (dx * dir) / range));
+}
+
+/**
+ * While a pan is still pending, whether a move cancels the browser's scroll:
+ * one that goes the pan's way (`dir`) and leans along its axis (`along` is the
+ * travel on the pan's axis, `across` on the other). WebKit would otherwise
+ * start a scroll it won't give back (the task sheet's `holdsScroll`, for a pan).
+ */
+export function panHolds(along: number, across: number, dir: 1 | -1): boolean {
+  return along * dir > 0 && Math.abs(along) >= Math.abs(across);
 }
 
 /** Past this far, a released pan carries on. */

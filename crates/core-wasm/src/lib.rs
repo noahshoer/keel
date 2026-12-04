@@ -10,20 +10,22 @@
 //! Only data rules live here, and only as thin calls into `keel_core`: date
 //! strings are parsed here, everything else is `keel_core`'s.
 
-use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Weekday};
-use keel_core::arrange::{self, ArrangeNames, Arrangement};
+use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
+use keel_core::arrange::{self, ArrangeNames, Arrangement, PlacedArrangement};
 use keel_core::calendar;
 use keel_core::editor::{self, EditorValues, Pick, ReminderDraft};
 use keel_core::filter;
 use keel_core::ids::Id;
 use keel_core::import::todoist::ImportSummary;
+use keel_core::lists::{self, DeleteTarget};
 use keel_core::model::{Label, Project, Reminder, Section, Task};
+use keel_core::page::{self, PageInput};
 use keel_core::quickadd;
 use keel_core::recurrence::Recurrence;
 use keel_core::reminders::{self, ReminderSettings};
 use keel_core::settings::{self, MenuKind};
 use keel_core::task_view;
-use keel_core::views::{self, CardMode, DateGroupMode, Progress};
+use keel_core::views::{self, CardMode, Progress};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -123,21 +125,97 @@ pub fn streak_text(
 }
 
 /// `views::sidebar_counts`: the numbers beside the sidebar's rows.
+#[allow(clippy::too_many_arguments)]
 #[wasm_bindgen(js_name = sidebarCounts, unchecked_return_type = "import('../../bindings').SidebarCounts")]
 pub fn sidebar_counts(
     #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] all: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').PlacedArrangement[]")]
+    arrangements: JsValue,
     today: &str,
     upcoming_days: i32,
     show_subtasks: bool,
 ) -> Result<JsValue, JsError> {
     let all: Vec<Task> = input("all", all)?;
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    let arrangements: Vec<PlacedArrangement> = input("arrangements", arrangements)?;
     let today = date(today)?;
+    let pages = views::CountPages {
+        names: ArrangeNames {
+            projects: &projects,
+            sections: &sections,
+            labels: &labels,
+        },
+        arrangements: &arrangements,
+    };
     output(&views::sidebar_counts(
         &all,
+        &pages,
         today,
         i64::from(upcoming_days),
         show_subtasks,
     ))
+}
+
+/// `lists::delete_question`: what Delete asks before a project, section, label or filter goes.
+#[wasm_bindgen(js_name = deleteQuestion, unchecked_return_type = "import('../../bindings').DeleteQuestion")]
+pub fn delete_question(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').DeleteTarget")] target: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] all: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+) -> Result<JsValue, JsError> {
+    let target: DeleteTarget = input("target", target)?;
+    let all: Vec<Task> = input("all", all)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    output(&lists::delete_question(&target, &all, &sections))
+}
+
+/// `lists::existing_label`: the label a typed name already belongs to, other than `except`.
+#[wasm_bindgen(js_name = existingLabel, unchecked_return_type = "string | null")]
+pub fn existing_label(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+    name: &str,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Id | null")] except: JsValue,
+) -> Result<JsValue, JsError> {
+    let labels: Vec<Label> = input("labels", labels)?;
+    let except: Option<Id> = input("except", except)?;
+    output(&lists::existing_label(&labels, name, except.as_ref()))
+}
+
+/// `page::has_completed_list`: whether a page can show its completed tasks.
+#[wasm_bindgen(js_name = hasCompletedList)]
+pub fn has_completed_list(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').PageKind")] kind: JsValue,
+) -> Result<bool, JsError> {
+    let kind: page::PageKind = input("kind", kind)?;
+    Ok(page::has_completed_list(&kind))
+}
+
+/// `page::page_cards`: how a list page draws its tasks.
+#[wasm_bindgen(js_name = pageCards, unchecked_return_type = "import('../../bindings').PageCards")]
+pub fn page_cards(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').PageInput")] page: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] all: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+    today: &str,
+) -> Result<JsValue, JsError> {
+    let page: PageInput = input("page", page)?;
+    let all: Vec<Task> = input("all", all)?;
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    let names = ArrangeNames {
+        projects: &projects,
+        sections: &sections,
+        labels: &labels,
+    };
+    output(&page::page_cards(page, &all, &names, date(today)?))
 }
 
 /// `views::label_choices`: the labels picker's rows.
@@ -188,31 +266,6 @@ pub fn cards(
     output(&views::cards(matched, &all, mode, today))
 }
 
-/// `arrange::arrange`: filters a page's tasks, groups and orders them.
-#[wasm_bindgen(js_name = arrange, unchecked_return_type = "import('../../bindings').Arranged")]
-pub fn arrange(
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] tasks: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Arrangement")]
-    arrangement: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
-    today: &str,
-) -> Result<JsValue, JsError> {
-    let tasks: Vec<Task> = input("tasks", tasks)?;
-    let arrangement: Arrangement = input("arrangement", arrangement)?;
-    let projects: Vec<Project> = input("projects", projects)?;
-    let sections: Vec<Section> = input("sections", sections)?;
-    let labels: Vec<Label> = input("labels", labels)?;
-    let today = date(today)?;
-    let names = ArrangeNames {
-        projects: &projects,
-        sections: &sections,
-        labels: &labels,
-    };
-    output(&arrange::arrange(tasks, &arrangement, &names, today))
-}
-
 /// `arrange::summary`: an arrangement in words, for the toolbar.
 #[wasm_bindgen(js_name = arrangementSummary)]
 pub fn arrangement_summary(
@@ -239,6 +292,22 @@ pub fn sort_choices() -> Result<JsValue, JsError> {
     output(&arrange::sort_choices())
 }
 
+/// `arrange::default_order`: the sort panel's line on how the page lists its tasks.
+#[wasm_bindgen(js_name = defaultOrder)]
+pub fn default_order(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').ViewPlace")] place: JsValue,
+    sorted: bool,
+) -> Result<String, JsError> {
+    let place: arrange::ViewPlace = input("place", place)?;
+    Ok(arrange::default_order(&place, sorted))
+}
+
+/// `views::priority_name`: "Priority 1" to "Priority 3", "No priority" for 4.
+#[wasm_bindgen(js_name = priorityName)]
+pub fn priority_name(level: u8) -> String {
+    views::priority_name(level)
+}
+
 /// `views::due_bucket`: which coloured chip a `YYYY-MM-DD` due gets.
 #[wasm_bindgen(js_name = dueBucket, unchecked_return_type = "import('../../bindings').DueBucket")]
 pub fn due_bucket(due: &str, today: &str) -> Result<JsValue, JsError> {
@@ -254,19 +323,6 @@ pub fn all_done(
 ) -> Result<bool, JsError> {
     let progress: Progress = input("progress", progress)?;
     Ok(progress.all_done())
-}
-
-/// `views::date_groups`: Today / Upcoming split into titled date groups.
-#[wasm_bindgen(js_name = dateGroups, unchecked_return_type = "import('../../bindings').DateGroup[]")]
-pub fn date_groups(
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').DateGroupMode")] mode: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] tasks: JsValue,
-    today: &str,
-) -> Result<JsValue, JsError> {
-    let mode: DateGroupMode = input("mode", mode)?;
-    let tasks: Vec<Task> = input("tasks", tasks)?;
-    let today = date(today)?;
-    output(&views::date_groups(mode, tasks, today))
 }
 
 /// `views::upcoming_tasks`: the overdue ones from Today's tasks, then the window.
@@ -290,15 +346,24 @@ pub fn deadline_urgent(deadline: &str, today: &str) -> Result<bool, JsError> {
     Ok(views::deadline_urgent(deadline, today))
 }
 
-/// `reminders::reminder_label`: "30 min before", "Tuesday 9 AM".
-#[wasm_bindgen(js_name = reminderLabel)]
-pub fn reminder_label(
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Reminder")] reminder: JsValue,
+/// `reminders::reminder_label` for each of `task`'s reminders: "30 min
+/// before", "On the day" (no time), "Tuesday 9 AM".
+#[wasm_bindgen(js_name = reminderLabels, unchecked_return_type = "string[]")]
+pub fn reminder_labels(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Reminder[]")]
+    reminders: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task")] task: JsValue,
     today: &str,
-) -> Result<String, JsError> {
-    let reminder: Reminder = input("reminder", reminder)?;
+) -> Result<JsValue, JsError> {
+    let reminders: Vec<Reminder> = input("reminders", reminders)?;
+    let task: Task = input("task", task)?;
     let today = date(today)?;
-    Ok(reminders::reminder_label(&reminder, today))
+    let timed = views::due_time(&task).is_some();
+    let labels: Vec<String> = reminders
+        .iter()
+        .map(|r| reminders::reminder_label(r, timed, today))
+        .collect();
+    output(&labels)
 }
 
 /// `views::day_subtitle` for a `YYYY-MM-DD` date: "Friday 30 Oct".
@@ -402,6 +467,7 @@ pub fn editor_view(
     #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
     #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
     today: &str,
+    all_day_time: Option<String>,
 ) -> Result<JsValue, JsError> {
     let v: EditorValues = input("values", values)?;
     let keep: Option<String> = input("keepLabel", keep_label)?;
@@ -418,6 +484,7 @@ pub fn editor_view(
         &sections,
         &labels,
         date(today)?,
+        all_day_time.as_deref(),
     ))
 }
 
@@ -545,6 +612,66 @@ pub fn filter_reading(
         &projects,
         &sections,
         &labels,
+    ))
+}
+
+/// `filter::broken`: the saved filters whose query doesn't read any more, with why.
+#[wasm_bindgen(js_name = brokenFilters, unchecked_return_type = "import('../../bindings').BrokenFilter[]")]
+pub fn broken_filters(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Filter[]")] filters: JsValue,
+    today: &str,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+) -> Result<JsValue, JsError> {
+    let filters: Vec<keel_core::model::Filter> = input("filters", filters)?;
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    output(&filter::broken(
+        &filters,
+        date(today)?,
+        &projects,
+        &sections,
+        &labels,
+    ))
+}
+
+/// `filter::help`: the filter editors' example terms and the line on combining them.
+#[wasm_bindgen(js_name = filterHelp, unchecked_return_type = "import('../../bindings').FilterHelp")]
+pub fn filter_help(
+    today: &str,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+) -> Result<JsValue, JsError> {
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    output(&filter::help(date(today)?, &projects, &sections, &labels))
+}
+
+/// `filter::insert_term`: `term` put into `query` at `caret` (UTF-16 units).
+#[wasm_bindgen(js_name = filterInsertTerm, unchecked_return_type = "import('../../bindings').Inserted")]
+pub fn filter_insert_term(
+    query: &str,
+    caret: usize,
+    term: &str,
+    today: &str,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+) -> Result<JsValue, JsError> {
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    let names = filter::names_of(&projects, &sections, &labels);
+    output(&filter::insert_term(
+        query,
+        caret,
+        term,
+        date(today)?,
+        &names,
     ))
 }
 
@@ -782,10 +909,39 @@ pub fn reminder_actions(
     output(&editor::reminder_actions(&task_id, &before, &after))
 }
 
-/// `editor::reminder_presets`: (minutes before, text).
-#[wasm_bindgen(js_name = reminderPresets, unchecked_return_type = "Array<[number, string]>")]
-pub fn reminder_presets() -> Result<JsValue, JsError> {
-    output(&editor::reminder_presets())
+/// The all-day reminder time a new install starts with (`HH:MM`), for when
+/// the saved one can't be read.
+#[wasm_bindgen(js_name = defaultAllDayTime)]
+pub fn default_all_day_time() -> Option<String> {
+    ReminderSettings::default()
+        .all_day_time
+        .map(|t| t.format("%H:%M").to_string())
+}
+
+/// `editor::reminder_choices`: what the Reminders picker offers. `all_day`
+/// is the all-day reminder time (`HH:MM`, `null` when off).
+#[wasm_bindgen(js_name = reminderChoices, unchecked_return_type = "import('../../bindings').ReminderChoices")]
+pub fn reminder_choices(
+    has_due: bool,
+    has_time: bool,
+    all_day: Option<String>,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').ReminderDraft[]")]
+    drafts: JsValue,
+    today: &str,
+) -> Result<JsValue, JsError> {
+    let drafts: Vec<ReminderDraft> = input("drafts", drafts)?;
+    let all_day = all_day
+        .as_deref()
+        .map(parse_time)
+        .transpose()
+        .map_err(|e| JsError::new(&format!("allDay: {e}")))?;
+    output(&editor::reminder_choices(
+        has_due,
+        has_time,
+        all_day,
+        &drafts,
+        date(today)?,
+    ))
 }
 
 /// `editor::custom_reminder_at`: `YYYY-MM-DDTHH:MM`, `null` without a date and a time.
@@ -804,8 +960,8 @@ pub fn quick_dates(today: &str) -> Result<JsValue, JsError> {
     output(&out)
 }
 
-/// `calendar::month_view`. `week_start` is 1 = Monday … 7 = Sunday
-/// (`Intl.Locale` week info's `firstDay`); 6 is Saturday, anything else Monday.
+/// `calendar::month_view`. `week_start` is 1 = Monday … 7 = Sunday, as
+/// `weekStartDay` gives it; 6 is Saturday, anything else Monday.
 #[wasm_bindgen(js_name = monthView, unchecked_return_type = "import('../../bindings').MonthView")]
 pub fn month_view(
     year: i32,
@@ -821,20 +977,27 @@ pub fn month_view(
     output(&calendar::month_view(
         year,
         month,
-        week_day(week_start),
+        calendar::weekday_from_number(week_start),
         date(today)?,
         selected,
         rule.as_ref(),
     ))
 }
 
-/// A `week_start` (1 = Monday … 7 = Sunday) as its weekday.
-fn week_day(week_start: u8) -> Weekday {
-    match week_start {
-        7 => Weekday::Sun,
-        6 => Weekday::Sat,
-        _ => Weekday::Mon,
-    }
+/// `calendar::week_start` as 1 (Monday) … 7 (Sunday): the calendar's first
+/// column from the device's saved choice and its region's first day.
+#[wasm_bindgen(js_name = weekStartDay)]
+pub fn week_start_day(saved: Option<String>, region_first_day: u8) -> u8 {
+    calendar::week_start_day(calendar::week_start(saved.as_deref(), region_first_day))
+}
+
+/// `settings::week_start_menu`: Settings' "Start week on" menu.
+#[wasm_bindgen(js_name = weekStartMenu, unchecked_return_type = "import('../../bindings').SettingMenu")]
+pub fn week_start_menu(saved: Option<String>, region_first_day: u8) -> Result<JsValue, JsError> {
+    output(&settings::week_start_menu(
+        saved.as_deref(),
+        region_first_day,
+    ))
 }
 
 /// `calendar::year_choices`.
@@ -853,7 +1016,7 @@ pub fn month_first_weeks(
     output(&calendar::month_first_weeks(
         first_year,
         last_year,
-        week_day(week_start),
+        calendar::weekday_from_number(week_start),
     ))
 }
 
@@ -876,7 +1039,7 @@ pub fn week_rows(
     let rule: Option<Recurrence> = input("rule", rule)?;
     output(&calendar::week_rows(
         first_year,
-        week_day(week_start),
+        calendar::weekday_from_number(week_start),
         from,
         count,
         (shown_year, shown_month),

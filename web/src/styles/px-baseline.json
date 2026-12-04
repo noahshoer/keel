@@ -1,0 +1,1436 @@
+[
+  {
+    "media": [],
+    "selector": "body",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".sidebar-search-input",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".brand-name",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".nav-item .count",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".nav-icon.hash",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": [],
+    "selector": ".section-head",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".section-head",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".project-input",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".project-form .project-input, .sidebar > .filter-form .project-input",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".name-note",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".view-title",
+    "prop": "font-size",
+    "px": 30
+  },
+  {
+    "media": [],
+    "selector": ".view-title",
+    "prop": "line-height",
+    "px": 36
+  },
+  {
+    "media": [],
+    "selector": ".view-sub",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".view-sub",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".section-title",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".section-title .muted",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".task-content",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".task-content",
+    "prop": "line-height",
+    "px": 21
+  },
+  {
+    "media": [],
+    "selector": ".task-desc",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".task-desc",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".task-meta",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".task-meta",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".streak",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".streak",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".task-when",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".task-when",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".task-bottom",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".task-bottom",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".task-deadline",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".task-deadline",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".task-repeat.moved",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".task-project",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".task-project",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".drop-target::after",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".drop-target::after",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".move-preview-title",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".move-preview-title",
+    "prop": "line-height",
+    "px": 21
+  },
+  {
+    "media": ["(hover: none)"],
+    "selector": ".move-preview-title",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": ["(hover: none)"],
+    "selector": ".move-preview-title",
+    "prop": "line-height",
+    "px": 23
+  },
+  {
+    "media": [],
+    "selector": ".move-preview-note",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".streak-panel",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".streak-panel",
+    "prop": "line-height",
+    "px": 20
+  },
+  {
+    "media": [],
+    "selector": ".streak-panel .stat",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".streak-panel .stat",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".streak-panel .stat b",
+    "prop": "font-size",
+    "px": 20
+  },
+  {
+    "media": [],
+    "selector": ".streak-panel input",
+    "prop": "font-size",
+    "px": 20
+  },
+  {
+    "media": [],
+    "selector": ".editor.on-keyboard .name",
+    "prop": "font-size",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".editor.on-keyboard .name",
+    "prop": "line-height",
+    "px": 24
+  },
+  {
+    "media": [],
+    "selector": ".editor.on-keyboard .desc, .editor.on-keyboard .desc-mirror",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".editor.on-keyboard .desc, .editor.on-keyboard .desc-mirror",
+    "prop": "line-height",
+    "px": 20
+  },
+  {
+    "media": [],
+    "selector": ".on-keyboard .title-wrap > .title-mirror, .on-keyboard .title-wrap > .title-input",
+    "prop": "font-size",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".on-keyboard .title-wrap > .title-mirror, .on-keyboard .title-wrap > .title-input",
+    "prop": "line-height",
+    "px": 24
+  },
+  {
+    "media": [],
+    "selector": ".on-keyboard .chip-btn",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".editor .name",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".editor .desc, .editor .desc-mirror",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".editor .desc, .editor .desc-mirror",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".chip",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".nn-title",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".nn-title",
+    "prop": "line-height",
+    "px": 20
+  },
+  {
+    "media": [],
+    "selector": ".nn-line",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".nn-line",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".nn-head, .nn-row",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".nn-count",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nn-title",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nn-title",
+    "prop": "line-height",
+    "px": 22
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nn-line",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nn-line",
+    "prop": "line-height",
+    "px": 20
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nn-head, .nn-row",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nn-count",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nn-actions .btn",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".chip input, .chip select",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".btn",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".label-color-btn",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".label-color-name",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".menu-item",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".menu-typed-input",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".menu-hint",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".sched-row-label",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".cal-dow",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".cal-day",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".time-input",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".time-hint",
+    "prop": "font-size",
+    "px": 12.5
+  },
+  {
+    "media": [],
+    "selector": ".title-wrap > .title-mirror, .title-wrap > .title-input",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".title-wrap > .title-mirror, .title-wrap > .title-input",
+    "prop": "line-height",
+    "px": 22
+  },
+  {
+    "media": [],
+    "selector": ".label-opt",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".label-empty",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".label-new",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".view-title",
+    "prop": "font-size",
+    "px": 34
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".view-title",
+    "prop": "line-height",
+    "px": 40
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".view-sub",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".view-sub",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-content",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-content",
+    "prop": "line-height",
+    "px": 23
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-desc",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-desc",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-meta",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-meta",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-project",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-project",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-count",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-count",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-when, .task-bottom, .task-deadline",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".task-when, .task-bottom, .task-deadline",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".streak",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".streak",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".card-head",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".brand-name",
+    "prop": "font-size",
+    "px": 20
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".sidebar-search-input",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nav-item",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nav-icon.hash",
+    "prop": "font-size",
+    "px": 18
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".nav-item .count",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".section-head",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".section-head",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": "input:not([type=\"checkbox\"]), textarea, select",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".project-form .project-input, .sidebar > .filter-form .project-input",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".name-note",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".label-opt",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".add-row",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": [],
+    "selector": ".view-toggle",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".confirm-text",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".confirm-actions .btn",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".task-count",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".task-count",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".card-head",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".tv-crumb",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".tv-title",
+    "prop": "font-size",
+    "px": 24
+  },
+  {
+    "media": [],
+    "selector": ".tv-title",
+    "prop": "line-height",
+    "px": 29
+  },
+  {
+    "media": [],
+    "selector": ".tv-desc",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".tv-desc",
+    "prop": "line-height",
+    "px": 20
+  },
+  {
+    "media": [],
+    "selector": ".tv-streak-best",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".tv-field-btn",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": [],
+    "selector": ".tv-pill",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".tv-sub-head",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".tv-sub-head",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": [],
+    "selector": ".tv-sub-body",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": [],
+    "selector": ".tv-add-sub",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-title",
+    "prop": "font-size",
+    "px": 22
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-title",
+    "prop": "line-height",
+    "px": 27
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-desc",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-field-btn",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".streak-panel",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".streak-panel .stat",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".streak-panel .stat b, .streak-panel input",
+    "prop": "font-size",
+    "px": 18
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-streak-best",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-pill",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-sub-head",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-sub-head",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-sub-body",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".tv-add-sub",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".streak-goal-row",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".on-keyboard .streak-goal-row",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-title",
+    "prop": "font-size",
+    "px": 22
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-title",
+    "prop": "line-height",
+    "px": 28
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-desc",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-desc",
+    "prop": "line-height",
+    "px": 21
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-field-btn",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-pill",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-sub-head",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-sub-head b",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-sub-body",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": [],
+    "selector": ".native-glass .tv-add-sub",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": [],
+    "selector": ".section-name-input",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".section-title.section-row",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".section-title.section-row .muted",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".section-title.completed-title",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".section-title.completed-title .muted",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".section-name-input",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": [],
+    "selector": ".mono",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".filter-problem",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".filter-problem",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".title-wrap.filter-field > .title-mirror, .title-wrap.filter-field > .title-input",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".title-wrap.filter-field > .title-mirror, .title-wrap.filter-field > .title-input",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": ["(max-width: 899px)"],
+    "selector": ".title-wrap.filter-field > .title-mirror, .title-wrap.filter-field > .title-input",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(max-width: 899px)"],
+    "selector": ".title-wrap.filter-field > .title-mirror, .title-wrap.filter-field > .title-input",
+    "prop": "line-height",
+    "px": 20
+  },
+  {
+    "media": [],
+    "selector": ".filter-hint",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".filter-hint",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".filter-example > .hl",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".filter-example > .hl",
+    "prop": "line-height",
+    "px": 20
+  },
+  {
+    "media": [],
+    "selector": ".big-problem",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".view-problem",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".view-problem",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".empty .big",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".reminder-item",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".reminder-item .icon-btn",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": [],
+    "selector": ".search-input",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": [],
+    "selector": ".search-scope",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".sheet-title",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": [],
+    "selector": ".sheet-action, .sheet-done",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": [],
+    "selector": ".filter-count",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".sort-section",
+    "prop": "font-size",
+    "px": 12.5
+  },
+  {
+    "media": [],
+    "selector": ".sort-name",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".sort-dir",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".sort-add, .sort-choice",
+    "prop": "font-size",
+    "px": 14.5
+  },
+  {
+    "media": [],
+    "selector": ".sort-default",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".sort-default",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".filter-row-problem",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".filter-row-problem",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": [],
+    "selector": ".modal-title",
+    "prop": "font-size",
+    "px": 34
+  },
+  {
+    "media": [],
+    "selector": ".modal-title",
+    "prop": "line-height",
+    "px": 41
+  },
+  {
+    "media": [],
+    "selector": ".modal-section",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".modal-section",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": [],
+    "selector": ".settings-card .chip-btn",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": [],
+    "selector": ".setting-name",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": [],
+    "selector": ".setting-hint",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": [],
+    "selector": ".setting-hint",
+    "prop": "line-height",
+    "px": 19
+  },
+  {
+    "media": [],
+    "selector": ".setting-warning",
+    "prop": "font-size",
+    "px": 12.5
+  },
+  {
+    "media": [],
+    "selector": ".upcoming-list li",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".import-results",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".setting-foot",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".setting-foot",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".modal-title",
+    "prop": "font-size",
+    "px": 24
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".modal-title",
+    "prop": "line-height",
+    "px": 29
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".modal-section",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".modal-section",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".setting-name",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".setting-hint",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": ["(min-width: 900px)"],
+    "selector": ".setting-hint",
+    "prop": "line-height",
+    "px": 18
+  },
+  {
+    "media": ["(max-width: 700px)"],
+    "selector": ".tab-label",
+    "prop": "font-size",
+    "px": 11
+  },
+  {
+    "media": ["(max-width: 700px)"],
+    "selector": ".tab-label",
+    "prop": "line-height",
+    "px": 13
+  },
+  {
+    "media": [],
+    "selector": ".mark-name",
+    "prop": "font-size",
+    "px": 12
+  },
+  {
+    "media": [],
+    "selector": ".cal-title.chooser",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": [],
+    "selector": ".wheel-item",
+    "prop": "line-height",
+    "px": 36
+  },
+  {
+    "media": [],
+    "selector": ".wheel-item",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".row-menu .confirm-text",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".row-menu .menu-item",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".action-menu .menu-item",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".confirm-actions .btn",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".scheduler .menu-item",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".scheduler .menu-hint",
+    "prop": "font-size",
+    "px": 15
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".cal-dow",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".wheel-item",
+    "prop": "font-size",
+    "px": 17
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".menu-item",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".menu-hint",
+    "prop": "font-size",
+    "px": 14
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".label-color-name",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".reminder-item",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".reminder-pop .label-empty",
+    "prop": "font-size",
+    "px": 13
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".cal-day",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": ["(pointer: coarse)"],
+    "selector": ".sched-row-label",
+    "prop": "font-size",
+    "px": 16
+  },
+  {
+    "media": [],
+    "selector": ".arrange-sub",
+    "prop": "font-size",
+    "px": 12.5
+  }
+]

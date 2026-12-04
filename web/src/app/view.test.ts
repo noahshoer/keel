@@ -3,11 +3,11 @@ import { loadCoreForTests } from "../test/wasm";
 import {
   canShowCompleted,
   emptyText,
+  pageKind,
   sameView,
   searchScopeFor,
   showsProject,
   type View,
-  viewMode,
   viewMotion,
   viewPlace,
   viewSubtitle,
@@ -33,13 +33,27 @@ it("search pushes in and pops out; everything else fades", () => {
   expect(viewMotion(search, search)).toBe("fade");
 });
 
-it("sub-tasks hide unless the setting shows them, in every view", () => {
-  expect(viewMode(inbox, false)).toBe("TopLevel");
-  expect(viewMode(project, false)).toBe("TopLevel");
-  for (const v of [today, upcoming, label, filter, search]) expect(viewMode(v, false)).toBe("Heads");
-  for (const v of [inbox, project, today, upcoming, label, filter, search]) {
-    expect(viewMode(v, true)).toBe("Grouped");
+it("a page opened from Browse pushes in and pops back; tab switches fade", () => {
+  const browse: View = { kind: "browse" };
+  for (const v of [project, label, filter]) {
+    expect(viewMotion(browse, v)).toBe("push");
+    expect(viewMotion(v, browse)).toBe("pop");
   }
+  expect(viewMotion(today, browse)).toBe("fade");
+  expect(viewMotion(project, today)).toBe("fade");
+  expect(pageKind(browse, "p-inbox")).toBeNull();
+});
+
+it("each list view is a page kind keel-core draws; Search isn't one", () => {
+  expect(pageKind(inbox, "p-inbox")).toEqual({ kind: "project", id: "p-inbox" });
+  expect(pageKind(project, "p-inbox")).toEqual({ kind: "project", id: "p" });
+  expect([today, upcoming, label, filter].map((v) => pageKind(v, "p-inbox"))).toEqual([
+    { kind: "today" },
+    { kind: "upcoming" },
+    { kind: "label" },
+    { kind: "filter" },
+  ]);
+  expect(pageKind(search, "p-inbox")).toBeNull();
 });
 
 it("titles, subtitles and what each view shows", () => {
@@ -57,9 +71,6 @@ it("titles, subtitles and what each view shows", () => {
   expect(viewSubtitle(upcoming, fri)).toBe("Next 14 days");
   expect(viewSubtitle(filter, fri)).toBe("p1");
   expect(viewSubtitle(inbox, fri)).toBe("");
-  expect(canShowCompleted(upcoming)).toBe(false);
-  expect(canShowCompleted(filter)).toBe(false);
-  expect(canShowCompleted(today)).toBe(true);
   expect(showsProject(today)).toBe(true);
   expect(showsProject(project)).toBe(false);
 });
@@ -109,4 +120,10 @@ it("a search opened from a project or label stays inside it; other pages search 
   expect(searchScopeFor(project)).toEqual({ kind: "project", id: "p" });
   expect(searchScopeFor(label)).toEqual({ kind: "label", name: "home" });
   for (const v of [today, inbox, upcoming, filter, search]) expect(searchScopeFor(v)).toBeNull();
+});
+
+it("which list pages have a completed list comes from keel-core; Search and Browse aren't list pages", () => {
+  for (const v of [today, inbox, project, label]) expect(canShowCompleted(v, "inbox-id")).toBe(true);
+  for (const v of [upcoming, filter, search, { kind: "browse" } as View])
+    expect(canShowCompleted(v, "inbox-id")).toBe(false);
 });

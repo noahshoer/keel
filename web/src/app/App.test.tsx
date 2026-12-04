@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { mockPageScrollHeld } from "../ipc/mock";
+import { stubMediaLive } from "../test/media";
 import { rejectFilterCheck } from "../test/rejectCheck";
 import { setWidth, touch } from "../test/touch";
 import { loadCoreForTests } from "../test/wasm";
@@ -21,13 +22,132 @@ it("renders the sidebar and Today in the main pane", async () => {
   expect(Number(container.querySelector(".sidebar .nav-item.active .count")?.textContent)).toBeGreaterThan(0);
 });
 
-it("the menu button opens the drawer and the scrim closes it", async () => {
-  const { container } = render(<App />);
-  await screen.findByText("Do laundry");
-  fireEvent.click(screen.getByTitle("Open menu"));
-  expect(container.querySelector(".app")?.className).toBe("app drawer-open");
-  fireEvent.click(container.querySelector(".drawer-scrim") as HTMLElement);
-  expect(container.querySelector(".app")?.className).toBe("app");
+describe("the phone layout's tab bar (HIG step 14)", () => {
+  const phone = () => {
+    setWidth(390);
+    return stubMediaLive({ wide: false });
+  };
+  const done = () => {
+    vi.unstubAllGlobals();
+    setWidth(1024);
+  };
+  const titleOf = (c: HTMLElement) => c.querySelector(".view-title")?.textContent;
+  const tab = (name: string) =>
+    within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name });
+
+  it("replaces the sidebar and its menu button; Browse lists the places and Settings", async () => {
+    phone();
+    try {
+      const { container } = render(<App />);
+      await screen.findByText("Do laundry");
+      expect(container.querySelector(".app > .sidebar")).toBeNull();
+      expect(screen.queryByTitle("Open menu")).toBeNull();
+      expect(container.querySelector(".view-head .search-btn")).toBeNull();
+      expect(tab("Today").getAttribute("aria-current")).toBe("page");
+      fireEvent.click(tab("Browse"));
+      await waitFor(() => expect(titleOf(container)).toBe("Browse"));
+      const browse = container.querySelector(".main .sidebar.browse") as HTMLElement;
+      expect(browse.textContent).toContain("Home");
+      expect(browse.querySelector(".brand")).toBeNull();
+      expect(within(browse).queryByText("Upcoming")).toBeNull();
+      expect(within(browse).getByRole("button", { name: "Settings" })).toBeTruthy();
+      expect(container.querySelector(".fab")).toBeNull();
+    } finally {
+      done();
+    }
+  });
+
+  it("a page opened from Browse has Back; Browse remembers it; tapping Browse again goes to its root", async () => {
+    phone();
+    try {
+      const { container } = render(<App />);
+      await screen.findByText("Do laundry");
+      fireEvent.click(tab("Browse"));
+      await waitFor(() => expect(titleOf(container)).toBe("Browse"));
+      fireEvent.click(within(container.querySelector(".sidebar.browse") as HTMLElement).getByText("Home"));
+      await waitFor(() => expect(titleOf(container)).toBe("Home"));
+      expect(tab("Browse").getAttribute("aria-current")).toBe("page");
+      fireEvent.click(tab("Inbox"));
+      await waitFor(() => expect(titleOf(container)).toBe("Inbox"));
+      // (a still copy of the page left behind may linger in jsdom: only the live header counts)
+      expect(container.querySelector("main.main .view-head .back-btn")).toBeNull();
+      fireEvent.click(tab("Browse"));
+      await waitFor(() => expect(titleOf(container)).toBe("Home"));
+      fireEvent.click(container.querySelector("main.main .view-head .back-btn") as HTMLElement);
+      await waitFor(() => expect(titleOf(container)).toBe("Browse"));
+      fireEvent.click(within(container.querySelector(".sidebar.browse") as HTMLElement).getByText("Home"));
+      await waitFor(() => expect(titleOf(container)).toBe("Home"));
+      fireEvent.click(tab("Browse"));
+      await waitFor(() => expect(titleOf(container)).toBe("Browse"));
+    } finally {
+      done();
+    }
+  });
+
+  it("a page deleted from its own ••• is forgotten: Browse then shows its root", async () => {
+    phone();
+    try {
+      const { container } = render(<App />);
+      await screen.findByText("Do laundry");
+      fireEvent.click(tab("Browse"));
+      await waitFor(() => expect(titleOf(container)).toBe("Browse"));
+      fireEvent.click(within(container.querySelector(".sidebar.browse") as HTMLElement).getByText("Home"));
+      await waitFor(() => expect(titleOf(container)).toBe("Home"));
+      fireEvent.click(container.querySelector("main.main .view-head .view-more") as HTMLElement);
+      const popup = () => document.querySelector(".row-menu") as HTMLElement;
+      fireEvent.click(within(popup()).getByText("Delete"));
+      fireEvent.click(within(popup()).getByText("Delete"));
+      await waitFor(() => expect(titleOf(container)).toBe("Inbox"));
+      fireEvent.click(tab("Browse"));
+      await waitFor(() => expect(titleOf(container)).toBe("Browse"));
+      expect(container.querySelector(".sidebar.browse")?.textContent).not.toContain("Home");
+    } finally {
+      done();
+    }
+  });
+
+  it("Search is its own button: no Back, the bar stays, and it keeps its query", async () => {
+    phone();
+    try {
+      const { container } = render(<App />);
+      await screen.findByText("Do laundry");
+      const search = within(container.querySelector(".tab-bar") as HTMLElement).getByRole("button", {
+        name: "Search",
+      });
+      fireEvent.click(search);
+      await waitFor(() => expect(container.querySelector(".search-input")).not.toBeNull());
+      expect(search.getAttribute("aria-current")).toBe("page");
+      expect(container.querySelector("main.main .view-head .back-btn")).toBeNull();
+      expect(titleOf(container)).toBe("Search");
+      fireEvent.change(container.querySelector(".search-input") as HTMLInputElement, {
+        target: { value: "laundry" },
+      });
+      fireEvent.click(tab("Upcoming"));
+      await waitFor(() => expect(titleOf(container)).toBe("Upcoming"));
+      fireEvent.click(search);
+      await waitFor(() =>
+        expect((container.querySelector(".search-input") as HTMLInputElement | null)?.value).toBe("laundry"),
+      );
+    } finally {
+      done();
+    }
+  });
+
+  it("widening the window on Browse shows Today with the sidebar", async () => {
+    const media = phone();
+    try {
+      const { container } = render(<App />);
+      await screen.findByText("Do laundry");
+      fireEvent.click(tab("Browse"));
+      await waitFor(() => expect(titleOf(container)).toBe("Browse"));
+      act(() => media.setWide(true));
+      await waitFor(() => expect(titleOf(container)).toBe("Today"));
+      expect(container.querySelector(".tab-bar")).toBeNull();
+      expect(container.querySelector(".app > .sidebar")).not.toBeNull();
+    } finally {
+      done();
+    }
+  });
 });
 
 it("a failed load shows the error", async () => {
@@ -113,55 +233,81 @@ it("deleting a sub-task from its ••• makes the parent active in the same s
   expect(classes.every((c) => c.includes("view-open"))).toBe(true);
 });
 
-it("on a phone, dragging right opens the drawer and dragging left closes it", async () => {
-  setWidth(390);
-  try {
-    const { container } = render(<App />);
-    await screen.findByText("Do laundry");
-    const main = container.querySelector(".main") as HTMLElement;
-    const drag = (from: number, to: number, at: number) =>
-      act(() => {
-        touch("touchstart", main, from, 300, at);
-        touch("touchmove", main, from + Math.sign(to - from) * 20, 302, at + 10);
-        touch("touchmove", main, to, 304, at + 40);
-        touch("touchend", main, to, 304, at + 50);
-      });
-    drag(40, 200, 0); // a quick flick
-    await waitFor(() => expect(appClass(container)).toBe("app drawer-open"));
-    await waitFor(() => expect(container.querySelector(".app[data-drawer-drag]")).toBeNull()); // settled
-    drag(300, 140, 1000);
-    await waitFor(() => expect(appClass(container)).toBe("app"));
-  } finally {
-    setWidth(1024);
-  }
-});
-
-it("a short slow drag springs back, leaving the drawer as it was", async () => {
-  setWidth(390);
-  try {
-    const { container } = render(<App />);
-    await screen.findByText("Do laundry");
-    const main = container.querySelector(".main") as HTMLElement;
+describe("swipes on the phone layout", () => {
+  const flick = (main: HTMLElement, from: number, to: number, at: number) =>
     act(() => {
-      touch("touchstart", main, 40, 300, 0);
-      touch("touchmove", main, 60, 302, 100);
-      touch("touchmove", main, 80, 304, 1500);
-      touch("touchend", main, 80, 304, 1600);
+      touch("touchstart", main, from, 300, at);
+      touch("touchmove", main, from + Math.sign(to - from) * 20, 302, at + 10);
+      touch("touchmove", main, to, 304, at + 40);
+      touch("touchend", main, to, 304, at + 50);
     });
-    await waitFor(() => expect(container.querySelector(".app[data-drawer-drag]")).toBeNull());
-    expect(appClass(container)).toBe("app");
-  } finally {
-    setWidth(1024);
-  }
+  const title = (c: HTMLElement) => c.querySelector(".view-title")?.textContent;
+
+  it("Back's still copy shows the page being left as it was: its back button, its title", async () => {
+    setWidth(390);
+    stubMediaLive({ wide: false });
+    try {
+      const { container } = render(<App />);
+      await screen.findByText("Do laundry");
+      const tabs = screen.getByRole("navigation", { name: "Tabs" });
+      fireEvent.click(within(tabs).getByRole("button", { name: "Browse" }));
+      await waitFor(() => expect(title(container)).toBe("Browse"));
+      fireEvent.click(within(container.querySelector(".sidebar.browse") as HTMLElement).getByText("Home"));
+      await waitFor(() => expect(title(container)).toBe("Home"));
+      fireEvent.click(container.querySelector("main.main .back-btn") as HTMLElement);
+      const copy = document.querySelector(".view-ghost");
+      expect(copy).not.toBeNull();
+      expect(copy?.querySelector(".view-head .back-btn")).not.toBeNull();
+      expect(copy?.querySelector(".view-head .view-title")?.textContent).toBe("Home");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a swipe right on a tab's first page does nothing; on a page opened from Browse it goes back", async () => {
+    setWidth(390);
+    stubMediaLive({ wide: false });
+    try {
+      const { container } = render(<App />);
+      await screen.findByText("Do laundry");
+      flick(container.querySelector(".main") as HTMLElement, 40, 240, 0);
+      await act(async () => {});
+      expect(title(container)).toBe("Today");
+      expect(container.querySelector(".view-ghost")).toBeNull();
+      const tabs = screen.getByRole("navigation", { name: "Tabs" });
+      fireEvent.click(within(tabs).getByRole("button", { name: "Browse" }));
+      await waitFor(() => expect(title(container)).toBe("Browse"));
+      fireEvent.click(within(container.querySelector(".sidebar.browse") as HTMLElement).getByText("Home"));
+      await waitFor(() => expect(title(container)).toBe("Home"));
+      flick(container.querySelector(".main") as HTMLElement, 40, 240, 1000);
+      await waitFor(() => expect(title(container)).toBe("Browse"));
+    } finally {
+      vi.unstubAllGlobals();
+      setWidth(1024);
+    }
+  });
 });
 
-it("the page holds still while the drawer is open", async () => {
-  // WebKit would otherwise shift the whole page, drawer and all, to reveal a focused field.
-  render(<App />);
-  fireEvent.click(await screen.findByTitle("Open menu"));
-  await waitFor(() => expect(mockPageScrollHeld()).toBe(true));
-  fireEvent.click(document.querySelector(".drawer-scrim") as Element);
-  await waitFor(() => expect(mockPageScrollHeld()).toBe(false));
+it("the page holds still while a field on Browse has focus", async () => {
+  // WebKit would otherwise shift the whole page to reveal a focused field.
+  setWidth(390);
+  stubMediaLive({ wide: false });
+  try {
+    const { container } = render(<App />);
+    await screen.findByText("Do laundry");
+    const tabs = screen.getByRole("navigation", { name: "Tabs" });
+    fireEvent.click(within(tabs).getByRole("button", { name: "Browse" }));
+    await waitFor(() => expect(container.querySelector(".sidebar.browse")).not.toBeNull());
+    fireEvent.click(screen.getByTitle("Add project"));
+    const field = await screen.findByPlaceholderText("Project name");
+    act(() => field.focus());
+    await waitFor(() => expect(mockPageScrollHeld()).toBe(true));
+    act(() => field.blur());
+    await waitFor(() => expect(mockPageScrollHeld()).toBe(false));
+  } finally {
+    vi.unstubAllGlobals();
+    setWidth(1024);
+  }
 });
 
 describe("the ••• on a project, label or filter page", () => {
@@ -388,7 +534,10 @@ describe("the ••• on a project, label or filter page", () => {
   it("deletes after asking, then goes to the Inbox", async () => {
     const { container } = await open("Home");
     pick(container, "Delete");
-    expect(popup().querySelector(".confirm-text")?.textContent).toBe("Delete “Home” and all its tasks?");
+    expect(popup().querySelector(".confirm-title")?.textContent).toBe("Delete “Home”?");
+    expect(popup().querySelector(".confirm-detail")?.textContent).toBe(
+      "Its 3 tasks, 1 completed task and 1 section go too. This can’t be undone.",
+    );
     fireEvent.click(within(popup()).getByText("Delete"));
     await waitFor(() => expect(container.querySelector(".view-title")?.textContent).toBe("Inbox"));
   });
@@ -416,4 +565,21 @@ it("opening Search and leaving at once doesn't focus the box after the app is go
   await new Promise((done) => setTimeout(done, 150));
   expect(lookup).not.toHaveBeenCalled();
   lookup.mockRestore();
+});
+
+it("every button has a name: Today, the task view and its •••, a project page and its •••", async () => {
+  setWidth(1024);
+  const { container } = render(<App />);
+  await screen.findByText("Do laundry");
+  const nameless = () =>
+    screen.queryAllByRole("button", { name: "", hidden: true }).map((b) => b.outerHTML.slice(0, 120));
+  expect(nameless()).toEqual([]);
+  fireEvent.click(rowOf(container, "t-laundry").querySelector(".task-body") as HTMLElement);
+  fireEvent.click(await screen.findByRole("button", { name: "Task options" }));
+  expect(nameless()).toEqual([]);
+  fireEvent.click(container.querySelector(".tv-scrim") as HTMLElement);
+  await waitFor(() => expect(container.querySelector(".tv-sheet")).toBeNull());
+  fireEvent.click(within(container.querySelector(".sidebar") as HTMLElement).getByText("Home"));
+  fireEvent.click(await screen.findByRole("button", { name: "Project options" }));
+  expect(nameless()).toEqual([]);
 });

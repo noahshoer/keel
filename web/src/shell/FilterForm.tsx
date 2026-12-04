@@ -6,7 +6,8 @@ import { useCloseOnClickOutside } from "./clickOutside";
 import { FilterField } from "./FilterField";
 import { type FilterNames, useQueryCheck } from "./filterQuery";
 import { openAndFocus } from "./focus";
-import { FunnelIcon } from "./icons";
+import { FunnelIcon, WarningIcon } from "./icons";
+import type { Ask } from "./listActions";
 import { RowMenu } from "./RowMenu";
 
 /**
@@ -75,6 +76,7 @@ type Mode = "normal" | "editing";
 export function FilterRow({
   filter,
   active,
+  problem,
   warning,
   names,
   onOpen,
@@ -83,8 +85,10 @@ export function FilterRow({
 }: {
   filter: Filter;
   active: boolean;
+  /** Why its query doesn't read any more (a name it uses is gone); shown as a warning sign. */
+  problem?: string | undefined;
   /** What Delete asks first. */
-  warning: string;
+  warning: Ask;
   names: FilterNames;
   onOpen: () => void;
   onSave: (name: string, query: string) => void;
@@ -119,12 +123,20 @@ export function FilterRow({
       title={filter.query}
       onClick={onOpen}
     >
-      <span className="nav-icon filter">
-        <FunnelIcon />
-      </span>
+      {problem !== undefined ? (
+        // Leading, in the funnel's place, as the filter sheet shows it.
+        <span className="nav-icon nav-warn" role="img" aria-label={problem} title={problem}>
+          <WarningIcon />
+        </span>
+      ) : (
+        <span className="nav-icon filter">
+          <FunnelIcon />
+        </span>
+      )}
       <span className="nav-name">{filter.name}</span>
       <RowMenu
         row={row}
+        label={filter.name}
         warning={warning}
         onEdit={() => openAndFocus(() => setMode("editing"), nameRef)}
         onDelete={onDelete}

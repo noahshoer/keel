@@ -1,7 +1,7 @@
 // The task editor, with the clock at Friday 2026-10-30 noon.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRef } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditorValues } from "../bindings";
@@ -11,6 +11,7 @@ import * as fx from "../ipc/fixtures";
 import { mockPageScrollHeld } from "../ipc/mock";
 import { CheckSmallIcon } from "../shell/icons";
 import { stubMedia } from "../test/media";
+import { stubSlides, unstubSlides } from "../test/slides";
 import { loadCoreForTests } from "../test/wasm";
 import { TaskEditor } from "./TaskEditor";
 
@@ -59,6 +60,9 @@ const backspaceAt = (title: HTMLTextAreaElement, at: number) => {
   title.setSelectionRange(at, at);
   return fireEvent.keyDown(title, { key: "Backspace" });
 };
+
+/** The pills' titles, in the row's order. */
+const pillTitles = () => [...document.querySelectorAll<HTMLElement>(".chips .chip-btn")].map((b) => b.title);
 
 const PILLS = [
   "Date",
@@ -317,18 +321,154 @@ describe("on touch", () => {
       expect(row().scrollLeft).toBe(0);
     });
 
-    it("leaves the row alone for a pick on the pills", () => {
+    it("leaves the row alone while a pick's menu is open, then shows the pill it filled", () => {
       adding();
       layOut();
       fireEvent.click(screen.getByTitle("Labels"));
       fireEvent.click(screen.getByText("errand"));
       expect(row().scrollLeft).toBe(0);
+      fireEvent.click(screen.getByTitle("Labels"));
+      expect(row().scrollLeft).toBe(88);
+    });
+
+    it("stops with a filled date whole", () => {
+      const title = adding();
+      layOut();
+      screen.getByTitle("Date").getBoundingClientRect = () => rect(60, 220);
+      type(title, "Call mom tomorrow @phone");
+      expect(row().scrollLeft).toBe(48);
+    });
+  });
+
+  describe("the order of the pills", () => {
+    const order = pillTitles;
+    const pickPriority = (n: number) => {
+      fireEvent.click(screen.getByTitle("Priority"));
+      fireEvent.click(screen.getByText(`Priority ${n}`));
+    };
+
+    it("puts the filled pills first, in the order they were typed", () => {
+      const title = adding();
+      type(title, "Call mom tomorrow");
+      type(title, "Call mom tomorrow 5pm");
+      type(title, "Call mom tomorrow 5pm p2");
+      type(title, "Call mom tomorrow 5pm p2 #Home");
+      expect(order()).toEqual([
+        "Date",
+        "Priority",
+        "Project / section",
+        "Deadline: the date it must be done by",
+        "Labels",
+        "Reminders",
+        "Repeat",
+      ]);
+    });
+
+    it("keeps a pill filled before the date ahead of it", () => {
+      const title = adding();
+      type(title, "Call mom p2");
+      type(title, "Call mom p2 tomorrow");
+      expect(order().slice(0, 2)).toEqual(["Priority", "Date"]);
+    });
+
+    it("counts a pill picked by hand the same as a typed one", () => {
+      const title = adding();
+      pickPriority(2);
+      type(title, "Call mom tomorrow");
+      expect(order().slice(0, 2)).toEqual(["Priority", "Date"]);
+    });
+
+    it("puts a pill picked after the date behind it", () => {
+      const title = adding();
+      type(title, "Call mom tomorrow");
+      pickPriority(2);
+      expect(order().slice(0, 2)).toEqual(["Date", "Priority"]);
+    });
+
+    it("pasted all at once: the title's order", () => {
+      const title = adding();
+      type(title, "Call mom #Home p2 tomorrow");
+      expect(order().slice(0, 3)).toEqual(["Project / section", "Priority", "Date"]);
+    });
+
+    it("doesn't move a pill whose value changes", () => {
+      const title = adding();
+      type(title, "Call mom tomorrow");
+      type(title, "Call mom tomorrow p2");
+      type(title, "Call mom friday p2");
+      expect(order().slice(0, 2)).toEqual(["Date", "Priority"]);
+    });
+
+    it("keeps the date's place while it's retyped letter by letter", () => {
+      const title = adding();
+      type(title, "Call mom tomorrow p2");
+      for (const text of ["Call mom tomorro p2", "Call mom tom p2", "Call mom to p2", "Call mom p2"]) {
+        type(title, text);
+        expect(order().slice(0, 2)).toEqual(["Date", "Priority"]);
+      }
+      for (const text of ["Call mom m p2", "Call mom mon p2", "Call mom mond p2", "Call mom monday p2"]) {
+        type(title, text);
+        expect(order().slice(0, 2)).toEqual(["Date", "Priority"]);
+      }
+    });
+
+    it("sends a pill emptied and filled again to the end once another pill filled between", () => {
+      const title = adding();
+      type(title, "Call mom tomorrow p2");
+      type(title, "Call mom p2");
+      type(title, "Call mom p2 #Home");
+      type(title, "Call mom p2 #Home tomorrow");
+      expect(order().slice(0, 3)).toEqual(["Priority", "Project / section", "Date"]);
+    });
+
+    it("holds still while the date card adds a repeat", async () => {
+      adding();
+      fireEvent.click(screen.getByTitle("Date"));
+      fireEvent.click(screen.getByText("Pick a date and time"));
+      const card = () => document.querySelector(".scheduler") as HTMLElement;
+      await waitFor(() => expect(card()?.textContent).toMatch(/Repeat/), { timeout: 2000 });
+      const before = order();
+      fireEvent.click(within(card()).getByRole("button", { name: /^Repeat/ }));
+      fireEvent.click(screen.getByText("Every week on Friday"));
+      expect(card()).not.toBeNull();
+      expect(order().slice(0, before.length)).toEqual(before);
+    });
+
+    it("holds still while a picker is open", () => {
+      const title = adding();
+      type(title, "Call mom tomorrow");
+      fireEvent.click(screen.getByTitle("Labels"));
+      fireEvent.click(screen.getByText("errand"));
+      expect(order().slice(0, 2)).toEqual(["Date", "Deadline: the date it must be done by"]);
+      fireEvent.click(screen.getByTitle("Labels"));
+      expect(order().slice(0, 2)).toEqual(["Date", "Labels"]);
+    });
+
+    it("fills the date a repeat sets before the repeat, then offers the streak", () => {
+      const title = adding();
+      type(title, "Call mom p2");
+      type(title, "Call mom p2 every day");
+      expect(order().slice(0, 4)).toEqual(["Priority", "Date", "Repeat", "Streak"]);
+    });
+
+    it("keeps the streak offer after every filled pill", () => {
+      const title = adding();
+      type(title, "Call mom every day");
+      type(title, "Call mom every day #Home");
+      expect(order().slice(0, 4)).toEqual(["Date", "Repeat", "Project / section", "Streak"]);
+    });
+
+    it("goes back to the usual order once the task is added", () => {
+      const title = adding();
+      type(title, "Call mom p2 tomorrow");
+      fireEvent.keyDown(title, { key: "Enter" });
+      expect(order()).toEqual(PILLS);
     });
   });
 
   it("scrolls its pills in the approved order, with a fixed save button and no Cancel", () => {
     adding();
-    const pills = [...document.querySelectorAll<HTMLElement>(".chips .chip-btn")].map((b) => b.title);
+    const pills = pillTitles();
     expect(pills).toEqual(PILLS);
     const save = screen.getByRole("button", { name: "Add task" });
     expect(save.closest(".chips")).toBeNull();
@@ -437,26 +577,28 @@ describe("on touch", () => {
     it("shows on every pill a phrase fills", () => {
       const title = adding();
       type(title, "Call mom tomorrow p1 #Home @errand {nov 9} every day");
+      // In the title's order, filled first.
       expect(filled()).toEqual([
         "Date",
-        "Deadline: the date it must be done by",
         "Priority",
         "Project / section",
         "Labels",
+        "Deadline: the date it must be done by",
         "Repeat",
       ]);
       type(title, "Call mom");
       expect(filled()).toEqual([]);
     });
 
-    it("shows on a pill picked by hand, and the reminders too", () => {
+    it("shows on a pill picked by hand, and the reminders too", async () => {
       const title = adding();
       type(title, "Call mom tomorrow");
       fireEvent.click(screen.getByTitle("Priority"));
       fireEvent.click(screen.getByText("Priority 2"));
       expect(filled()).toEqual(["Date", "Priority"]);
       fireEvent.click(screen.getByTitle("Reminders"));
-      fireEvent.click(screen.getByText("30 min before"));
+      // "tomorrow" has no time: the choices are days before, once the all-day time is read.
+      fireEvent.click(await screen.findByText("1 day before"));
       expect(filled()).toContain("Reminders");
     });
 
@@ -550,6 +692,34 @@ describe("on touch", () => {
       await calendarIn();
     };
     const day = (n: string) => screen.getByText(n, { selector: ".cal-day:not(.other)" });
+
+    it("days before today are marked past and can still be picked", () => {
+      adding();
+      openDeadline();
+      expect(day("12").classList.contains("past")).toBe(true);
+      expect(day("29").classList.contains("past")).toBe(true);
+      expect(day("30").classList.contains("past")).toBe(false);
+      expect(day("30").classList.contains("is-today")).toBe(true);
+      expect(day("31").classList.contains("past")).toBe(false);
+      fireEvent.click(day("12"));
+      expect(document.querySelector(".cal-day.selected.past")?.textContent).toBe("12");
+    });
+
+    it("the week starts on Monday unless this device chose another day", () => {
+      const first = () => document.querySelector(".cal-dow")?.textContent;
+      adding();
+      openDeadline();
+      expect(first()).toBe("M");
+      cleanup();
+      localStorage.setItem("week-start", "sunday");
+      try {
+        adding();
+        openDeadline();
+        expect(first()).toBe("S");
+      } finally {
+        localStorage.removeItem("week-start");
+      }
+    });
 
     it("the calendar's X, month and check share one row", () => {
       adding();
@@ -833,10 +1003,28 @@ it("a picked date replaces the typed one", () => {
 
 it("orders the pills the same on desktop, and keeps Cancel there", () => {
   adding();
-  const pills = [...document.querySelectorAll<HTMLElement>(".chips .chip-btn")].map((b) => b.title);
+  const pills = pillTitles();
   expect(pills).toEqual(PILLS);
   expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
   expect(document.querySelector("form.editor")?.className).not.toContain("on-keyboard");
+});
+
+it("keeps the usual order on desktop when pills fill, and nothing slides", () => {
+  // Each pill sits after the text of those before it, so places change as they fill.
+  const animate = stubSlides((el) => {
+    let left = 0;
+    for (let e = el.previousElementSibling; e; e = e.previousElementSibling)
+      left += (e.textContent ?? "").length * 8;
+    return left;
+  });
+  try {
+    const title = adding();
+    type(title, "Call mom p2 #Home tomorrow every day");
+    expect(pillTitles()).toEqual([...PILLS, "Streak"]);
+    expect(animate).not.toHaveBeenCalled();
+  } finally {
+    unstubSlides();
+  }
 });
 
 it("a repeat chosen in the date card with no date set uses today, and returns to the card", () => {
@@ -886,6 +1074,25 @@ it("Escape closes the popover first, then cancels", () => {
   expect(document.querySelector(".popover")).toBeNull();
   expect(onCancel).not.toHaveBeenCalled();
   fireEvent.keyDown(title, { key: "Escape" });
+  expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
+it("a picker open over the card takes Escape, and the card stays", () => {
+  adding();
+  fireEvent.click(screen.getByTitle("Priority"));
+  fireEvent.keyDown(screen.getByText("Priority 1"), { key: "Escape" });
+  expect(document.querySelector(".popover")).toBeNull();
+  expect(onCancel).not.toHaveBeenCalled();
+  expect(document.querySelector("form.editor")).not.toBeNull();
+});
+
+it("an Escape outside the form closes the open picker, then cancels the card", () => {
+  adding();
+  fireEvent.click(screen.getByTitle("Priority"));
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(document.querySelector(".popover")).toBeNull();
+  expect(onCancel).not.toHaveBeenCalled();
+  fireEvent.keyDown(document.body, { key: "Escape" });
   expect(onCancel).toHaveBeenCalledTimes(1);
 });
 

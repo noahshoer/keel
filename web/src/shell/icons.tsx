@@ -11,6 +11,7 @@ import { BellRinging } from "@phosphor-icons/react/dist/csr/BellRinging";
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { CaretUpDown } from "@phosphor-icons/react/dist/csr/CaretUpDown";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { CircleDashed } from "@phosphor-icons/react/dist/csr/CircleDashed";
@@ -23,18 +24,20 @@ import { Funnel } from "@phosphor-icons/react/dist/csr/Funnel";
 import { Gear } from "@phosphor-icons/react/dist/csr/Gear";
 import { Hash } from "@phosphor-icons/react/dist/csr/Hash";
 import { List } from "@phosphor-icons/react/dist/csr/List";
+import { ListChecks } from "@phosphor-icons/react/dist/csr/ListChecks";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { Minus } from "@phosphor-icons/react/dist/csr/Minus";
-import { Monitor } from "@phosphor-icons/react/dist/csr/Monitor";
-import { Moon } from "@phosphor-icons/react/dist/csr/Moon";
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
 import { Prohibit } from "@phosphor-icons/react/dist/csr/Prohibit";
 import { Repeat } from "@phosphor-icons/react/dist/csr/Repeat";
 import { Rows } from "@phosphor-icons/react/dist/csr/Rows";
+import { SlidersHorizontal } from "@phosphor-icons/react/dist/csr/SlidersHorizontal";
+import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { Sun } from "@phosphor-icons/react/dist/csr/Sun";
 import { Target } from "@phosphor-icons/react/dist/csr/Target";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { Warning } from "@phosphor-icons/react/dist/csr/Warning";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 import type { ReactNode } from "react";
@@ -161,12 +164,9 @@ export function SearchIcon() {
   return <Ph icon={MagnifyingGlass} size={20} heavier />;
 }
 
-export function MenuIcon() {
-  return <Ph icon={List} size={20} heavier />;
-}
-
-export function MonitorIcon() {
-  return <Ph icon={Monitor} size={18} />;
+/** The Browse tab (HIG step 14): projects, labels, filters and Settings. */
+export function BrowseIcon() {
+  return <Ph icon={SquaresFour} size={20} />;
 }
 
 export function GearIcon() {
@@ -204,8 +204,28 @@ export function FunnelIcon() {
   return <Ph icon={Funnel} size={18} />;
 }
 
+/** A sort row's reorder grip (iOS's three lines). */
+export function GripIcon() {
+  return <Ph icon={List} size={18} />;
+}
+
+/** A pop-up button's mark (the sort direction). */
+export function UpDownIcon() {
+  return <Ph icon={CaretUpDown} size={14} />;
+}
+
+/** A saved filter that doesn't read any more. */
+export function WarningIcon() {
+  return <Ph icon={Warning} size={16} weight="fill" />;
+}
+
 export function SortIcon() {
   return <Ph icon={ArrowsDownUp} size={18} />;
+}
+
+/** The header's View options: Filter, Sort and Show completed (HIG step 15). */
+export function SlidersIcon() {
+  return <Ph icon={SlidersHorizontal} size={18} />;
 }
 
 export function CalendarSmallIcon() {
@@ -298,6 +318,11 @@ export function SubtaskIcon() {
   return <Ph icon={ArrowBendDownRight} size={18} />;
 }
 
+/** "Done with sub-tasks" in the task view's •••. */
+export function ListChecksIcon() {
+  return <Ph icon={ListChecks} size={16} />;
+}
+
 export function TrashIcon() {
   return <Ph icon={Trash} size={18} />;
 }
@@ -312,10 +337,6 @@ export function PencilIcon() {
 
 export function SunIcon() {
   return <Ph icon={Sun} size={18} heavier />;
-}
-
-export function MoonIcon() {
-  return <Ph icon={Moon} size={18} heavier />;
 }
 
 export function XIcon() {

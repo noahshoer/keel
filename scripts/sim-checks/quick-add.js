@@ -13,6 +13,19 @@ await sleep(300);
 const title = document.querySelector('.title-input');
 check(`title focused: ${document.activeElement === title}`);
 const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+// HIG step 5: filled pills come first in fill order, the date stays whole, tomorrow is teal.
+for (const text of ['Call mom tomorrow', 'Call mom tomorrow 5pm', 'Call mom tomorrow 5pm p2', 'Call mom tomorrow 5pm p2 #Home']) {
+  setter.call(title, text);
+  title.dispatchEvent(new Event('input', { bubbles: true }));
+  await sleep(400);
+}
+await sleep(600);
+const chips = document.querySelector('.editor .chips');
+check(`order: ${[...chips.querySelectorAll('.chip-btn')].map((c) => c.title.split(':')[0]).join(', ')}`);
+const dateRect = chips.querySelector('[title="Date"]').getBoundingClientRect();
+check(`date whole: ${dateRect.left >= chips.getBoundingClientRect().left} (left ${Math.round(dateRect.left)}, scroll ${chips.scrollLeft})`);
+check(`colors: date ${getComputedStyle(chips.querySelector('[title="Date"]')).color}, p2 ${getComputedStyle(chips.querySelector('[title="Priority"]')).color}`);
+await sleep(2500);
 setter.call(title, 'Quick add check tomorrow 5pm p1');
 title.dispatchEvent(new Event('input', { bubbles: true }));
 await sleep(300);

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { WIDE_QUERY } from "./device";
+import { TAB_QUERY, WIDE_QUERY } from "./device";
 // Which kind of device the UI runs on, for text that names keys
 // (crates/ui/src/platform.rs).
 export type Platform = "touch" | "mac" | "other";
@@ -13,6 +13,17 @@ export function detect(platform: string, touchPoints: number, userAgent: string)
   return "other";
 }
 
+/** Whether this is an iPhone or iPad (an iPad can report a Mac with touch points). */
+export function detectIos(platform: string, touchPoints: number, userAgent: string): boolean {
+  if (["iPhone", "iPad", "iPod"].some((m) => platform.includes(m) || userAgent.includes(m))) return true;
+  return platform.startsWith("Mac") && touchPoints > 1;
+}
+
+/** Whether the app runs on iOS now (read from the navigator each time, so tests can stub it). */
+export function isIos(): boolean {
+  return detectIos(navigator.platform ?? "", navigator.maxTouchPoints ?? 0, navigator.userAgent ?? "");
+}
+
 let current: Platform | null = null;
 
 /** This device's platform (read from the navigator once). */
@@ -23,9 +34,9 @@ export function currentPlatform(): Platform {
 
 /** The search page's hint: the shortcut only where there are keys. */
 export function searchHint(p: Platform): string {
-  if (p === "touch") return "Every word must match, in any order.";
-  if (p === "mac") return "Every word must match, in any order. Press / or ⌘K anytime to search.";
-  return "Every word must match, in any order. Press / or Ctrl+K anytime to search.";
+  const base = "Searches titles, descriptions and labels. Every word must match, in any order.";
+  if (p === "touch") return base;
+  return `${base} Press / or ${p === "mac" ? "⌘K" : "Ctrl+K"} anytime to search.`;
 }
 
 /** The search row's tooltip. */
@@ -35,16 +46,28 @@ export function searchTooltip(p: Platform): string {
   return "Search (/ or Ctrl+K)";
 }
 
-function subscribeWide(notify: () => void): () => void {
-  if (typeof matchMedia !== "function") return () => {};
-  const media = matchMedia(WIDE_QUERY);
-  media.addEventListener("change", notify);
-  return () => media.removeEventListener("change", notify);
+/** A media query as a store for `useSyncExternalStore`. */
+function media(query: string) {
+  return {
+    subscribe(notify: () => void): () => void {
+      if (typeof matchMedia !== "function") return () => {};
+      const m = matchMedia(query);
+      m.addEventListener("change", notify);
+      return () => m.removeEventListener("change", notify);
+    },
+    now: () => typeof matchMedia === "function" && matchMedia(query).matches,
+  };
 }
 
-const wideNow = () => typeof matchMedia === "function" && matchMedia(WIDE_QUERY).matches;
+const wide = media(WIDE_QUERY);
+const tabs = media(TAB_QUERY);
 
 /** Whether the window has the desktop layout, with the sidebar always showing. */
 export function useWideLayout(): boolean {
-  return useSyncExternalStore(subscribeWide, wideNow, () => false);
+  return useSyncExternalStore(wide.subscribe, wide.now, () => false);
+}
+
+/** Whether the window has the phone layout, with the tab bar (HIG step 14). */
+export function useTabLayout(): boolean {
+  return useSyncExternalStore(tabs.subscribe, tabs.now, () => false);
 }

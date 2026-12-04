@@ -1,5 +1,5 @@
 // The sidebar's add form has the shape of the cards under it: same edges and
-// corners, a card of one row. The search field shares those edges.
+// corners, a card of one row (the icon and the field), with Cancel / Add under it. The search field shares those edges.
 const edges = (sel) => {
   const e = document.querySelector(sel);
   const b = e.getBoundingClientRect();
@@ -10,6 +10,8 @@ await sleep(600);
 [...document.querySelectorAll('.section-head button')][0].click();
 await sleep(1200);
 check(edges('.sidebar-search'));
+check(edges('.project-form .name-row'));
 check(edges('.project-form input'));
+check(edges('.project-form .confirm-actions'));
 check(edges('.nav-card'));
 check(edges('.section-head'));

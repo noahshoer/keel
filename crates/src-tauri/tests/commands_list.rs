@@ -39,7 +39,7 @@ fn exports_command_names() {
     json.push('\n');
     std::fs::write(bindings_dir().join("commands.json"), json).expect("write commands.json");
 
-    assert_eq!(names.len(), 32, "{names:?}");
+    assert_eq!(names.len(), 33, "{names:?}");
     for n in [
         "today_view",
         "dispatch",
@@ -213,6 +213,7 @@ mod ts {
             test_notification => NoArgs => (),
             hold_page_scroll => HoldPageScrollArgs => (),
             haptic => HapticArgs => (),
+            open_app_settings => NoArgs => (),
         );
         let mut covered: Vec<String> = commands.iter().map(|(c, _, _)| c.clone()).collect();
         covered.sort();

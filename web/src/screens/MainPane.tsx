@@ -9,10 +9,10 @@ import {
   canShowCompleted,
   emptyText,
   type Motion,
+  pageKind,
   showsProject,
   type View,
   viewKey,
-  viewMode,
   viewPlace,
   viewSubtitle,
   viewTitle,
@@ -24,9 +24,9 @@ import { FilterSheet } from "../arrange/FilterSheet";
 import { arrangementOf, hasFilter, hasSort, placeOf } from "../arrange/place";
 import { SortSheet } from "../arrange/SortSheet";
 import { resetSort } from "../arrange/sortEdit";
-import type { Arrangement, Section, Task } from "../bindings";
+import type { Arrangement, Card, Id, Section } from "../bindings";
 import { localToday } from "../clock";
-import { arrange, blankValues, cards, dateGroups, filterReading } from "../core";
+import { arrangementSummary, blankValues, filterReading, pageCards } from "../core";
 import { AddTask } from "../editor/AddTask";
 import { arrangeView } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
@@ -35,18 +35,10 @@ import { CompletedRow } from "../lists/CompletedRow";
 import { DropZone } from "../lists/DropZone";
 import { EmptyState } from "../lists/EmptyState";
 import { LocationsContext } from "../lists/locations";
-import { INBOX_LOCATION, locationsOf, locationText } from "../lists/rowLayout";
+import { locationsOf, locationText, rowLocationOf, showsSectionHeads } from "../lists/rowLayout";
 import { ShowSubtasksContext } from "../lists/showSubtasks";
 import { openAndFocus } from "../shell/focus";
-import {
-  CheckCircleIcon,
-  ChevronLeftIcon,
-  FunnelIcon,
-  MenuIcon,
-  PlusIcon,
-  SearchIcon,
-  SortIcon,
-} from "../shell/icons";
+import { CheckCircleIcon, ChevronLeftIcon, PlusIcon, SearchIcon } from "../shell/icons";
 import { type ListContext, type PageEditing, pageActions } from "../shell/listActions";
 import { currentPlatform, searchTooltip } from "../shell/platform";
 import { attachHeadScroll } from "./headScroll";
@@ -55,14 +47,12 @@ import { PageEdit } from "./PageEdit";
 import { AddSection, SectionBlock } from "./SectionBlock";
 import { useTitleFit } from "./titleFit";
 import { ViewMenu } from "./ViewMenu";
+import { ViewOptions } from "./ViewOptions";
 
 /** A just-saved arrangement, held until the reload after its save has landed. */
 type Held = { place: string; id: number; arrangement: Arrangement; settledOn: Loaded | null };
 
 const SEARCH = viewPlace({ kind: "search" });
-
-/** Each task once (a filter page lists a task once per comma group it matches). */
-const distinct = (tasks: Task[]): Task[] => [...new Map(tasks.map((t) => [t.id, t])).values()];
 
 function contentClass(motion: Motion, swap: number): string {
   if (motion === "pop") return "content view-pop";
@@ -74,8 +64,8 @@ export function MainPane({
   loaded,
   showCompleted,
   onToggleCompleted,
-  onOpenDrawer,
-  onLeaveSearch,
+  tabLayout,
+  onBack,
   onOpenSearch,
   setView,
   renameView,
@@ -88,9 +78,10 @@ export function MainPane({
   loaded: Loaded;
   showCompleted: boolean;
   onToggleCompleted: () => void;
-  onOpenDrawer: () => void;
-  /** The phone's Search screen goes back to the view before it. */
-  onLeaveSearch: () => void;
+  /** The phone layout, with the tab bar: no search button in the header (Search is a tab). */
+  tabLayout: boolean;
+  /** The header's Back, where the page has one (app/tabs.ts `backOf`, or Search on the wider layouts). */
+  onBack: (() => void) | null;
   onOpenSearch: () => void;
   setView: (v: View) => void;
   renameView: (v: View) => void;
@@ -99,14 +90,14 @@ export function MainPane({
   /** Bumped when a different view lands; alternates the fade-in. */
   swap: number;
   onChanged: () => void;
-  /** The Search pane, in the Search view. */
+  /** The Search pane in the Search view, Browse's page in the Browse view. */
   children?: React.ReactNode;
 }) {
   const { view } = loaded;
   const today = localToday();
   const { show: showSubtasks } = useContext(ShowSubtasksContext);
-  const mode = viewMode(view, showSubtasks);
-  const toggle = canShowCompleted(view);
+  // Once per view: keel-core's rule, through wasm.
+  const toggle = useMemo(() => canShowCompleted(view, loaded.inbox.id), [view, loaded.inbox.id]);
   const heldTitle = useHeldText(viewTitle(view));
   const fullTitle = heldTitle.text;
   const title = useTitleFit(fullTitle);
@@ -146,6 +137,9 @@ export function MainPane({
     renameView,
     holdName,
     settle: (p) => p.then(onChanged, onChanged),
+    all: loaded.all,
+    sections: loaded.sections,
+    labels: loaded.labels,
   });
   // By place, so it doesn't outlive the page it was opened on.
   const [editingPlace, setEditingPlace] = useState<string | null>(null);
@@ -184,15 +178,14 @@ export function MainPane({
     setPanelState(which ? { place, which, preview: null } : null);
   const filterField = useRef<HTMLTextAreaElement>(null);
   const openFilter = () => openAndFocus(() => setPanel("filter"), filterField);
-  const filterButton = useRef<HTMLButtonElement>(null);
-  const sortButton = useRef<HTMLButtonElement>(null);
-  // Closing a panel puts focus back on the header button that owns it.
+  // View options: the filter and sort panels hang from it, and closing one puts the focus back on it.
+  const viewButton = useRef<HTMLButtonElement>(null);
   const openPanel = useRef(panel);
   openPanel.current = panel;
   const closePanel = useCallback(() => {
     const which = openPanel.current;
     setPanelState(null);
-    if (which !== null) (which === "sort" ? sortButton : filterButton).current?.focus();
+    if (which !== null) viewButton.current?.focus();
   }, []);
   const stopEditing = () => setEditingPlace(null);
   const titleField = useRef<HTMLInputElement>(null);
@@ -217,18 +210,13 @@ export function MainPane({
   const locations = locationsOf([...loaded.all, ...loaded.completed], loaded.projects, loaded.sections);
   const namesProject = showsProject(view);
   const search = view.kind === "search";
+  // Search and Browse bring their own page (children) and have no tasks of their own.
+  const own = search || view.kind === "browse";
   const projectId = view.kind === "project" ? view.id : view.kind === "inbox" ? loaded.inbox.id : null;
   const projectSections: Section[] = useMemo(
     () => (projectId === null ? [] : loaded.sections.filter((s) => s.project_id === projectId)),
     [loaded.sections, projectId],
   );
-  const inSection = (t: Task, s: Section) => t.section_id === s.id;
-  // Each section's tasks, kept between renders so a section's own work isn't redone on every keystroke.
-  const sectionTasks = useMemo(
-    () => new Map(projectSections.map((s) => [s.id, loaded.tasks.filter((t) => t.section_id === s.id)])),
-    [projectSections, loaded.tasks],
-  );
-  const unsectioned = loaded.tasks.filter((t) => !projectSections.some((s) => inSection(t, s)));
   const empty = loaded.tasks.length === 0;
   const [big, small] = emptyText(view);
   // What "+ Add task" starts with: the view's project (else the Inbox), today
@@ -270,17 +258,40 @@ export function MainPane({
   const filterSet = hasFilter(arrangement);
   const sortSet = hasSort(arrangement);
   const arranged = filterSet || sortSet;
+  // What View options says the sort is (keel-core's summary), as the chip does.
+  const sortSummary = useMemo(
+    () => (sortSet ? arrangementSummary(arrangement) : null),
+    [sortSet, arrangement],
+  );
   const headed = arrangement.groups.length > 0;
-  // A filtered project page lists what matched, not the whole project, so a matched sub-task
-  // whose parent didn't match is drawn under that parent, as on Today.
-  const listMode = filterSet && mode === "TopLevel" ? "Heads" : mode;
-  // keel-core's reading of the whole page, once per change; nothing is asked of it on a page with no arrangement.
-  const whole = useMemo(
+  const rowPage = { names: namesProject, sectionHeads: showsSectionHeads(arrangement.groups) };
+  // Completed rows follow the open rows' rule, as text.
+  const completedLocation = (id: Id) => {
+    const l = rowLocationOf(locations, id, rowPage);
+    return l === null ? null : locationText(l);
+  };
+  // How keel-core draws the page: its groups (date groups, sections, comma groups or the
+  // arrangement's headings), their cards and the numbers their headings show. Once per change.
+  const kind = pageKind(view, loaded.inbox.id);
+  const page = useMemo(
     () =>
-      arranged
-        ? arrange(loaded.tasks, arrangement, loaded.projects, loaded.sections, loaded.labels, today)
-        : null,
-    [arranged, arrangement, loaded.tasks, loaded.projects, loaded.sections, loaded.labels, today],
+      kind === null
+        ? null
+        : pageCards(
+            {
+              kind,
+              tasks: loaded.tasks,
+              filter_groups: loaded.filterGroups,
+              arrangement: arranged ? arrangement : null,
+              show_subtasks: showSubtasks,
+            },
+            loaded.all,
+            loaded.projects,
+            loaded.sections,
+            loaded.labels,
+            today,
+          ),
+    [kind, loaded, arranged, arrangement, showSubtasks, today],
   );
   // Why the last save didn't go through, until the next one does.
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
@@ -309,35 +320,15 @@ export function MainPane({
         },
       );
   };
-  // How many cards the page draws, with and without its filter (a section's header counts the
-  // same way): a sub-task hidden under its parent's card isn't one of them.
-  const shownCards = useMemo(
-    () =>
-      whole === null
-        ? null
-        : cards(distinct(whole.groups.flatMap((g) => g.tasks)), loaded.all, listMode, today).length,
-    [whole, loaded.all, listMode, today],
-  );
-  const filterOpen = panel === "filter";
-  const totalCards = useMemo(
-    () => (filterOpen ? cards(distinct(loaded.tasks), loaded.all, mode, today).length : 0),
-    [filterOpen, loaded.tasks, loaded.all, mode, today],
-  );
   // A filter that matched nothing says so; the page's own empty text is for pages with no tasks.
-  const nothingMatches = whole !== null && filterSet && whole.filter_problem === null && shownCards === 0;
-  // Without headings the page keeps its own grouping, and each of its lists keeps the tasks
-  // the whole-page reading kept, in that reading's order.
-  const shape = useMemo<((tasks: Task[]) => Task[]) | null>(() => {
-    if (whole === null || headed) return null;
-    const at = new Map((whole.groups[0]?.tasks ?? []).map((t, i) => [t.id, i]));
-    const pos = (t: Task) => at.get(t.id) ?? 0;
-    return (tasks) => tasks.filter((t) => at.has(t.id)).sort((a, b) => pos(a) - pos(b));
-  }, [whole, headed]);
-  const list = (tasks: Task[]) => (
+  const nothingMatches = page?.nothing_matches ?? false;
+  const groups = page?.groups ?? [];
+  const list = (cards: Card[]) => (
     <CardList
-      cards={cards(tasks, loaded.all, listMode, today)}
+      cards={cards}
       today={today}
       locations={locations}
+      page={rowPage}
       labels={loaded.labels}
       reminders={loaded.reminders}
       onChanged={onChanged}
@@ -345,7 +336,7 @@ export function MainPane({
   );
 
   let body: React.ReactNode;
-  if (search) {
+  if (own) {
     body = children;
   } else if (nothingMatches) {
     body = (
@@ -354,15 +345,14 @@ export function MainPane({
         {addRow}
       </>
     );
-  } else if (headed && whole !== null) {
+  } else if (headed) {
     body = (
       <>
         <ArrangedList
-          groups={whole.groups}
-          all={loaded.all}
-          mode={listMode}
+          groups={groups}
           today={today}
           locations={locations}
+          page={rowPage}
           labels={loaded.labels}
           reminders={loaded.reminders}
           onChanged={onChanged}
@@ -370,59 +360,37 @@ export function MainPane({
         {addRow}
       </>
     );
-  } else if (view.kind === "filter") {
-    const multi = loaded.filterGroups.length > 1;
-    const groups = loaded.filterGroups.flatMap((group, i) => {
-      const tasks = shape ? shape(group.tasks) : group.tasks;
-      if (shape && tasks.length === 0) return [];
-      return [
-        // biome-ignore lint/suspicious/noArrayIndexKey: comma groups have no id; their order is the query's.
-        <div key={`fg-${i}`}>
-          {multi ? (
-            <div className="section-title">
-              <span className="mono">{group.query}</span>
-              <span className="muted">{tasks.length}</span>
-            </div>
-          ) : null}
-          {list(tasks)}
-        </div>,
-      ];
-    });
+  } else if (view.kind === "filter" || view.kind === "today" || view.kind === "upcoming") {
     body = (
       <>
-        {groups}
-        {addRow}
-      </>
-    );
-  } else if (view.kind === "today" || view.kind === "upcoming") {
-    const groups = dateGroups(view.kind === "today" ? "Today" : "Upcoming", loaded.tasks, today).flatMap(
-      (group, i) => {
-        const tasks = shape ? shape(group.tasks) : group.tasks;
-        if (shape && tasks.length === 0) return [];
-        return [
-          // biome-ignore lint/suspicious/noArrayIndexKey: date groups are positional (Overdue, then days).
-          <div key={i}>
-            {group.title !== null ? (
+        {groups.map((group) => {
+          const h = group.heading;
+          const title =
+            h.kind === "query" && h.titled ? (
               <div className="section-title">
-                {group.title}
-                <span className="muted">{group.muted}</span>
+                <span className="mono">{h.query}</span>
+                <span className="muted">{group.count}</span>
               </div>
-            ) : null}
-            {list(tasks)}
-          </div>,
-        ];
-      },
-    );
-    body = (
-      <>
-        {groups}
+            ) : h.kind === "day" && h.title !== null ? (
+              <div className="section-title">
+                {h.title}
+                <span className="muted">{h.muted}</span>
+              </div>
+            ) : null;
+          return (
+            <div key={group.key}>
+              {title}
+              {list(group.cards)}
+            </div>
+          );
+        })}
         {addRow}
       </>
     );
   } else {
     const unsectionedBlock = (
       <>
-        {list(shape ? shape(unsectioned) : unsectioned)}
+        {list(groups.find((g) => g.heading.kind === "plain")?.cards ?? [])}
         {addRow}
       </>
     );
@@ -440,20 +408,25 @@ export function MainPane({
         ) : (
           unsectionedBlock
         )}
-        {projectSections.map((section) => (
-          <SectionBlock
-            key={section.id}
-            section={section}
-            tasks={sectionTasks.get(section.id) ?? []}
-            all={loaded.all}
-            shape={shape}
-            mode={listMode}
-            loaded={loaded}
-            today={today}
-            reminders={loaded.reminders}
-            onChanged={onChanged}
-          />
-        ))}
+        {groups.flatMap((group) => {
+          const h = group.heading;
+          const section = h.kind === "section" ? projectSections.find((s) => s.id === h.id) : undefined;
+          if (h.kind !== "section" || section === undefined) return [];
+          return [
+            <SectionBlock
+              key={section.id}
+              section={section}
+              cards={group.cards}
+              count={group.count}
+              all={loaded.all}
+              page={rowPage}
+              loaded={loaded}
+              today={today}
+              reminders={loaded.reminders}
+              onChanged={onChanged}
+            />,
+          ];
+        })}
         {projectId !== null ? (
           <AddSection
             key={`add-section-${projectId}`}
@@ -471,21 +444,13 @@ export function MainPane({
       <main className={motion === "push" ? "main view-push" : "main"}>
         <div className={contentClass(motion, swap)}>
           <div ref={head} className="view-head">
-            {search ? (
-              <button type="button" className="icon-btn back-btn" aria-label="Back" onClick={onLeaveSearch}>
+            {/* Holds the top row's height on a page with no buttons in it (Browse), so every title starts in the same place. */}
+            <span className="head-row" aria-hidden="true" />
+            {onBack !== null ? (
+              <button type="button" className="icon-btn back-btn" aria-label="Back" onClick={onBack}>
                 <ChevronLeftIcon />
               </button>
-            ) : (
-              <button
-                type="button"
-                className="icon-btn menu-btn"
-                title="Open menu"
-                aria-label="Open menu"
-                onClick={onOpenDrawer}
-              >
-                <MenuIcon />
-              </button>
-            )}
+            ) : null}
             <h1
               ref={title.ref}
               className="view-title"
@@ -503,47 +468,34 @@ export function MainPane({
                 onClose={stopEditing}
               />
             ) : null}
-            {arrangePlace !== null ? (
-              <>
-                <button
-                  ref={filterButton}
-                  type="button"
-                  className={filterSet ? "icon-btn arrange-btn on" : "icon-btn arrange-btn"}
-                  title="Filter"
-                  aria-label="Filter"
-                  aria-pressed={filterSet}
-                  onClick={() => {
-                    if (panel === "filter") {
-                      // The button doesn't count as outside the panel, so keeping a draft that reads is done here.
-                      if (preview !== null && preview.filter.trim() !== saved.filter.trim())
-                        saveArrangement(preview);
-                      closePanel();
-                    } else openFilter();
-                  }}
-                >
-                  <FunnelIcon />
-                </button>
-                <button
-                  ref={sortButton}
-                  type="button"
-                  className={sortSet ? "icon-btn arrange-btn on" : "icon-btn arrange-btn"}
-                  title="Sort"
-                  aria-label="Sort"
-                  aria-pressed={sortSet}
-                  onClick={() => setPanel(panel === "sort" ? null : "sort")}
-                >
-                  <SortIcon />
-                </button>
-              </>
+            {arrangePlace !== null || toggle ? (
+              <ViewOptions
+                button={viewButton}
+                arrange={
+                  arrangePlace === null
+                    ? null
+                    : { filter: filterSet ? arrangement.filter : null, sort: sortSummary }
+                }
+                completed={toggle ? { shown: showCompleted } : null}
+                panelOpen={panel !== null}
+                onClosePanel={() => {
+                  // The button doesn't count as outside the panel, so keeping a filter draft that reads is done here.
+                  if (panel === "filter" && preview !== null && preview.filter.trim() !== saved.filter.trim())
+                    saveArrangement(preview);
+                  closePanel();
+                }}
+                onFilter={openFilter}
+                onSort={() => setPanel("sort")}
+                onToggleCompleted={onToggleCompleted}
+              />
             ) : null}
             {panel === "filter" ? (
               <FilterSheet
-                pageName={viewTitle(view)}
                 initial={saved.filter}
                 names={loaded}
                 filters={loaded.filters}
-                counts={{ shown: shownCards ?? totalCards, total: totalCards }}
-                anchor={filterButton}
+                counts={{ shown: page?.shown ?? 0, total: page?.total ?? 0 }}
+                anchor={viewButton}
                 fieldRef={filterField}
                 onDraft={(query) =>
                   setPanelState(
@@ -558,15 +510,19 @@ export function MainPane({
             {panel === "sort" ? (
               <ArrangePanel
                 title="Sort"
-                action={{ label: "Reset to default", run: () => saveArrangement(resetSort(saved)) }}
-                anchor={sortButton}
+                leading={{
+                  label: "Reset",
+                  name: "Reset to default",
+                  run: () => saveArrangement(resetSort(saved)),
+                }}
+                anchor={viewButton}
                 onClose={closePanel}
                 layoutKey={`${arrangement.groups.length}|${arrangement.order.length}`}
               >
-                <SortSheet arrangement={saved} onChange={saveArrangement} />
+                <SortSheet arrangement={saved} place={arrangePlace} onChange={saveArrangement} />
               </ArrangePanel>
             ) : null}
-            {toggle ? (
+            {search ? (
               <button
                 type="button"
                 className="view-toggle"
@@ -583,6 +539,7 @@ export function MainPane({
             ) : null}
             {actions ? (
               <ViewMenu
+                label={actions.menuName}
                 warning={actions.warning}
                 onEdit={() => {
                   // At the top, where the title is at its full size on the phone.
@@ -601,7 +558,7 @@ export function MainPane({
                 }
               />
             ) : null}
-            {search ? null : (
+            {search || tabLayout ? null : (
               <button
                 type="button"
                 className="icon-btn search-btn"
@@ -613,7 +570,7 @@ export function MainPane({
               </button>
             )}
           </div>
-          <div ref={listScroll} className="list-scroll">
+          <div ref={listScroll} className={search && !tabLayout ? "list-scroll" : "list-scroll fab-room"}>
             {/* Keyed by the view, so a view lands as it is: only later changes animate (lists/presence.ts). */}
             <div key={viewKey(view)} className="list-body">
               {editing?.kind === "filter" ? (
@@ -626,7 +583,7 @@ export function MainPane({
               ) : null}
               <ArrangeBar
                 arrangement={arrangement}
-                problem={whole?.filter_problem ?? null}
+                problem={page?.filter_problem ?? null}
                 onOpen={(which) => (which === "filter" ? openFilter() : setPanel(which))}
                 onClearFilter={() => saveArrangement({ ...arrangement, filter: "" })}
                 onResetSort={() => saveArrangement(resetSort(arrangement))}
@@ -636,7 +593,7 @@ export function MainPane({
               ) : null}
               {loaded.filterError !== null ? (
                 <div className="filter-problem big-problem">{`This filter can’t run: ${loaded.filterError}`}</div>
-              ) : search ? null : (
+              ) : own ? null : (
                 <EmptyState
                   show={empty && projectSections.length === 0 && !nothingMatches}
                   big={big}
@@ -644,11 +601,9 @@ export function MainPane({
                 />
               )}
               {body}
-              {/* Room under the last row of the page, so the floating add button doesn't cover it. */}
-              {search ? null : <div className="fab-spacer" />}
-              {showCompleted && toggle && !search ? (
+              {showCompleted && toggle ? (
                 <>
-                  <div className="section-title">
+                  <div className="section-title completed-title">
                     Completed
                     <span className="muted">{loaded.completed.length}</span>
                   </div>
@@ -660,9 +615,7 @@ export function MainPane({
                       <CompletedRow
                         task={task}
                         today={today}
-                        location={
-                          namesProject ? locationText(locations.get(task.id) ?? INBOX_LOCATION) : null
-                        }
+                        location={completedLocation(task.id)}
                         onChanged={onChanged}
                       />
                     </div>

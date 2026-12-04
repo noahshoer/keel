@@ -21,6 +21,7 @@
   "list_sections",
   "list_tasks",
   "notification_permission",
+  "open_app_settings",
   "project_view",
   "reminders_when_closed",
   "request_notification_permission",

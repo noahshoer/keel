@@ -6,7 +6,7 @@ import { ChevronRightIcon, FlagFilledIcon } from "../shell/icons";
 import { useTaskNav } from "../taskview/nav-context";
 import { dueChip, FLAG_CLASS } from "./chips";
 import { useFreshIds, useGrowIn } from "./presence";
-import { INBOX_LOCATION, type RowLocation } from "./rowLayout";
+import { type RowLocation, type RowPage, rowLocationOf } from "./rowLayout";
 import { SubtaskProgress } from "./SubtaskProgress";
 import { TaskRow } from "./TaskRow";
 
@@ -42,6 +42,7 @@ export function CardList({
   cards,
   today,
   locations,
+  page,
   labels,
   reminders,
   onChanged,
@@ -50,11 +51,13 @@ export function CardList({
   today: string;
   /** Each task's project and section. */
   locations: Map<Id, RowLocation>;
+  /** What the page already says about where its tasks are; rows leave that out. */
+  page: RowPage;
   labels: Label[];
   reminders: Reminder[];
   onChanged: () => void;
 }) {
-  const where = (id: Id) => locations.get(id) ?? INBOX_LOCATION;
+  const where = (id: Id) => rowLocationOf(locations, id, page);
   // A card that wasn't here last time (a new task, one moved in) grows in.
   const fresh = useFreshIds(cards.map((c) => c.head.task.id));
   return cards.map((card) => (

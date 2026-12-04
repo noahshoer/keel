@@ -12,7 +12,7 @@ async function openSearch() {
   await screen.findByText("Do laundry");
   const nav = r.container.querySelector(".sidebar") as HTMLElement;
   fireEvent.click(document.querySelector(".search-btn") as HTMLElement);
-  const input = await screen.findByPlaceholderText("Search tasks, descriptions and labels");
+  const input = await screen.findByPlaceholderText("Search tasks");
   return { ...r, nav, input: input as HTMLInputElement };
 }
 
@@ -75,7 +75,7 @@ it("the magnifying glass on the main page opens Search", async () => {
   await screen.findByText("Do laundry");
   const main = r.container.querySelector("main.main") as HTMLElement;
   fireEvent.click(within(main).getByRole("button", { name: "Search" }));
-  expect(await screen.findByPlaceholderText("Search tasks, descriptions and labels")).toBeTruthy();
+  expect(await screen.findByPlaceholderText("Search tasks")).toBeTruthy();
   const live = r.container.querySelector("main.main") as HTMLElement;
   expect(within(live).queryByRole("button", { name: "Search" })).toBeNull();
 });
@@ -126,9 +126,7 @@ it("the query survives leaving Search and coming back", async () => {
   fireEvent.click(within(nav).getByText("Today"));
   await waitFor(() => expect(document.querySelector(".view-title")?.textContent).toBe("Today"));
   fireEvent.click(document.querySelector(".search-btn") as HTMLElement);
-  const again = (await screen.findByPlaceholderText(
-    "Search tasks, descriptions and labels",
-  )) as HTMLInputElement;
+  const again = (await screen.findByPlaceholderText("Search tasks")) as HTMLInputElement;
   expect(again.value).toBe("laundry");
 });
 
@@ -136,7 +134,7 @@ it("Cmd+K opens Search from anywhere and focuses the box", async () => {
   render(<App />);
   await screen.findByText("Do laundry");
   fireEvent.keyDown(document, { key: "k", metaKey: true });
-  const input = await screen.findByPlaceholderText("Search tasks, descriptions and labels");
+  const input = await screen.findByPlaceholderText("Search tasks");
   await waitFor(() => expect(document.activeElement).toBe(input));
 });
 

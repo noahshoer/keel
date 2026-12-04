@@ -49,6 +49,17 @@ it("a touch on the scrim counts as in the sheet", () => {
   expect(swipes[1]?.inSheet).toBe(true);
 });
 
+it.each(["sheet", "sheet-scrim"])("a touch on a filter, sort or picker %s counts as in a sheet", (name) => {
+  // So a sideways swipe there opens neither the drawer nor Search.
+  const el2 = document.createElement("div");
+  el2.id = name;
+  el2.className = name;
+  document.body.appendChild(el2);
+  swipe(name, 120);
+  el2.remove();
+  expect(swipes[0]?.inSheet).toBe(true);
+});
+
 it.each(["editor-scrim", "pop-backdrop"])("a touch on the task card's %s is blocked", (name) => {
   const dim = document.createElement("div");
   dim.id = name;

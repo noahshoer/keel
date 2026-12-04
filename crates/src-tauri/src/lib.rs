@@ -221,11 +221,14 @@ fn upcoming_reminders(
 /// "granted" | "denied" | "prompt".
 #[tauri::command(rename_all = "snake_case")]
 async fn notification_permission(_args: NoArgs, app: tauri::AppHandle) -> Result<String, String> {
-    let state = app
-        .notification()
-        .permission_state()
-        .map_err(|e| e.to_string())?;
-    Ok(notifications::permission_text(state).to_string())
+    // Logged both ways: Settings shows the "blocked" footer only from this answer.
+    let state = app.notification().permission_state().map_err(|e| {
+        diag::log("notifications", &format!("permission state failed: {e}"));
+        e.to_string()
+    })?;
+    let text = notifications::permission_text(state);
+    diag::log("notifications", &format!("permission state: {text}"));
+    Ok(text.to_string())
 }
 
 /// Mobile schedules with the OS, so reminders arrive while the app is
@@ -274,6 +277,14 @@ async fn haptic(args: HapticArgs, app: tauri::AppHandle) -> Result<(), String> {
         HapticKind::Press => "press",
     };
     tauri_plugin_keel_ios::haptic(&app, kind)
+}
+
+/// Opens Keel's page in the iOS Settings app, where notifications can be turned
+/// back on (see `tauri_plugin_keel_ios::open_app_settings`); does nothing
+/// elsewhere. Async: it calls into Swift.
+#[tauri::command(rename_all = "snake_case")]
+async fn open_app_settings(_args: NoArgs, app: tauri::AppHandle) -> Result<(), String> {
+    tauri_plugin_keel_ios::open_app_settings(&app)
 }
 
 /// The app was renamed from "todo-planner" (identifier `com.nshoe.todoplanner`,
@@ -354,7 +365,8 @@ pub fn run() {
             request_notification_permission,
             test_notification,
             hold_page_scroll,
-            haptic
+            haptic,
+            open_app_settings
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

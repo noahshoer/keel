@@ -1,6 +1,8 @@
-// The Search screen follows the finger, in and out, as the drawer does.
+// The Search screen follows the finger, in and out, and so does Back from a
+// page opened from Browse.
 //
-// Back: dragged right it moves off over the page it came from, and released
+// Back: on Search, or on a page opened from Browse (HIG step 14), dragged
+// right it moves off over the page it came from, and released
 // past halfway (or flicked) it goes; otherwise it springs back. It is moved
 // as a still copy (the `.view-ghost.pop` the Back button's slide uses), laid
 // over the main pane when the drag starts, while the page behind is asked for
@@ -21,11 +23,13 @@ import { prefersReducedMotion } from "../shell/device";
 import { ghost } from "./ghost";
 
 type SearchDragControl = {
-  isSearch: () => boolean;
-  drawerOpen: () => boolean;
-  /** Back: the drag began: go to the page Search was opened from (it loads under the ghost). */
+  /** The page has a Back: Search, or a page opened from Browse. */
+  hasBack: () => boolean;
+  /** Search can be dragged in: any page but Search itself. */
+  canPush: () => boolean;
+  /** Back: the drag began: go to the page Back leads to (it loads under the ghost). */
   leave: () => void;
-  /** Back: let go short: Search is wanted again (the caller removes the ghost once it has landed). */
+  /** Back: let go short: the page dragged is wanted again (the caller removes the ghost once it has landed). */
   cancel: () => void;
   /** In: the drag began: switch to Search (its screen is placed by the drag as it lands). */
   push: () => void;
@@ -57,7 +61,7 @@ export function installSearchDrag(doc: Document, ctl: SearchDragControl): () => 
 
   const back = installPan(doc, (ctx) => {
     if (!canPan(ctx)) return null;
-    if (!ctl.isSearch() || ctl.drawerOpen() || reduced()) return null;
+    if (!ctl.hasBack() || reduced()) return null;
     const main = doc.querySelector<HTMLElement>(".main");
     if (!main) return null;
     const range = main.offsetWidth;
@@ -90,7 +94,7 @@ export function installSearchDrag(doc: Document, ctl: SearchDragControl): () => 
 
   const forward = installPan(doc, (ctx) => {
     if (!canPan(ctx)) return null;
-    if (ctl.isSearch() || ctl.drawerOpen() || reduced()) return null;
+    if (!ctl.canPush() || reduced()) return null;
     const app = doc.querySelector<HTMLElement>(".app");
     const main = doc.querySelector<HTMLElement>(".main");
     if (!app || !main) return null;

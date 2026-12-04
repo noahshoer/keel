@@ -35,3 +35,8 @@ it("a saved icon is the one read back, with its label", () => {
   expect(savedIcon()).toBe("pine");
   expect(COMPLETION_ICONS.map(iconLabel)).toEqual(["Waterline", "Pine", "Pine + reflection"]);
 });
+
+it("a saved icon survives a re-read", () => {
+  saveIcon("reflection");
+  expect(savedIcon()).toBe("reflection");
+});

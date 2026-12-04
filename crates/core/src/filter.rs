@@ -18,6 +18,7 @@ use crate::ids::Id;
 use serde::Serialize;
 
 use crate::editor::{title_segments, TitleSegment};
+use crate::model::Filter;
 use crate::model::{parse_ymd, Label, Priority, Project, Section, Task};
 use crate::phrases::{
     closest, match_date, match_deadline, match_name, match_priority, match_repeat, match_time,
@@ -848,6 +849,164 @@ pub fn read_parsed(
     (reading, parsed)
 }
 
+/// A saved filter whose query doesn't read any more (a name it uses was
+/// deleted or renamed), and why.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct BrokenFilter {
+    pub id: Id,
+    pub problem: String,
+}
+
+/// The saved filters that don't read, each with its first problem.
+pub fn broken(
+    filters: &[Filter],
+    today: NaiveDate,
+    projects: &[Project],
+    sections: &[Section],
+    labels: &[Label],
+) -> Vec<BrokenFilter> {
+    filters
+        .iter()
+        .filter_map(|f| {
+            read(&f.query, today, projects, sections, labels)
+                .problem
+                .map(|problem| BrokenFilter {
+                    id: f.id.clone(),
+                    problem,
+                })
+        })
+        .collect()
+}
+
+/// What the filter editors show to help: example terms, each as the field
+/// will paint it, and a line on combining them.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct FilterHelp {
+    /// One recognized term each (the field's segment for it).
+    pub examples: Vec<TitleSegment>,
+    pub combine: String,
+}
+
+/// The example terms the filter editors offer, kept only when they read as
+/// one term today (so they stay true when the phrases change), with a project
+/// and a label that exist.
+pub fn help(
+    today: NaiveDate,
+    projects: &[Project],
+    sections: &[Section],
+    labels: &[Label],
+) -> FilterHelp {
+    // A project of one's own over the Inbox, when there is one.
+    let project = projects
+        .iter()
+        .filter(|p| !p.is_deleted && !p.is_archived)
+        .find(|p| !p.is_inbox)
+        .or_else(|| projects.iter().find(|p| !p.is_deleted && !p.is_archived))
+        .map(|p| format!("#{}", p.name));
+    let label = labels.first().map(|l| format!("@{}", l.name));
+    // One of each color first (date, priority, project, label), then the keywords.
+    let candidates = ["today", "p1"]
+        .into_iter()
+        .map(String::from)
+        .chain(project)
+        .chain(label)
+        .chain(["overdue", "next 7 days", "no date", "streak"].map(String::from));
+    let examples = candidates
+        .filter_map(|term| {
+            let r = read(&term, today, projects, sections, labels);
+            match (r.problem, r.segments.as_slice()) {
+                (None, [one]) if one.kind.is_some() && !one.unknown && one.text == term => {
+                    Some(one.clone())
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    FilterHelp {
+        examples,
+        combine: "Combine with & (and), | (or) and ! (not). A comma starts a separate list.".into(),
+    }
+}
+
+/// A query after a term was put in at a caret.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct Inserted {
+    pub query: String,
+    /// Where the caret goes, in UTF-16 units, right after the term.
+    pub caret: usize,
+}
+
+/// `term` put into `query` at `caret` (UTF-16 units, as a text field counts).
+/// A caret inside a recognized phrase, a word or a quoted text moves to its
+/// end first (an unclosed quote is closed), and one right after a `!` moves
+/// past what the `!` negates, so the term never changes what's there. It's
+/// joined with ` & ` beside another term, with a space after an operator or a
+/// comma, and with nothing after `(` or `!` or before `)` or `,`.
+pub fn insert_term(
+    query: &str,
+    caret: usize,
+    term: &str,
+    today: NaiveDate,
+    names: &FilterNames,
+) -> Inserted {
+    let mut q = query.to_string();
+    // The caret's byte offset (past the end appends).
+    let mut at = crate::editor::byte_at_utf16(&q, caret);
+    let word = |c: char| !c.is_whitespace() && !"&|!(),\"".contains(c);
+    // The end of the word (or quoted text) starting at `from`.
+    let past_word = |q: &str, from: usize| -> usize {
+        if q[from..].starts_with('"') {
+            return q[from + 1..].find('"').map_or(q.len(), |i| from + i + 2);
+        }
+        from + q[from..].find(|c: char| !word(c)).unwrap_or(q.len() - from)
+    };
+    if q[..at].matches('"').count() % 2 == 1 {
+        // Inside a quoted text: after its closing quote, closing it if it's open.
+        match q[at..].find('"') {
+            Some(i) => at += i + 1,
+            None => {
+                q.push('"');
+                at = q.len();
+            }
+        }
+    }
+    let spans = spans(&q, today, names);
+    if let Some(s) = spans.iter().find(|s| s.start < at && at < s.end) {
+        at = s.end;
+    } else if q[..at].chars().next_back().is_some_and(word) {
+        at = past_word(&q, at);
+    }
+    if q[..at].trim_end().ends_with('!') {
+        let next = at + (q[at..].len() - q[at..].trim_start().len());
+        if next < q.len() {
+            at = spans
+                .iter()
+                .find(|s| s.start == next)
+                .map_or_else(|| past_word(&q, next), |s| s.end);
+        }
+    }
+    let before = q[..at].trim_end();
+    let after = q[at..].trim_start();
+    let lead = match before.chars().next_back() {
+        None | Some('(') | Some('!') => "",
+        Some('&') | Some('|') | Some(',') => " ",
+        Some(_) => " & ",
+    };
+    let trail = match after.chars().next() {
+        None | Some(')') | Some(',') => "",
+        Some('&') | Some('|') => " ",
+        Some(_) => " & ",
+    };
+    let head = format!("{before}{lead}{term}");
+    Inserted {
+        caret: head.encode_utf16().count(),
+        query: format!("{head}{trail}{after}"),
+    }
+}
+
 /// `query` with the term ending at byte `end` turned into quoted text
 /// (`tomorrow` becomes `"tomorrow"`); `None` when no term ends there.
 pub fn unhighlight(
@@ -960,6 +1119,197 @@ fn term_matches(term: &Term, task: &Task, ctx: &FilterContext) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::{broken, help, insert_term, BrokenFilter};
+
+    #[test]
+    fn help_examples_each_read_as_one_term() {
+        use crate::model::{Label, Project};
+        let mut inbox = Project::new("Inbox");
+        inbox.is_inbox = true;
+        let h = help(
+            d(2026, 10, 19),
+            &[inbox, Project::new("Work")],
+            &[],
+            &[Label::new("home")],
+        );
+        let texts: Vec<_> = h.examples.iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "today",
+                "p1",
+                "#Work",
+                "@home",
+                "overdue",
+                "next 7 days",
+                "no date",
+                "streak"
+            ]
+        );
+        assert!(h.examples.iter().all(|s| s.kind.is_some() && !s.unknown));
+        assert!(h.combine.contains('&') && h.combine.contains('|'));
+    }
+
+    #[test]
+    fn help_leaves_out_names_that_do_not_exist() {
+        let h = help(d(2026, 10, 19), &[], &[], &[]);
+        assert!(h
+            .examples
+            .iter()
+            .all(|s| !s.text.starts_with('#') && !s.text.starts_with('@')));
+        assert!(h.examples.iter().any(|s| s.text == "today"));
+    }
+
+    #[test]
+    fn help_uses_the_inbox_when_it_is_the_only_project() {
+        use crate::model::Project;
+        let mut inbox = Project::new("Inbox");
+        inbox.is_inbox = true;
+        let h = help(d(2026, 10, 19), &[inbox], &[], &[]);
+        assert!(h.examples.iter().any(|s| s.text == "#Inbox"));
+    }
+
+    #[test]
+    fn help_name_with_spaces_reads_or_is_left_out() {
+        use crate::model::Project;
+        let h = help(
+            d(2026, 10, 19),
+            &[Project::new("Home improvement")],
+            &[],
+            &[],
+        );
+        let names: Vec<_> = h
+            .examples
+            .iter()
+            .filter(|s| s.text.starts_with('#'))
+            .collect();
+        for s in names {
+            let r = read(
+                &s.text,
+                d(2026, 10, 19),
+                &[Project::new("Home improvement")],
+                &[],
+                &[],
+            );
+            assert_eq!(r.problem, None);
+        }
+    }
+
+    #[test]
+    fn broken_lists_only_the_filters_that_do_not_read() {
+        use crate::model::{Filter, Project};
+        let ok = Filter::new("ok", "#Work & today", 0);
+        let gone = Filter::new("gone", "#Errands & today", 1);
+        let r = broken(
+            &[ok, gone.clone()],
+            d(2026, 10, 19),
+            &[Project::new("Work")],
+            &[],
+            &[],
+        );
+        assert_eq!(
+            r,
+            [BrokenFilter {
+                id: gone.id,
+                problem: "No project named “Errands”.".into()
+            }]
+        );
+    }
+
+    fn ins(q: &str, caret: usize, term: &str) -> (String, usize) {
+        let r = insert_term(q, caret, term, d(2026, 10, 19), &names());
+        (r.query, r.caret)
+    }
+
+    #[test]
+    fn insert_inside_a_phrase_goes_after_it() {
+        for caret in 1..=10 {
+            assert_eq!(
+                ins("next 7 days", caret, "p1").0,
+                "next 7 days & p1",
+                "caret {caret}"
+            );
+        }
+        assert_eq!(ins("no date & today", 3, "p1").0, "no date & p1 & today");
+    }
+
+    #[test]
+    fn insert_into_an_unclosed_quote_closes_it_first() {
+        assert_eq!(ins("\"abc", 2, "p1"), ("\"abc\" & p1".into(), 10));
+    }
+
+    #[test]
+    fn insert_before_a_comma_adds_no_space() {
+        assert_eq!(ins("today,overdue", 5, "p1").0, "today & p1,overdue");
+    }
+
+    #[test]
+    fn insert_right_after_a_not_goes_after_what_it_negates() {
+        assert_eq!(ins("!today", 1, "p1").0, "!today & p1");
+        assert_eq!(ins("! next 7 days", 1, "p1").0, "! next 7 days & p1");
+    }
+
+    #[test]
+    fn insert_into_an_empty_query() {
+        assert_eq!(ins("", 0, "today"), ("today".into(), 5));
+    }
+
+    #[test]
+    fn insert_after_a_term_joins_with_and() {
+        assert_eq!(ins("today", 5, "p1"), ("today & p1".into(), 10));
+        assert_eq!(ins("today ", 6, "p1"), ("today & p1".into(), 10));
+    }
+
+    #[test]
+    fn insert_after_an_operator_needs_only_a_space() {
+        assert_eq!(ins("today &", 7, "p1"), ("today & p1".into(), 10));
+        assert_eq!(ins("today & ", 8, "p1"), ("today & p1".into(), 10));
+        assert_eq!(ins("(", 1, "p1"), ("(p1".into(), 3));
+        assert_eq!(ins("!", 1, "p1"), ("!p1".into(), 3));
+        assert_eq!(ins("today,", 6, "p1"), ("today, p1".into(), 9));
+    }
+
+    #[test]
+    fn insert_before_a_term_joins_with_and() {
+        assert_eq!(ins("today", 0, "p1"), ("p1 & today".into(), 2));
+        assert_eq!(
+            ins("(today | overdue)", 17, "p1"),
+            ("(today | overdue) & p1".into(), 22)
+        );
+    }
+
+    #[test]
+    fn insert_before_a_closing_parenthesis() {
+        assert_eq!(ins("(today | )", 9, "p1"), ("(today | p1)".into(), 11));
+    }
+
+    #[test]
+    fn insert_mid_word_goes_to_the_end_of_the_word() {
+        assert_eq!(
+            ins("today & overdue", 2, "p1"),
+            ("today & p1 & overdue".into(), 10)
+        );
+    }
+
+    #[test]
+    fn insert_inside_quotes_goes_after_them() {
+        assert_eq!(
+            ins("\"dog food\"", 4, "p1"),
+            ("\"dog food\" & p1".into(), 15)
+        );
+    }
+
+    #[test]
+    fn insert_counts_the_caret_in_utf16() {
+        // "é" is 2 bytes, 1 UTF-16 unit; "😀" is 4 bytes, 2 units.
+        assert_eq!(ins("café", 4, "p1"), ("café & p1".into(), 9));
+        assert_eq!(ins("😀 &", 4, "p1"), ("😀 & p1".into(), 7));
+    }
+
+    #[test]
+    fn insert_with_a_caret_past_the_end_appends() {
+        assert_eq!(ins("today", 99, "p1"), ("today & p1".into(), 10));
+    }
 
     fn read_with(q: &str) -> super::FilterReading {
         use crate::model::{Label, Project, Section};

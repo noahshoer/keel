@@ -1,17 +1,15 @@
 // What a task row shows where. Which rows appear is about the screen; the
 // facts behind them (groups, counts) are keel-core's.
-import type { Id, Progress, Project, Section, Task } from "../bindings";
+import type { Id, Progress, Project, Section, SortField, Task } from "../bindings";
 import { allDone } from "../core";
 
 export type RowLocation = { project: string; section: string | null };
 
+/** A row's place line: the name, and what follows it after a slash. */
+export type RowPlace = { name: string; sub: string | null };
+
 /** The fallback when a task's project can't be found. */
 export const INBOX_LOCATION: RowLocation = { project: "Inbox", section: null };
-
-/** The bottom of a row: labels share the project's row unless a when group needs its own. */
-export function bottomLayout(hasWhen: boolean, hasLabels: boolean): "one-row" | "two-rows" {
-  return hasWhen && hasLabels ? "two-rows" : "one-row";
-}
 
 export function subtaskState(p: Progress): "none" | "some" | "all" {
   if (p.done === 0) return "none";
@@ -34,8 +32,38 @@ export function hiddenCount(lefts: number[], limit: number): number {
   return lefts.slice(1).filter((left) => left >= limit - READABLE).length;
 }
 
-export function locationText(l: RowLocation): string {
-  return l.section === null ? l.project : `${l.project} / ${l.section}`;
+/** What the page itself already says: `names` when it mixes projects (Today, labels…), `sectionHeads` when its headings name sections. */
+export type RowPage = { names: boolean; sectionHeads: boolean };
+
+/** Whether a project page arranged into `groups` (none: as it comes) heads its rows with their sections. */
+export function showsSectionHeads(groups: readonly SortField[]): boolean {
+  return groups.length === 0 || groups.includes("section");
+}
+
+/**
+ * The project part a row shows on `page`, or null for none. A page that mixes
+ * projects names both; a project's own page names neither, since its title and
+ * section headings already do, unless its headings are by something else, where
+ * a row keeps its section (shown alone, in the name's place).
+ */
+export function rowLocation(l: RowLocation, page: RowPage): RowPlace | null {
+  if (page.names) return placeOf(l);
+  if (!page.sectionHeads && l.section !== null) return { name: l.section, sub: null };
+  return null;
+}
+
+/** A task's project and section as a place line. */
+export function placeOf(l: RowLocation): RowPlace {
+  return { name: l.project, sub: l.section };
+}
+
+/** Task `id`'s project part on `page`, looked up in `locations` (the Inbox when it isn't there). */
+export function rowLocationOf(locations: Map<Id, RowLocation>, id: Id, page: RowPage): RowPlace | null {
+  return rowLocation(locations.get(id) ?? INBOX_LOCATION, page);
+}
+
+export function locationText(l: RowPlace): string {
+  return l.sub === null ? l.name : `${l.name} / ${l.sub}`;
 }
 
 /** Each task's project and section. Falls back to the Inbox's name. */

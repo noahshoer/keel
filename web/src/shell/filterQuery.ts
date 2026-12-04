@@ -1,14 +1,12 @@
-// A filter's query while it's edited: the hint, and keel-core's live reading
-// (highlighted terms, the first problem, a one-tap fix). No round trip; the
-// backend's `check_filter` is the backstop when the query is saved.
+// A filter's query while it's edited: keel-core's help (example terms, the
+// line on combining) and its live reading (highlighted terms, the first
+// problem, a one-tap fix). No round trip; the backend's `check_filter` is the
+// backstop when the query is saved.
 import { useMemo, useRef, useState } from "react";
-import type { Label, Project, Section, TitleSegment } from "../bindings";
+import type { Filter, FilterHelp, Label, Project, Section, TitleSegment } from "../bindings";
 import { localToday } from "../clock";
-import { filterReading, filterUnhighlightAt } from "../core";
+import { brokenFilters, filterHelp, filterInsertTerm, filterReading, filterUnhighlightAt } from "../core";
 import { invoke } from "../ipc/invoke";
-
-export const FILTER_HINT =
-  'today · in 3 days · next friday · every monday · overdue · next 7 days · p1 · #Project · /Section · @label · no date · streak · "word" · due before: +3 days · deadline before: +7 days — combine with & | ! ( ) and , for separate lists';
 
 /** What a query's names are checked against. */
 export type FilterNames = { projects: Project[]; sections: Section[]; labels: Label[] };
@@ -19,6 +17,10 @@ export type QueryCheck = {
   segments: TitleSegment[];
   problem: string | null;
   fix: { label: string; query: string } | null;
+  /** The example terms and the line on combining them. */
+  help: FilterHelp;
+  /** Puts `term` in at `caret` (keel-core says how it joins); where the caret goes after it. */
+  insert: (caret: number, term: string) => number;
   /** Quotes the term ending at `caret`; whether there was one. */
   unhighlight: (caret: number) => boolean;
   /** The backend's last word on the query, for saving; `false` shows its message. A second call
@@ -36,6 +38,10 @@ export function useQueryCheck(initialQuery: string, names: FilterNames): QueryCh
     () => filterReading(query, today, projects, sections, labels),
     [query, today, projects, sections, labels],
   );
+  const help = useMemo(
+    () => filterHelp(today, projects, sections, labels),
+    [today, projects, sections, labels],
+  );
   const setQuery = (q: string) => {
     setRaw(q);
     setBackend(null);
@@ -47,6 +53,12 @@ export function useQueryCheck(initialQuery: string, names: FilterNames): QueryCh
     // An empty field has nothing to flag; Save just stays off.
     problem: query.trim() === "" ? null : (reading.problem ?? backend),
     fix: reading.fix,
+    help,
+    insert: (caret, term) => {
+      const next = filterInsertTerm(query, caret, term, today, projects, sections, labels);
+      setQuery(next.query);
+      return next.caret;
+    },
     unhighlight: (caret) => {
       const next = filterUnhighlightAt(query, projects, sections, labels, today, caret);
       if (next === null) return false;
@@ -69,4 +81,10 @@ export function useQueryCheck(initialQuery: string, names: FilterNames): QueryCh
         });
     },
   };
+}
+
+/** The saved filters whose query doesn't read any more (a name it uses was deleted or renamed), with why (keel-core). */
+export function filterProblems(filters: Filter[], names: FilterNames): Map<string, string> {
+  const broken = brokenFilters(filters, localToday(), names.projects, names.sections, names.labels);
+  return new Map(broken.map((b) => [b.id, b.problem]));
 }

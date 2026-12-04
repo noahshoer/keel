@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { weekStart } from "./locale";
+import { regionFirstDay } from "./locale";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -18,18 +18,16 @@ function stubLocale(info: { firstDay: number } | undefined) {
   );
 }
 
-describe("weekStart", () => {
-  it("reads the locale's first day", () => {
-    stubLocale({ firstDay: 7 });
-    expect(weekStart()).toBe(7);
-    stubLocale({ firstDay: 6 });
-    expect(weekStart()).toBe(6);
-    stubLocale({ firstDay: 1 });
-    expect(weekStart()).toBe(1);
+describe("regionFirstDay", () => {
+  it("reports the locale's first day as it is", () => {
+    for (const day of [7, 6, 1, 5]) {
+      stubLocale({ firstDay: day });
+      expect(regionFirstDay()).toBe(day);
+    }
   });
 
-  it("is Sunday without week info, as the Dioxus app reads it", () => {
+  it("is Sunday without week info, as the Dioxus app read it", () => {
     stubLocale(undefined);
-    expect(weekStart()).toBe(7);
+    expect(regionFirstDay()).toBe(7);
   });
 });

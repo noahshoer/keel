@@ -37,7 +37,7 @@ export function HighlightedTitle({
   /** The textarea's accessible name. */
   label?: string | undefined;
   /** Escape pressed in the field. */
-  onEscape?: () => void;
+  onEscape?: (() => void) | undefined;
   /** Extra classes on the wrapper. */
   className?: string;
   /** The value has a problem (`aria-invalid`). */

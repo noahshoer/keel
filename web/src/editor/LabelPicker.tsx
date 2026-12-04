@@ -1,33 +1,33 @@
 // The Labels chip and its menu: tick labels, or type a new one and press
 // Enter (it's created and ticked). crates/ui/src/editor.rs `LabelPicker`.
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { Label } from "../bindings";
 import { labelChoices, labelChosen, labelGroups } from "../core";
 import { addLabel, setLabelColor } from "../ipc/actions";
 import { CheckCircleIcon, TagSmallIcon } from "../shell/icons";
 import { LabelColorPicker } from "./LabelColorPicker";
 import { labelColorVar, labelTagColor } from "./labelColors";
+import { PickerFrame } from "./PickerFrame";
 import { cx, type Face, type PopProps } from "./pop";
-import { usePlacedPopover } from "./popover";
 
 function LabelMenu({
   labels,
   selected,
   onToggle,
   onChanged,
+  onClose,
 }: {
   labels: Label[];
   selected: string[];
   onToggle: (name: string) => void;
   onChanged: () => void;
+  onClose: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  usePlacedPopover(ref);
   const [draft, setDraft] = useState("");
   const [coloring, setColoring] = useState<Label | null>(null);
   if (coloring !== null) {
     return (
-      <div ref={ref} className="popover menu label-pop">
+      <PickerFrame title="Labels" className="menu label-pop" onClose={onClose}>
         <LabelColorPicker
           label={coloring}
           onBack={() => setColoring(null)}
@@ -36,12 +36,12 @@ function LabelMenu({
             setLabelColor(coloring.id, color).then(onChanged, onChanged);
           }}
         />
-      </div>
+      </PickerFrame>
     );
   }
   const shown = labelChoices(labels, selected, draft);
   return (
-    <div ref={ref} className="popover menu label-pop">
+    <PickerFrame title="Labels" className="menu label-pop" onClose={onClose}>
       <input
         className="label-new"
         placeholder="Find or add a label"
@@ -88,7 +88,7 @@ function LabelMenu({
           </div>
         );
       })}
-    </div>
+    </PickerFrame>
   );
 }
 
@@ -148,7 +148,13 @@ export function LabelPicker({
         {face?.text ?? text}
       </button>
       {isOpen ? (
-        <LabelMenu labels={labels} selected={selected} onToggle={onToggle} onChanged={onChanged} />
+        <LabelMenu
+          labels={labels}
+          selected={selected}
+          onToggle={onToggle}
+          onChanged={onChanged}
+          onClose={() => setOpen(null)}
+        />
       ) : null}
     </div>
   );

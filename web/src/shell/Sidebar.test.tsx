@@ -1,11 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { App } from "../app/App";
-import { UPCOMING_DAYS } from "../app/view";
-import { localToday } from "../clock";
 import { sidebarCounts } from "../core";
 import { ROW_PRESS } from "../gestures/long-press";
-import { addLabel } from "../ipc/actions";
+import { addLabel, arrangeView } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
 import { stubMedia } from "../test/media";
 import { rejectFilterCheck } from "../test/rejectCheck";
@@ -35,13 +33,13 @@ async function start() {
   return r;
 }
 
-it("the brand row has the logo first and the theme and settings buttons last", async () => {
+it("the brand row has the logo first and the settings button last, and no theme button", async () => {
   await start();
   const kids = [...(sidebar().querySelector(".brand") as HTMLElement).children].map((c) => c.className);
   expect(kids[0]).toContain("brand-mark");
-  expect(kids.slice(-2).map((c) => c.split(" ")[1])).toEqual(["theme-toggle", "settings-btn"]);
-  expect(sidebar().querySelector(".brand")?.textContent).toBe("Keel");
   expect(kids[1]).toContain("brand-name");
+  expect(kids.slice(2)).toEqual(["icon-btn settings-btn"]);
+  expect(sidebar().querySelector(".brand")?.textContent).toBe("Keel");
 });
 
 it("the drawer has no search field on a phone; the header's button is the way in", async () => {
@@ -98,19 +96,48 @@ it("the fixed views, projects, labels and filters each sit in a card", async () 
   ]);
 });
 
-it("rows show how many tasks each view lists", async () => {
+// keel-core's own tests cover the rule; here each number is the page's own card count.
+const navRow = (name: string) => within(sidebar()).getByText(name).closest(".nav-item") as HTMLElement;
+const number = (name: string) => navRow(name).querySelector(".count")?.textContent ?? "0";
+const drawnCards = () => String(document.querySelectorAll(".main .task-card").length);
+
+async function open(name: string) {
+  fireEvent.click(navRow(name));
+  await waitFor(() => expect(title()).toBe(name));
+}
+
+it("each row's number is how many cards its page draws", async () => {
   await start();
-  const count = (name: string) =>
-    within(sidebar()).getByText(name).closest(".nav-item")?.querySelector(".count")?.textContent;
-  // From the mock's tasks, through keel-core's rule (its own tests cover the rule).
-  const all = await invoke("all_tasks", {});
-  const counts = sidebarCounts(all, localToday(), UPCOMING_DAYS, false);
-  const ofProject = (id: string) => String(counts.projects.find((c) => c.project_id === id)?.count ?? "");
-  expect(count("Today")).toBe(String(counts.today));
-  expect(count("Upcoming")).toBe(String(counts.upcoming));
-  expect(count("Inbox")).toBe(ofProject("p-inbox"));
-  expect(count("Home")).toBe(ofProject("p-home"));
-  expect(count("Home")).not.toBe("");
+  for (const name of ["Today", "Upcoming", "Inbox", "Home", "Trip"]) {
+    await open(name);
+    await waitFor(() => expect(drawnCards()).toBe(number(name)));
+  }
+  expect(number("Today")).not.toBe("0");
+});
+
+it("a page's saved filter changes its number", async () => {
+  await arrangeView({ kind: "today" }, { filter: "p1", groups: [], order: [] });
+  await start();
+  await open("Today");
+  await waitFor(() => expect(drawnCards()).toBe("1"));
+  expect(number("Today")).toBe("1");
+});
+
+it("a project headed by label counts its cards under each heading", async () => {
+  await arrangeView({ kind: "project", id: "p-home" }, { filter: "", groups: ["label"], order: [] });
+  await start();
+  await open("Home");
+  await waitFor(() => expect(document.querySelector(".arrange-sub, .section-title")).not.toBeNull());
+  expect(number("Home")).toBe(drawnCards());
+});
+
+it("with sub-tasks shown, a filtered page counts each listed task", async () => {
+  localStorage.setItem("show-subtasks", "1");
+  await arrangeView({ kind: "today" }, { filter: "@errand", groups: [], order: [] });
+  await start();
+  await open("Today");
+  await waitFor(() => expect(document.querySelectorAll(".main .task-row").length).toBe(2));
+  expect(number("Today")).toBe("2");
 });
 
 it("typing a desktop search doesn't count the sidebar's tasks again", async () => {
@@ -163,18 +190,124 @@ it("nav rows switch the view and mark it active", async () => {
 it("adding a project: + focuses the field, Enter adds it, + again closes", async () => {
   await start();
   fireEvent.click(screen.getByTitle("Add project"));
-  const input = screen.getByPlaceholderText("Project name, then Enter");
+  const input = screen.getByPlaceholderText("Project name");
   expect(document.activeElement).toBe(input);
   fireEvent.change(input, { target: { value: "Garden" } });
   fireEvent.submit(input);
   await waitFor(() => expect(within(sidebar()).getByText("Garden")).toBeTruthy());
-  expect(screen.queryByPlaceholderText("Project name, then Enter")).toBeNull();
+  expect(screen.queryByPlaceholderText("Project name")).toBeNull();
   fireEvent.click(screen.getByTitle("Add label"));
-  const label = screen.getByPlaceholderText("Label name, then Enter");
+  const label = screen.getByPlaceholderText("Label name");
   expect(document.activeElement).toBe(label);
   fireEvent.click(screen.getByTitle("Add label"));
-  expect(screen.queryByPlaceholderText("Label name, then Enter")).toBeNull();
+  expect(screen.queryByPlaceholderText("Label name")).toBeNull();
 });
+
+const openForm = () => sidebar().querySelector("form") as HTMLFormElement;
+const buttonsOf = (form: HTMLElement) =>
+  [...form.querySelectorAll(".confirm-actions button")].map((b) => [
+    b.className,
+    (b as HTMLButtonElement).type,
+    (b as HTMLButtonElement).disabled,
+  ]);
+
+it("the three add forms end in the same Cancel and Add, Add waiting for a name", async () => {
+  await start();
+  for (const [title, submit] of [
+    ["Add project", "Add"],
+    ["Add label", "Add"],
+    ["Add filter", "Add filter"],
+  ] as const) {
+    fireEvent.click(screen.getByTitle(title));
+    const form = openForm();
+    expect(buttonsOf(form)).toEqual([
+      ["btn btn-cancel", "button", false],
+      ["btn btn-add", "submit", true],
+    ]);
+    expect(within(form).getByText("Cancel")).toBeTruthy();
+    expect(within(form).getByText(submit)).toBeTruthy();
+  }
+});
+
+it("the project and label forms show their row's icon beside the field", async () => {
+  await start();
+  fireEvent.click(screen.getByTitle("Add project"));
+  expect(openForm().querySelector(".name-row > .nav-icon.hash + input")).not.toBeNull();
+  fireEvent.click(screen.getByTitle("Add label"));
+  expect(openForm().querySelector(".name-row > .nav-icon.label + input")).not.toBeNull();
+});
+
+it("Escape and Cancel close the project and label forms, adding nothing", async () => {
+  await start();
+  const before = (await invoke("list_projects", {})).length;
+  for (const [title, placeholder] of [
+    ["Add project", "Project name"],
+    ["Add label", "Label name"],
+  ] as const) {
+    fireEvent.click(screen.getByTitle(title));
+    const input = screen.getByPlaceholderText(placeholder);
+    fireEvent.change(input, { target: { value: "Garden" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByPlaceholderText(placeholder)).toBeNull();
+    fireEvent.click(screen.getByTitle(title));
+    fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value: "Garden" } });
+    fireEvent.click(within(openForm()).getByText("Cancel"));
+    expect(screen.queryByPlaceholderText(placeholder)).toBeNull();
+  }
+  expect((await invoke("list_projects", {})).length).toBe(before);
+  expect((await invoke("list_labels", {})).map((l) => l.name)).toEqual(["errand"]);
+});
+
+it("Return twice fast adds one project", async () => {
+  await start();
+  const before = (await invoke("list_projects", {})).length;
+  fireEvent.click(screen.getByTitle("Add project"));
+  const input = screen.getByPlaceholderText("Project name");
+  fireEvent.change(input, { target: { value: "Garden" } });
+  fireEvent.submit(input);
+  fireEvent.submit(input);
+  await waitFor(() => expect(within(sidebar()).getByText("Garden")).toBeTruthy());
+  expect((await invoke("list_projects", {})).length).toBe(before + 1);
+});
+
+it("Escape closes the form from its buttons too", async () => {
+  await start();
+  fireEvent.click(screen.getByTitle("Add project"));
+  fireEvent.keyDown(within(openForm()).getByText("Cancel"), { key: "Escape" });
+  expect(screen.queryByPlaceholderText("Project name")).toBeNull();
+});
+
+it("a blank name adds nothing on Return", async () => {
+  await start();
+  const before = (await invoke("list_projects", {})).length;
+  fireEvent.click(screen.getByTitle("Add project"));
+  const input = screen.getByPlaceholderText("Project name");
+  fireEvent.change(input, { target: { value: "   " } });
+  fireEvent.submit(input);
+  expect(screen.getByPlaceholderText("Project name")).toBeTruthy();
+  expect((await invoke("list_projects", {})).length).toBe(before);
+});
+
+it("a label that exists is named, and Add waits", async () => {
+  await start();
+  fireEvent.click(screen.getByTitle("Add label"));
+  const input = screen.getByPlaceholderText("Label name");
+  fireEvent.change(input, { target: { value: " Errand " } });
+  const note = openForm().querySelector(".name-note");
+  expect(note?.textContent).toBe("You already have a label called “errand”.");
+  expect(input.getAttribute("aria-describedby")).toBe(note?.id);
+  expect((within(openForm()).getByText("Add") as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.submit(input);
+  expect((await invoke("list_labels", {})).map((l) => l.name)).toEqual(["errand"]);
+  fireEvent.change(input, { target: { value: "errands" } });
+  expect(openForm().querySelector(".name-note")).toBeNull();
+});
+
+/** The delete question's bold line and what follows it. */
+const question = () =>
+  [".confirm-title", ".confirm-detail"].map(
+    (c) => document.querySelector(`.row-menu .confirm-text ${c}`)?.textContent,
+  );
 
 /** Opens the row's menu, as a long press does, and picks from it. */
 function pickFromMenu(row: HTMLElement, item: string) {
@@ -191,6 +324,13 @@ it("renaming a project keeps its open view's title in sync", async () => {
   const input = sidebar().querySelector<HTMLInputElement>(".project-form input");
   expect(document.activeElement).toBe(input);
   expect(input?.value).toBe("Home");
+  const form = sidebar().querySelector(".project-form") as HTMLElement;
+  expect(form.querySelector(".name-row > .nav-icon.hash + input")).not.toBeNull();
+  expect(buttonsOf(form)).toEqual([
+    ["btn btn-cancel", "button", false],
+    ["btn btn-add", "submit", false],
+  ]);
+  expect(within(form).getByText("Save")).toBeTruthy();
   fireEvent.change(input as HTMLInputElement, { target: { value: "House" } });
   fireEvent.submit(input as HTMLInputElement);
   await waitFor(() => expect(title()).toBe("House"));
@@ -203,9 +343,10 @@ it("deleting a project asks first, then goes to the Inbox", async () => {
   await waitFor(() => expect(title()).toBe("Home"));
   const row = within(sidebar()).getByText("Home").closest(".nav-item") as HTMLElement;
   pickFromMenu(row, "Delete");
-  expect(document.querySelector(".row-menu .confirm-text")?.textContent).toBe(
-    "Delete “Home” and all its tasks?",
-  );
+  expect(question()).toEqual([
+    "Delete “Home”?",
+    "Its 3 tasks, 1 completed task and 1 section go too. This can’t be undone.",
+  ]);
   fireEvent.click(within(document.querySelector(".row-menu") as HTMLElement).getByText("Delete"));
   await waitFor(() => expect(title()).toBe("Inbox"));
   expect(within(sidebar()).queryByText("Home")).toBeNull();
@@ -215,9 +356,10 @@ it("a label's delete warning and rename", async () => {
   await start();
   const row = within(sidebar()).getByText("errand").closest(".nav-item") as HTMLElement;
   pickFromMenu(row, "Delete");
-  expect(document.querySelector(".row-menu .confirm-text")?.textContent).toBe(
-    "Delete label “errand”? It’s removed from its tasks.",
-  );
+  expect(question()).toEqual([
+    "Delete label “errand”?",
+    "It comes off 2 tasks; the tasks stay. This can’t be undone.",
+  ]);
   fireEvent.click(within(document.querySelector(".row-menu") as HTMLElement).getByText("Cancel"));
   const again = within(sidebar()).getByText("errand").closest(".nav-item") as HTMLElement;
   pickFromMenu(again, "Edit");
@@ -261,54 +403,49 @@ it("editing and deleting a filter", async () => {
   await waitFor(() => expect(within(sidebar()).getByText("Top")).toBeTruthy());
   const top = within(sidebar()).getByText("Top").closest(".nav-item") as HTMLElement;
   pickFromMenu(top, "Delete");
-  expect(document.querySelector(".row-menu .confirm-text")?.textContent).toBe(
-    "Delete filter “Top”? Your tasks aren’t affected.",
-  );
+  expect(question()).toEqual(["Delete filter “Top”?", "Your tasks stay. This can’t be undone."]);
   fireEvent.click(within(document.querySelector(".row-menu") as HTMLElement).getByText("Delete"));
   await waitFor(() => expect(within(sidebar()).queryByText("Top")).toBeNull());
   expect((await invoke("list_filters", {})).map((f) => f.name)).not.toContain("Top");
 });
 
-it("the theme button cycles and sets data-theme", async () => {
+it("the theme is picked in Settings → Appearance and sets data-theme", async () => {
   await start();
-  const button = sidebar().querySelector(".theme-toggle") as HTMLButtonElement;
-  expect(button.title).toBe("Theme: System (click for Light)");
-  fireEvent.click(button);
-  expect(document.documentElement.dataset["theme"]).toBe("light");
-  expect(button.title).toBe("Theme: Light (click for Dark)");
-  fireEvent.click(button);
+  fireEvent.click(sidebar().querySelector(".settings-btn") as HTMLElement);
+  const group = await screen.findByRole("group", { name: "Theme" });
+  const pressed = () =>
+    within(group)
+      .getAllByRole("button")
+      .filter((b) => b.getAttribute("aria-pressed") === "true")
+      .map((b) => b.textContent);
+  expect(pressed()).toEqual(["System"]);
+  fireEvent.click(within(group).getByRole("button", { name: "Dark" }));
   expect(document.documentElement.dataset["theme"]).toBe("dark");
-  fireEvent.click(button);
+  expect(pressed()).toEqual(["Dark"]);
+  fireEvent.click(within(group).getByRole("button", { name: "System" }));
   expect(document.documentElement.dataset["theme"]).toBeUndefined();
 });
 
-it("quick theme clicks each step from the latest theme", async () => {
-  await start();
-  const button = sidebar().querySelector(".theme-toggle") as HTMLButtonElement;
-  act(() => {
-    button.click();
-    button.click();
-  });
-  expect(document.documentElement.dataset["theme"]).toBe("dark");
-});
-
-it("picking a view in the drawer closes it once the view has loaded", async () => {
-  const { container } = await start();
-  fireEvent.click(screen.getByTitle("Open menu"));
-  expect(container.querySelector(".app")?.className).toBe("app drawer-open");
-  fireEvent.click(within(sidebar()).getByText("Inbox"));
-  await waitFor(() => expect(title()).toBe("Inbox"));
-  await waitFor(() => expect(container.querySelector(".app")?.className).toBe("app"));
-});
-
-it("the gear opens Settings and × closes it", async () => {
+it("the gear opens Settings and Back closes it (the phone's one way out)", async () => {
   await start();
   expect(document.querySelector(".modal")).toBeNull();
   fireEvent.click(sidebar().querySelector(".settings-btn") as HTMLElement);
   await screen.findByText("Task reminders");
   expect(document.querySelector(".modal-title")?.textContent).toBe("Settings");
-  fireEvent.click(within(document.querySelector(".modal-head") as HTMLElement).getByTitle("Close"));
+  fireEvent.click(
+    within(document.querySelector(".modal-head") as HTMLElement).getByRole("button", { name: "Back" }),
+  );
   expect(document.querySelector(".modal")).toBeNull();
+});
+
+it("Settings is drawn outside the drawer, so a drawer that scrolls never clips it", async () => {
+  // iOS WebKit clips a fixed element to a scrolling ancestor once that ancestor
+  // overflows: at the largest text sizes the drawer does, and Settings showed
+  // only as wide as the drawer.
+  await start();
+  fireEvent.click(sidebar().querySelector(".settings-btn") as HTMLElement);
+  await screen.findByText("Task reminders");
+  expect(document.querySelector(".modal-scrim")?.closest(".sidebar")).toBeNull();
 });
 
 it("a mark picked in Settings is the one rows complete with", async () => {
@@ -316,15 +453,17 @@ it("a mark picked in Settings is the one rows complete with", async () => {
   fireEvent.click(sidebar().querySelector(".settings-btn") as HTMLElement);
   await screen.findByText("Task reminders");
   fireEvent.click(screen.getByTitle("Pine"));
-  fireEvent.click(within(document.querySelector(".modal-head") as HTMLElement).getByTitle("Close"));
+  fireEvent.click(
+    within(document.querySelector(".modal-head") as HTMLElement).getByRole("button", { name: "Back" }),
+  );
   const row = screen.getByText("Do laundry").closest(".task-row") as HTMLElement;
   // The pine's viewBox, as DoneMark draws it in the circle.
   expect(row.querySelector(".check svg.done-mark")?.getAttribute("viewBox")).toBe("20 12 24 22");
 });
 
 it.each([
-  ["Add project", "Project name, then Enter"],
-  ["Add label", "Label name, then Enter"],
+  ["Add project", "Project name"],
+  ["Add label", "Label name"],
   ["Add filter", "Filter name"],
 ])("%s closes when you click outside it", async (add, placeholder) => {
   await start();
@@ -340,7 +479,7 @@ it("a click on a row closes the add form and still opens the row", async () => {
   await start();
   fireEvent.click(screen.getByTitle("Add project"));
   fireEvent.click(within(sidebar()).getByText("Home"));
-  expect(screen.queryByPlaceholderText("Project name, then Enter")).toBeNull();
+  expect(screen.queryByPlaceholderText("Project name")).toBeNull();
   await waitFor(() => expect(title()).toBe("Home"));
 });
 
@@ -348,16 +487,63 @@ it("another section's plus swaps the open add form", async () => {
   await start();
   fireEvent.click(screen.getByTitle("Add project"));
   fireEvent.click(screen.getByTitle("Add label"));
-  expect(screen.queryByPlaceholderText("Project name, then Enter")).toBeNull();
-  expect(document.activeElement).toBe(screen.getByPlaceholderText("Label name, then Enter"));
+  expect(screen.queryByPlaceholderText("Project name")).toBeNull();
+  expect(document.activeElement).toBe(screen.getByPlaceholderText("Label name"));
 });
 
 it("a drag that starts in the field and ends outside keeps the form open", async () => {
   await start();
   fireEvent.click(screen.getByTitle("Add project"));
-  fireEvent.pointerDown(screen.getByPlaceholderText("Project name, then Enter"));
+  fireEvent.pointerDown(screen.getByPlaceholderText("Project name"));
   fireEvent.click(document.body);
-  expect(screen.getByPlaceholderText("Project name, then Enter")).toBeTruthy();
+  expect(screen.getByPlaceholderText("Project name")).toBeTruthy();
+});
+
+it("renaming onto another label's name says it merges, and still saves", async () => {
+  await start();
+  fireEvent.click(screen.getByTitle("Add label"));
+  fireEvent.change(screen.getByPlaceholderText("Label name"), { target: { value: "home" } });
+  fireEvent.submit(screen.getByPlaceholderText("Label name"));
+  await waitFor(() => expect(within(sidebar()).getByText("home")).toBeTruthy());
+  const row = within(sidebar()).getByText("errand").closest(".nav-item") as HTMLElement;
+  pickFromMenu(row, "Edit");
+  const input = sidebar().querySelector<HTMLInputElement>(".project-form input") as HTMLInputElement;
+  fireEvent.change(input, { target: { value: "ERRAND" } });
+  expect(sidebar().querySelector(".name-note")).toBeNull();
+  fireEvent.change(input, { target: { value: "Home" } });
+  expect(sidebar().querySelector(".name-note")?.textContent).toBe("Saving merges this label into “home”.");
+  expect((within(openForm()).getByText("Save") as HTMLButtonElement).disabled).toBe(false);
+});
+
+it("renaming a label onto another's name opens the page under that label's spelling", async () => {
+  await start();
+  fireEvent.click(screen.getByTitle("Add label"));
+  fireEvent.change(screen.getByPlaceholderText("Label name"), { target: { value: "home" } });
+  fireEvent.submit(screen.getByPlaceholderText("Label name"));
+  await waitFor(() => expect(within(sidebar()).getByText("home")).toBeTruthy());
+  fireEvent.click(within(sidebar()).getByText("errand"));
+  await waitFor(() => expect(title()).toBe("errand"));
+  const row = within(sidebar()).getByText("errand").closest(".nav-item") as HTMLElement;
+  pickFromMenu(row, "Edit");
+  const input = sidebar().querySelector<HTMLInputElement>(".project-form input") as HTMLInputElement;
+  fireEvent.change(input, { target: { value: "HOME" } });
+  fireEvent.submit(input);
+  await waitFor(() => expect(title()).toBe("home"));
+  expect(active()).toContain("home");
+});
+
+it("Escape and Cancel leave a rename as it was", async () => {
+  await start();
+  for (const leave of ["escape", "cancel"]) {
+    const row = within(sidebar()).getByText("Home").closest(".nav-item") as HTMLElement;
+    pickFromMenu(row, "Edit");
+    const input = sidebar().querySelector<HTMLInputElement>(".project-form input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "House" } });
+    if (leave === "escape") fireEvent.keyDown(input, { key: "Escape" });
+    else fireEvent.click(within(openForm()).getByText("Cancel"));
+    expect(sidebar().querySelector(".project-form")).toBeNull();
+    expect(within(sidebar()).getByText("Home")).toBeTruthy();
+  }
 });
 
 it("renaming closes unchanged when you click outside it", async () => {
@@ -396,6 +582,19 @@ it.each([
   expect(document.querySelector(".row-menu")).toBeNull();
 });
 
+it("a row's menu is the shared menu, and its question takes the focus to Cancel", async () => {
+  await start();
+  const row = within(sidebar()).getByText("Home").closest(".nav-item") as HTMLElement;
+  fireEvent(row, new Event(ROW_PRESS));
+  const menu = document.querySelector(".row-menu") as HTMLElement;
+  expect(menu.classList.contains("action-menu")).toBe(true);
+  const list = within(menu).getByRole("menu");
+  expect([...list.querySelectorAll(".menu-label")].map((l) => l.textContent)).toEqual(["Edit", "Delete"]);
+  expect(document.activeElement?.textContent).toBe("Edit");
+  fireEvent.click(within(menu).getByText("Delete"));
+  expect(document.activeElement?.textContent).toBe("Cancel");
+});
+
 it("a row stays lifted while its menu is open, so it's clear what the menu is for", async () => {
   await start();
   const row = within(sidebar()).getByText("Home").closest(".nav-item") as HTMLElement;
@@ -414,6 +613,7 @@ it("another row's long press swaps the open menu", async () => {
   fireEvent.touchStart(errand);
   fireEvent(errand, new Event(ROW_PRESS));
   expect(document.querySelectorAll(".row-menu")).toHaveLength(1);
+  fireEvent.click(document.body); // the dismissing touch's click
 });
 
 it("the delete confirm closes on a click outside, leaving the row", async () => {
@@ -432,6 +632,7 @@ it("a touch outside closes a row's menu, so a swipe can't leave it behind", asyn
   fireEvent(row, new Event(ROW_PRESS));
   fireEvent.touchStart(document.body);
   expect(document.querySelector(".row-menu")).toBeNull();
+  fireEvent.click(document.body); // the click a real touch sends, which the dismissing touch takes
 });
 
 it.each([

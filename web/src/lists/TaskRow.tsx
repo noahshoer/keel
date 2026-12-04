@@ -13,7 +13,7 @@ import {
   useState,
 } from "react";
 import type { CardRow, Label, LabelGroup, Reminder } from "../bindings";
-import { deadlineUrgent, dueLabel, labelGroups, movedNote, reminderLabel } from "../core";
+import { deadlineUrgent, dueLabel, labelGroups, movedNote, reminderLabels } from "../core";
 import { labelColorVar } from "../editor/labelColors";
 import { ROW_DRAG, ROW_PRESS } from "../gestures/long-press";
 import { completeTask, deleteTask, moveTask } from "../ipc/actions";
@@ -30,12 +30,13 @@ import {
   TrashIcon,
 } from "../shell/icons";
 import { useTaskNav } from "../taskview/nav-context";
+import { checkLabels } from "./checkName";
 import { CHECK_CLASS, dueChip } from "./chips";
 import { CompletionIconContext, FILL_MS, nextOnTap, OFF_MS, type Phase, sleep } from "./completion";
 import { LocationsContext } from "./locations";
 import { MovePicker } from "./MovePicker";
 import { markCollapse } from "./presence";
-import { bottomLayout, type RowLocation } from "./rowLayout";
+import type { RowPlace } from "./rowLayout";
 import { StreakPanel } from "./StreakPanel";
 import { SubtaskProgress } from "./SubtaskProgress";
 import { TaskMenu } from "./TaskMenu";
@@ -85,8 +86,8 @@ export function TaskRow({
 }: {
   row: CardRow;
   today: string;
-  /** The task's project and section, on every row. */
-  location: RowLocation;
+  /** The task's project and section; null on a page that already says them (`rowLocation`). */
+  location: RowPlace | null;
   /** Every label; a task's are grouped by their colors. */
   labels: Label[];
   /** Every task reminder; the row shows its own. */
@@ -170,7 +171,7 @@ export function TaskRow({
   };
 
   const mine = reminders.filter((r) => r.task_id === task.id);
-  const reminderTitle = mine.map((r) => reminderLabel(r, today)).join(", ");
+  const reminderTitle = mine.length === 0 ? "" : reminderLabels(mine, task, today).join(", ");
   const deadline = task.deadline
     ? { cls: deadlineUrgent(task.deadline, today) ? "urgent" : "set", label: dueLabel(task.deadline, today) }
     : null;
@@ -206,14 +207,16 @@ export function TaskRow({
     </div>
   ) : null;
   const labelRow = groups.length > 0 ? <RowLabels groups={groups} /> : null;
-  const project = (
-    <span className="task-project row-shrink">
-      <span className="task-project-name">{location.project}</span>
-      {location.section !== null ? (
-        <span className="task-project-section">{` / ${location.section}`}</span>
-      ) : null}
-    </span>
-  );
+  // A when group and labels each take a row; otherwise whichever there is shares the project's.
+  const whenOwnRow = whenGroup !== null && labelRow !== null;
+  const bottom = whenOwnRow ? labelRow : (whenGroup ?? labelRow);
+  const project =
+    location === null ? null : (
+      <span className="task-project row-shrink">
+        <span className="task-project-name">{location.name}</span>
+        {location.sub !== null ? <span className="task-project-section">{` / ${location.sub}`}</span> : null}
+      </span>
+    );
 
   return (
     // One root per row (keyed rows reorder cleanly when a priority changes).
@@ -229,7 +232,7 @@ export function TaskRow({
         <button
           type="button"
           className={CHECK_CLASS[task.priority]}
-          title="Complete task"
+          {...checkLabels(task.content, false)}
           onClick={() => void complete()}
         >
           <DoneMark icon={icon} />
@@ -255,20 +258,13 @@ export function TaskRow({
             </div>
           ) : null}
           {task.description ? <div className="task-desc">{task.description}</div> : null}
-          {bottomLayout(hasWhen, labelRow !== null) === "two-rows" ? (
-            <>
-              {whenGroup}
-              <div className="task-bottom">
-                {labelRow}
-                {project}
-              </div>
-            </>
-          ) : (
+          {whenOwnRow ? whenGroup : null}
+          {bottom !== null || project !== null ? (
             <div className="task-bottom">
-              {whenGroup ?? labelRow}
+              {bottom}
               {project}
             </div>
-          )}
+          ) : null}
         </div>
         <div className="task-actions">
           <button
@@ -300,6 +296,7 @@ export function TaskRow({
       {menu ? (
         <TaskMenu
           anchor={root}
+          label={task.content}
           recurring={recurring}
           onAddSubtask={() => nav.openAdding(task.id)}
           onStreak={() => setPanel(true)}

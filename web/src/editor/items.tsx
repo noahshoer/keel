@@ -1,6 +1,7 @@
 // Menu items shared by the editor's chips and the task view's fields
 // (crates/ui/src/editor.rs `priority_items`, `location_items`, `flag_class`).
 import type { LocationChoice, LocationKind } from "../bindings";
+import { priorityName } from "../core";
 import { FlagFilledIcon, HashSmallIcon, InboxIcon, SectionSmallIcon } from "../shell/icons";
 import type { MenuItem } from "./Menu";
 
@@ -8,13 +9,19 @@ import type { MenuItem } from "./Menu";
 export const flagClass = (priority: string) =>
   ["1", "2", "3"].includes(priority) ? `pri-${priority}` : "pri-4";
 
-export const PRIORITY_ITEMS: MenuItem[] = ["1", "2", "3", "4"].map((p) => ({
-  value: p,
-  label: `Priority ${p}`,
-  icon: <FlagFilledIcon />,
-  iconClass: flagClass(p),
-  checkedClass: ["1", "2", "3"].includes(p) ? `row-p${p}` : undefined,
-}));
+let priorityMenu: MenuItem[] | null = null;
+
+/** The priority menu's items, named by keel-core ("No priority" for 4); built once, after the wasm loads. */
+export function priorityItems(): MenuItem[] {
+  priorityMenu ??= ["1", "2", "3", "4"].map((p) => ({
+    value: p,
+    label: priorityName(Number(p)),
+    icon: <FlagFilledIcon />,
+    iconClass: flagClass(p),
+    checkedClass: ["1", "2", "3"].includes(p) ? `row-p${p}` : undefined,
+  }));
+  return priorityMenu;
+}
 
 const LOCATION: Record<LocationKind, { icon: React.ReactNode; iconClass: string; indent: boolean }> = {
   Inbox: { icon: <InboxIcon />, iconClass: "loc-inbox", indent: false },

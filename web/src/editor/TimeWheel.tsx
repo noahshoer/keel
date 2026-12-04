@@ -58,7 +58,7 @@ export function TimeWheel({ time, onChange }: { time: string; onChange: (time: s
         <span className="menu-hint">{time === "" ? "Add time" : timeLabel(time)}</span>
       </button>
       {open ? (
-        <div className="time-wheel">
+        <div className="time-wheel" data-pan-own>
           <div ref={wheel} className="wheel">
             <div className="wheel-band" />
             <div className="wheel-col" data-col="hour">

@@ -6,15 +6,19 @@
 import { type RefObject, useEffect, useState } from "react";
 import { ROW_PRESS } from "../gestures/long-press";
 import { ActionPopup, type PopupStep } from "./ActionPopup";
+import type { Ask } from "./listActions";
 
 export function RowMenu({
   row,
+  label,
   warning,
   onEdit,
   onDelete,
 }: {
   row: RefObject<HTMLElement | null>;
-  warning: string;
+  /** What the row is (its name): the menu's name for VoiceOver. */
+  label: string;
+  warning: Ask;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -37,6 +41,7 @@ export function RowMenu({
   return (
     <ActionPopup
       anchor={row}
+      label={label}
       step={step}
       setStep={setStep}
       warning={warning}

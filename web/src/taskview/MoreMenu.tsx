@@ -1,9 +1,12 @@
-// The task view's ••• menu without glass: Streak for a repeating task, "Done
-// with sub-tasks" for one with sub-tasks, then Delete
-// (crates/ui/src/task_view/view.rs `view_actions` and its popover).
-import { useRef } from "react";
+// The task view's ••• menu (the shared menu, MenuList): Streak for a repeating
+// task, "Done with sub-tasks" for one with sub-tasks (a toggle), then Delete.
+// It stays in the view's header, placed under the •••, so it moves with the sheet.
+import { type RefObject, useRef } from "react";
 import { usePlacedPopover } from "../editor/popover";
-import { CheckCircleIcon } from "../shell/icons";
+import { FireIcon, ListChecksIcon, TrashSmallIcon } from "../shell/icons";
+import { useLayer } from "../shell/layers";
+import { MenuList } from "../shell/MenuList";
+import { type MenuAction, when } from "../shell/menu";
 
 export function MoreMenu({
   recurring,
@@ -11,6 +14,8 @@ export function MoreMenu({
   doneWith,
   onDoneWith,
   onDelete,
+  close,
+  opener,
 }: {
   recurring: boolean;
   onStreak: () => void;
@@ -18,29 +23,29 @@ export function MoreMenu({
   doneWith: boolean | null;
   onDoneWith: () => void;
   onDelete: () => void;
+  /** Closes it (Tab, Escape). */
+  close: () => void;
+  /** The •••, which the focus goes back to. */
+  opener: RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  usePlacedPopover(ref);
+  // Its right edge on the •••'s, as the page ••• and the long-press menus keep theirs.
+  usePlacedPopover(ref, "end");
+  useLayer(true, close);
+  const items: MenuAction[] = [
+    ...when(recurring, { kind: "action", label: "Streak", icon: <FireIcon />, run: onStreak }),
+    ...when(doneWith !== null, {
+      kind: "toggle",
+      label: "Done with sub-tasks",
+      icon: <ListChecksIcon />,
+      checked: doneWith === true,
+      run: onDoneWith,
+    }),
+    { kind: "destructive", label: "Delete task", icon: <TrashSmallIcon />, run: onDelete },
+  ];
   return (
-    <div ref={ref} className="popover menu">
-      {recurring ? (
-        <button type="button" className="menu-item" onClick={onStreak}>
-          <span className="menu-label">Streak</span>
-        </button>
-      ) : null}
-      {doneWith !== null ? (
-        <button type="button" className={doneWith ? "menu-item checked" : "menu-item"} onClick={onDoneWith}>
-          <span className="menu-label">Done with sub-tasks</span>
-          {doneWith ? (
-            <span className="menu-check">
-              <CheckCircleIcon />
-            </span>
-          ) : null}
-        </button>
-      ) : null}
-      <button type="button" className="menu-item danger" onClick={onDelete}>
-        <span className="menu-label">Delete task</span>
-      </button>
+    <div ref={ref} className="popover menu action-menu">
+      <MenuList label="Task options" items={items} close={close} opener={opener} />
     </div>
   );
 }

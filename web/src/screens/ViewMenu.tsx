@@ -3,22 +3,23 @@
 import { useRef, useState } from "react";
 import { ActionPopup, type PopupLead, type PopupStep } from "../shell/ActionPopup";
 import { MoreIcon } from "../shell/icons";
+import type { Ask } from "../shell/listActions";
 
 export function ViewMenu({
   warning,
   onEdit,
   onDelete,
   lead,
-  label = "More",
+  label,
   className = "icon-btn view-more",
 }: {
-  warning: string;
+  warning: Ask;
   onEdit: () => void;
   onDelete: () => void;
   /** An action ahead of Edit and Delete. */
   lead?: PopupLead | undefined;
-  /** The button's name. */
-  label?: string;
+  /** The button's name, which VoiceOver reads. */
+  label: string;
   className?: string;
 }) {
   const [step, setStep] = useState<PopupStep>("closed");
@@ -31,6 +32,8 @@ export function ViewMenu({
         className={className}
         title={label}
         aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={step !== "closed"}
         onClick={() => setStep((s) => (s === "closed" ? "menu" : "closed"))}
       >
         <MoreIcon />
@@ -39,6 +42,7 @@ export function ViewMenu({
         <ActionPopup
           anchor={button}
           toggle={button}
+          label={label}
           lead={
             lead && {
               ...lead,

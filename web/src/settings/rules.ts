@@ -1,11 +1,29 @@
 // Settings' screen rules (crates/ui/src/settings.rs): the reminders switch's
-// hint, the delivery note, an imported file's project name, and turning
+// footer, the delivery note, an imported file's project name, and turning
 // reminders on (which asks the system first).
 
-/** The hint under "Task reminders". */
-export function permissionHint(permission: string, enabled: boolean): string {
-  if (permission === "denied") return "Blocked by the system";
-  return enabled ? "On" : "Off";
+/** The warning inside the Notifications card while the system blocks Keel's notifications. */
+export function blockedWarning(ios: boolean): { title: string; body: string } {
+  return {
+    title: `Notifications are off for Keel in ${ios ? "iOS Settings" : "your system settings"}.`,
+    body: "No reminders will arrive until you turn them on there.",
+  };
+}
+
+/**
+ * Whether the reminders switch shows on and their rows are live: the saved choice, unless the
+ * system blocks notifications (the saved choice itself is left alone).
+ */
+export function remindersShown(saved: boolean, permission: string): boolean {
+  return saved && permission !== "denied";
+}
+
+/**
+ * The footer under "Task reminders": how they reach this device (`whenClosed`, null until
+ * `reminders_when_closed` answers). Null means no footer. A block is the warning's job.
+ */
+export function remindersFoot(whenClosed: boolean | null): string | null {
+  return whenClosed === null ? null : deliveryNote(whenClosed);
 }
 
 /**

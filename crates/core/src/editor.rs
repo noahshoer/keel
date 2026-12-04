@@ -16,7 +16,7 @@ use crate::model::{
 use crate::phrases::{phrase_name, same_name};
 use crate::quickadd::{self, QuickAdd, Span, SpanKind};
 use crate::recurrence::{self, Recurrence};
-use crate::reminders::offset_text;
+use crate::reminders::{offset_text, offset_text_for};
 use crate::views::{self, DueBucket};
 
 /// Everything the editor edits, as form-friendly values.
@@ -195,10 +195,11 @@ impl ReminderDraft {
         }
     }
 
-    /// "At time of task", "30 min before", "Tuesday 9 AM".
-    pub fn label(&self, today: NaiveDate) -> String {
+    /// "At time of task", "30 min before", "Tuesday 9 AM"; "On the day" for
+    /// the zero offset when the task has no time (`timed` false).
+    pub fn label(&self, timed: bool, today: NaiveDate) -> String {
         if let Some(m) = self.minute_offset {
-            return offset_text(m);
+            return offset_text_for(m, timed);
         }
         match self
             .at
@@ -215,15 +216,141 @@ impl ReminderDraft {
     }
 }
 
-/// Relative reminder choices, in minutes before the due time.
+/// Relative reminder choices for a task with a time, in minutes before it.
 pub const REMINDER_PRESETS: [i64; 5] = [0, 10, 30, 60, 1440];
 
-/// The presets with their text ("At time of task", "10 min before", …).
-pub fn reminder_presets() -> Vec<(i64, String)> {
-    REMINDER_PRESETS
+/// The choices for a task with no time: on the day, 1 and 2 days and a week
+/// before, each at the all-day reminder time.
+pub const DAY_REMINDER_PRESETS: [i64; 4] = [0, 1440, 2880, 10080];
+
+/// One relative choice in the Reminders picker.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct ReminderChoice {
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub minutes: i64,
+    /// "10 min before", "On the day".
+    pub label: String,
+    /// When it fires, for a task with no time ("9 AM").
+    pub hint: Option<String>,
+    /// One of the task's reminders is this choice.
+    pub on: bool,
+}
+
+/// One of the task's reminders that isn't a shown choice: a typed time, or an
+/// offset left from before the task's time changed.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct ReminderOther {
+    /// Its place in the drafts.
+    pub index: usize,
+    pub label: String,
+}
+
+/// What the Reminders picker offers a task.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct ReminderChoices {
+    pub choices: Vec<ReminderChoice>,
+    /// Whether the choices can be picked (there's something to count back from).
+    pub usable: bool,
+    /// A line under the choices saying what they count back from, or why they can't be used.
+    pub note: Option<String>,
+    pub others: Vec<ReminderOther>,
+}
+
+/// The Reminders picker's choices for a task with a date (`has_due`) or not,
+/// a time (`has_time`) or not, and the all-day reminder time from Settings.
+pub fn reminder_choices(
+    has_due: bool,
+    has_time: bool,
+    all_day: Option<NaiveTime>,
+    drafts: &[ReminderDraft],
+    today: NaiveDate,
+) -> ReminderChoices {
+    let untimed = has_due && !has_time;
+    let presets: &[i64] = if untimed {
+        &DAY_REMINDER_PRESETS
+    } else {
+        &REMINDER_PRESETS
+    };
+    let hint = all_day.filter(|_| untimed).map(views::time_label);
+    let choices = presets
         .iter()
-        .map(|&m| (m, offset_text(m)))
-        .collect()
+        .map(|&m| ReminderChoice {
+            minutes: m,
+            label: offset_text_for(m, !untimed),
+            hint: hint.clone(),
+            on: drafts.iter().any(|d| d.minute_offset == Some(m)),
+        })
+        .collect();
+    let (usable, note) = match (has_due, has_time, all_day) {
+        (false, ..) => (
+            false,
+            Some("Give the task a date to use these.".to_string()),
+        ),
+        (true, true, _) => (true, None),
+        (true, false, Some(t)) => (
+            true,
+            Some(format!(
+                "No time set: on the day at {}, the all-day reminder time in Settings.",
+                views::time_label(t)
+            )),
+        ),
+        (true, false, None) => (
+            false,
+            Some(
+                "No time set, and Settings → Tasks without a time is off, so these can't fire."
+                    .to_string(),
+            ),
+        ),
+    };
+    let others = drafts
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| d.minute_offset.is_none_or(|m| !presets.contains(&m)))
+        .map(|(index, d)| ReminderOther {
+            index,
+            label: match d.minute_offset {
+                Some(m) if untimed => leftover_label(m, all_day),
+                _ => d.label(!untimed, today),
+            },
+        })
+        .collect();
+    ReminderChoices {
+        choices,
+        usable,
+        note,
+        others,
+    }
+}
+
+/// A relative reminder on a task with no time that isn't one of the day
+/// choices ("10 min before", left from a time that was removed): its offset
+/// and, when there's an all-day time to count back from, when it fires.
+fn leftover_label(minutes: i64, all_day: Option<NaiveTime>) -> String {
+    let Some(t) = all_day else {
+        return offset_text(minutes);
+    };
+    // Counted back from the due day at the all-day time (any day will do).
+    let due = NaiveDate::from_ymd_opt(2000, 1, 1)
+        .expect("a real day")
+        .and_time(t);
+    let Some(fire) = due.checked_sub_signed(Duration::minutes(minutes)) else {
+        return offset_text(minutes);
+    };
+    // Whole days land on the all-day time, which the offset's text already says.
+    let day = match (due.date() - fire.date()).num_days() {
+        _ if minutes % 1440 == 0 => String::new(),
+        0 => String::new(),
+        1 => " the day before".to_string(),
+        n => format!(" {n} days before"),
+    };
+    format!(
+        "{} · {}{day}",
+        offset_text(minutes),
+        views::time_label(fire.time())
+    )
 }
 
 /// A custom reminder typed in plain words ("tomorrow 9am") as
@@ -958,11 +1085,11 @@ pub fn deadline_text(deadline: Option<NaiveDate>, today: NaiveDate) -> String {
         .unwrap_or_else(|| "Deadline".to_string())
 }
 
-/// The Reminders chip's text.
-pub fn reminders_text(reminders: &[ReminderDraft], today: NaiveDate) -> String {
+/// The Reminders chip's text. `timed`: the task has a due time.
+pub fn reminders_text(reminders: &[ReminderDraft], timed: bool, today: NaiveDate) -> String {
     match reminders.len() {
         0 => "Reminders".to_string(),
-        1 => reminders[0].label(today),
+        1 => reminders[0].label(timed, today),
         n => format!("{n} reminders"),
     }
 }
@@ -1116,6 +1243,12 @@ pub struct EditorView {
     pub streak_offered: bool,
     /// Relative reminders count back from a due date (typed or picked).
     pub has_due: bool,
+    /// The due has a time; without one, reminders count from the all-day time.
+    pub has_time: bool,
+    /// The all-day reminder time (`HH:MM`) when the shown values have a due
+    /// without a time and the setting is on; `None` otherwise. What a task
+    /// with no time counts its reminders back from.
+    pub all_day_time: Option<String>,
     /// The location menu's selected value.
     pub location: String,
     pub location_text: String,
@@ -1132,8 +1265,6 @@ pub struct EditorView {
     /// `None` without a deadline.
     pub deadline_urgent: Option<bool>,
     pub reminders_text: String,
-    /// Each reminder's text, in order.
-    pub reminder_labels: Vec<String>,
     /// The typed `#project` that names no project yet.
     pub new_project: Option<String>,
     /// The typed `@labels` that name no label yet, in title order (picked
@@ -1143,7 +1274,7 @@ pub struct EditorView {
 
 /// What the editor shows for `v`. `quick_add` parses the title (adding);
 /// `keep_label` names an existing custom rule and `existing` is that rule
-/// (editing).
+/// (editing). `all_day_time` is the all-day reminder setting (`None` = off).
 #[allow(clippy::too_many_arguments)]
 pub fn editor_view(
     v: &EditorValues,
@@ -1154,6 +1285,7 @@ pub fn editor_view(
     sections: &[Section],
     labels: &[Label],
     today: NaiveDate,
+    all_day_time: Option<&str>,
 ) -> EditorView {
     let qa = quick_add.then(|| parse_title(v, projects, sections, today));
     let can_submit = title_has_name(v, qa.as_ref());
@@ -1174,6 +1306,7 @@ pub fn editor_view(
         None
     };
     let has_due = !shown.date.is_empty() || !shown.time.is_empty();
+    let has_time = !shown.time.is_empty();
     // The task's own rule names itself when the caller doesn't.
     let own_label = keep_label.map(str::to_string).or_else(|| {
         existing
@@ -1252,6 +1385,10 @@ pub fn editor_view(
         repeat_rule,
         streak_offered,
         has_due,
+        has_time,
+        all_day_time: all_day_time
+            .filter(|_| has_due && !has_time)
+            .map(str::to_string),
         location: shown.location(),
         location_text: location_text(
             &shown.project_id,
@@ -1268,8 +1405,7 @@ pub fn editor_view(
         date_chip,
         deadline_text: deadline_text(deadline, today),
         deadline_urgent,
-        reminders_text: reminders_text(&v.reminders, today),
-        reminder_labels: v.reminders.iter().map(|r| r.label(today)).collect(),
+        reminders_text: reminders_text(&v.reminders, has_time, today),
         new_project,
         new_labels,
         shown,
@@ -1579,6 +1715,144 @@ mod tests {
         v
     }
 
+    fn nine() -> Option<NaiveTime> {
+        NaiveTime::from_hms_opt(9, 0, 0)
+    }
+
+    fn rel(m: i64) -> ReminderDraft {
+        ReminderDraft {
+            id: None,
+            minute_offset: Some(m),
+            at: None,
+        }
+    }
+
+    fn texts(c: &ReminderChoices) -> Vec<(i64, String, Option<String>, bool)> {
+        c.choices
+            .iter()
+            .map(|o| (o.minutes, o.label.clone(), o.hint.clone(), o.on))
+            .collect()
+    }
+
+    #[test]
+    fn a_timed_task_gets_the_five_offsets_without_hints() {
+        let c = reminder_choices(true, true, nine(), &[rel(30)], day19());
+        let labels: Vec<String> = c.choices.iter().map(|o| o.label.clone()).collect();
+        assert_eq!(
+            labels,
+            [
+                "At time of task",
+                "10 min before",
+                "30 min before",
+                "1 hour before",
+                "1 day before"
+            ]
+        );
+        assert!(c.choices.iter().all(|o| o.hint.is_none()));
+        assert_eq!(c.choices.iter().filter(|o| o.on).count(), 1);
+        assert!(c.choices[2].on);
+        assert!(c.usable);
+        assert_eq!(c.note, None);
+        assert!(c.others.is_empty());
+    }
+
+    #[test]
+    fn a_task_with_no_time_gets_day_options_at_the_all_day_time() {
+        let c = reminder_choices(true, false, nine(), &[rel(1440)], day19());
+        assert_eq!(
+            texts(&c),
+            [
+                (0, "On the day".into(), Some("9 AM".into()), false),
+                (1440, "1 day before".into(), Some("9 AM".into()), true),
+                (2880, "2 days before".into(), Some("9 AM".into()), false),
+                (10080, "1 week before".into(), Some("9 AM".into()), false),
+            ]
+        );
+        assert!(c.usable);
+        assert_eq!(
+            c.note.as_deref(),
+            Some("No time set: on the day at 9 AM, the all-day reminder time in Settings.")
+        );
+    }
+
+    #[test]
+    fn with_no_all_day_time_the_day_options_cant_be_used() {
+        let c = reminder_choices(true, false, None, &[], day19());
+        assert!(!c.usable);
+        assert!(c.choices.iter().all(|o| o.hint.is_none()));
+        assert_eq!(
+            c.note.as_deref(),
+            Some("No time set, and Settings → Tasks without a time is off, so these can't fire.")
+        );
+    }
+
+    #[test]
+    fn a_task_with_no_date_can_use_none_of_them() {
+        let c = reminder_choices(false, false, nine(), &[], day19());
+        assert!(!c.usable);
+        assert_eq!(
+            c.note.as_deref(),
+            Some("Give the task a date to use these.")
+        );
+    }
+
+    #[test]
+    fn a_reminder_left_from_a_removed_time_is_its_own_row_with_when_it_fires() {
+        let at = ReminderDraft {
+            id: None,
+            minute_offset: None,
+            at: Some("2026-10-21T08:00".into()),
+        };
+        let c = reminder_choices(true, false, nine(), &[rel(10), at, rel(1440)], day19());
+        assert_eq!(c.choices.iter().filter(|o| o.on).count(), 1);
+        let others: Vec<(usize, String)> = c
+            .others
+            .iter()
+            .map(|o| (o.index, o.label.clone()))
+            .collect();
+        assert_eq!(
+            others,
+            [
+                (0, "10 min before · 8:50 AM".to_string()),
+                (1, "Wednesday 8 AM".to_string())
+            ]
+        );
+    }
+
+    #[test]
+    fn a_leftover_that_runs_back_past_midnight_says_the_day_before() {
+        let early = NaiveTime::from_hms_opt(0, 5, 0);
+        assert_eq!(
+            leftover_label(10, early),
+            "10 min before · 11:55 PM the day before"
+        );
+        assert_eq!(leftover_label(4320, nine()), "3 days before · 9 AM");
+        assert_eq!(leftover_label(10, None), "10 min before");
+        // Over a day but not whole days: the day it lands on counts from the due day.
+        assert_eq!(
+            leftover_label(1500, nine()),
+            "25 hours before · 8 AM the day before"
+        );
+        assert_eq!(
+            leftover_label(1450, early),
+            "1450 min before · 11:55 PM 2 days before"
+        );
+    }
+
+    #[test]
+    fn a_day_reminder_left_on_a_task_that_got_a_time_is_its_own_row() {
+        let c = reminder_choices(true, true, nine(), &[rel(2880)], day19());
+        assert!(c.choices.iter().all(|o| !o.on));
+        assert_eq!(c.others.len(), 1);
+        assert_eq!(c.others[0].label, "2 days before");
+    }
+
+    #[test]
+    fn the_zero_offset_reads_on_the_day_in_the_chip_of_a_task_with_no_time() {
+        assert_eq!(reminders_text(&[rel(0)], false, day19()), "On the day");
+        assert_eq!(reminders_text(&[rel(0)], true, day19()), "At time of task");
+    }
+
     #[test]
     fn edit_changes_leave_quick_add_text_alone() {
         let mut task = Task::new("Buy p1 batteries #2", Id::from("P-IN"));
@@ -1709,7 +1983,21 @@ mod tests {
     }
 
     fn view_of(v: &EditorValues, quick_add: bool) -> EditorView {
-        editor_view(v, quick_add, None, None, &[], &[], &[], day30())
+        editor_view(v, quick_add, None, None, &[], &[], &[], day30(), None)
+    }
+
+    #[test]
+    fn the_all_day_time_shows_for_an_untimed_due_only() {
+        let at = |v: &EditorValues, t: Option<&str>| {
+            editor_view(v, false, None, None, &[], &[], &[], day30(), t).all_day_time
+        };
+        let mut v = typed("Call");
+        assert_eq!(at(&v, Some("09:00")), None, "no due");
+        v.date = "2026-10-19".into();
+        assert_eq!(at(&v, Some("09:00")), Some("09:00".to_string()));
+        assert_eq!(at(&v, None), None, "setting off");
+        v.time = "17:00".into();
+        assert_eq!(at(&v, Some("09:00")), None, "timed");
     }
 
     #[test]
@@ -1795,7 +2083,7 @@ mod tests {
         let mut home = Project::new("Home");
         home.id = Id::from("P-HOME");
         let v = typed("x tomorrow 5pm every day p1 #Home @phone {nov 2}");
-        let view = editor_view(&v, true, None, None, &[home], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[home], &[], &[], day30(), None);
         assert_eq!(view.date_chip.0, "Tomorrow 5 PM");
         assert_eq!(view.repeat_chip_text, "Every day");
         assert_eq!(view.priority_text, "P1");
@@ -1818,7 +2106,7 @@ mod tests {
         v.priority = "3".into();
         v.date = "2026-11-06".into();
         v.time = "09:00".into();
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert_eq!(view.priority_text, "P2");
         assert_eq!(view.shown.date, "2026-10-31");
         assert_eq!(
@@ -1835,12 +2123,12 @@ mod tests {
         let mut v = typed("x p2");
         v.priority = "3".into();
         assert_eq!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30()).priority_text,
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None).priority_text,
             "P2"
         );
         v.content = "x".into();
         assert_eq!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30()).priority_text,
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None).priority_text,
             "P3"
         );
     }
@@ -1848,7 +2136,7 @@ mod tests {
     #[test]
     fn editing_never_reads_the_title_for_the_pills() {
         let v = typed("x p2 tomorrow");
-        let view = editor_view(&v, false, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, false, None, None, &[], &[], &[], day30(), None);
         assert_eq!(view.priority_text, "Priority");
         assert_eq!(view.shown.date, v.date);
     }
@@ -1858,7 +2146,7 @@ mod tests {
         let mut v = typed("x p2");
         assert!(unhighlight(&mut v, &[], &[], day30(), 4));
         assert_eq!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30()).priority_text,
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None).priority_text,
             "Priority"
         );
     }
@@ -2001,7 +2289,7 @@ mod tests {
     #[test]
     fn a_typed_streak_shows_and_is_planned() {
         let v = typed("Run every day streak");
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert!(view.streak_offered);
         assert!(view.shown.streak);
         assert!(view.can_submit);
@@ -2012,7 +2300,7 @@ mod tests {
     fn a_typed_goal_shows_is_planned_and_survives_a_picked_repeat() {
         let mut v = typed("Run every day streak 30");
         assert_eq!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30())
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None)
                 .shown
                 .streak_goal,
             Some(30)
@@ -2066,7 +2354,7 @@ mod tests {
         apply_pick(&mut v, &on(Some(40)), true, &[], &[], day30());
         // The word goes, and the repeat it went with stays.
         assert_eq!(v.content, "Run every day");
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert!(view.shown.streak);
         assert_eq!(view.shown.streak_goal, Some(40));
         assert_eq!(add_plan(&v, &[], &[], &[], day30()).streak_goal, Some(40));
@@ -2097,7 +2385,7 @@ mod tests {
     #[test]
     fn the_streak_pill_shows_only_with_a_repeat() {
         let v = typed("Run");
-        assert!(!editor_view(&v, true, None, None, &[], &[], &[], day30()).streak_offered);
+        assert!(!editor_view(&v, true, None, None, &[], &[], &[], day30(), None).streak_offered);
 
         let mut v = typed("Run");
         apply_pick(
@@ -2110,7 +2398,7 @@ mod tests {
             &[],
             day30(),
         );
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert!(view.streak_offered);
         assert!(!view.shown.streak, "offered, not on");
 
@@ -2126,14 +2414,14 @@ mod tests {
             day30(),
         );
         assert!(
-            editor_view(&v, true, None, None, &[], &[], &[], day30())
+            editor_view(&v, true, None, None, &[], &[], &[], day30(), None)
                 .shown
                 .streak
         );
         assert!(add_plan(&v, &[], &[], &[], day30()).streak);
 
         // Not when editing: the task view has its own.
-        assert!(!editor_view(&v, false, None, None, &[], &[], &[], day30()).streak_offered);
+        assert!(!editor_view(&v, false, None, None, &[], &[], &[], day30(), None).streak_offered);
     }
 
     #[test]
@@ -2171,7 +2459,7 @@ mod tests {
             day30(),
         );
         assert!(!v.streak);
-        assert!(!editor_view(&v, true, None, None, &[], &[], &[], day30()).streak_offered);
+        assert!(!editor_view(&v, true, None, None, &[], &[], &[], day30(), None).streak_offered);
         assert!(!add_plan(&v, &[], &[], &[], day30()).streak);
     }
 
@@ -2181,7 +2469,7 @@ mod tests {
         let mut v = typed("Run");
         v.streak = true;
         assert!(
-            !editor_view(&v, true, None, None, &[], &[], &[], day30())
+            !editor_view(&v, true, None, None, &[], &[], &[], day30(), None)
                 .shown
                 .streak
         );
@@ -2221,7 +2509,7 @@ mod tests {
             day30(),
         );
         assert_eq!(v.content, "Run every day");
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day30());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day30(), None);
         assert!(view.streak_offered);
         assert!(!view.shown.streak);
     }
@@ -2508,7 +2796,7 @@ mod tests {
             (v.date.as_str(), v.time.as_str(), v.until.as_str()),
             ("2026-10-27", "07:00", "2026-12-31")
         );
-        let view = editor_view(&v, false, None, None, &[], &[], &[], day19());
+        let view = editor_view(&v, false, None, None, &[], &[], &[], day19(), None);
         assert_eq!(view.repeat_chip_text, "Every 3 weeks on Tue until Dec 31");
         assert_eq!(view.repeat_rule, v.rule);
         assert!(view
@@ -2550,7 +2838,7 @@ mod tests {
     #[test]
     fn a_repeat_typed_in_the_title_is_the_menus_checked_row() {
         let v = typed("Gym every third fri");
-        let view = editor_view(&v, true, None, None, &[], &[], &[], day19());
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day19(), None);
         assert_eq!(view.repeat_selected, "typed");
         assert!(view
             .repeat_options
@@ -2570,7 +2858,17 @@ mod tests {
         );
         assert_eq!(after, v);
         // Without one, the checked row is the chosen option.
-        let view = editor_view(&typed("Gym"), true, None, None, &[], &[], &[], day19());
+        let view = editor_view(
+            &typed("Gym"),
+            true,
+            None,
+            None,
+            &[],
+            &[],
+            &[],
+            day19(),
+            None,
+        );
         assert_eq!(view.repeat_selected, "none");
         assert!(!view
             .repeat_options
@@ -2640,12 +2938,12 @@ mod tests {
         let wed = Some(Recurrence::Weekly(vec![2]));
         let v = EditorValues::from_task(&weekly_wed(Some("2026-10-21"), "2026-10-22"));
         assert_eq!(v.moved_from, "2026-10-21");
-        let view = editor_view(&v, false, None, wed.clone(), &[], &[], &[], day19());
+        let view = editor_view(&v, false, None, wed.clone(), &[], &[], &[], day19(), None);
         assert_eq!(view.date_chip.0, "Thursday · moved from Wed 21 Oct");
         // Back on the repeat's own day, there's no move to show.
         let mut back = v.clone();
         back.date = "2026-10-21".into();
-        let view = editor_view(&back, false, None, wed, &[], &[], &[], day19());
+        let view = editor_view(&back, false, None, wed, &[], &[], &[], day19(), None);
         assert_eq!(view.date_chip.0, "Wednesday");
     }
 
@@ -2742,6 +3040,7 @@ mod tests {
             &[],
             &[],
             day19(),
+            None,
         );
         assert_eq!(view.repeat_chip_text, "Every day until Oct 21");
     }
@@ -2765,6 +3064,7 @@ mod tests {
             &[],
             &[],
             day19(),
+            None,
         );
         assert_eq!(view.repeat_chip_text, "Every day until Oct 21");
 
@@ -2857,7 +3157,7 @@ mod tests {
         v.labels = vec!["errands".into()];
         let n = new_names(&v, &projects, &[], &labels, day30());
         assert_eq!(n.labels, ["office"]);
-        let view = editor_view(&v, true, None, None, &projects, &[], &labels, day30());
+        let view = editor_view(&v, true, None, None, &projects, &[], &labels, day30(), None);
         assert_eq!(view.new_labels, ["office"]);
     }
 
@@ -2873,6 +3173,7 @@ mod tests {
             &[],
             &labels,
             day30(),
+            None,
         );
         let flag = |t: &str| {
             view.segments
@@ -2974,6 +3275,7 @@ mod tests {
             &[],
             &labels,
             day30(),
+            None,
         );
         let seg = view
             .segments
@@ -2988,7 +3290,7 @@ mod tests {
         let (projects, labels) = known();
         let mut v = typed("Buy ink @errands");
         v.labels = vec!["errands".into()];
-        let view = editor_view(&v, true, None, None, &projects, &[], &labels, day30());
+        let view = editor_view(&v, true, None, None, &projects, &[], &labels, day30(), None);
         assert!(view.new_labels.is_empty());
         assert!(view.segments.iter().all(|s| !s.is_new));
     }

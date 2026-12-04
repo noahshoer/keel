@@ -17,8 +17,15 @@ export function ghost(dir: "push" | "pop", doc: Document = document): void {
   const c = content.getBoundingClientRect();
   const el = doc.createElement("div");
   el.className = `view-ghost ${dir}`;
+  // A picture of the page left behind: nothing in it can be read or reached.
+  el.setAttribute("aria-hidden", "true");
+  el.inert = true;
   const radius = doc.defaultView?.getComputedStyle(main).borderRadius ?? "0";
   el.style.cssText = `left:${m.left - a.left}px;top:${m.top - a.top}px;width:${m.width}px;height:${m.height}px;border-radius:${radius}`;
+  // The header and its fade paint with .main's --page-bg; the copy sits outside .main, so it brings it along
+  // (without it the header went see-through and the list showed through it for the slide's first frames).
+  const pageBg = doc.defaultView?.getComputedStyle(main).getPropertyValue("--page-bg").trim();
+  if (pageBg) el.style.setProperty("--page-bg", pageBg);
   const copy = content.cloneNode(true) as HTMLElement;
   copy.classList.remove("view-in-a", "view-in-b", "view-pop");
   copy.style.cssText = `position:absolute;margin:0;top:${c.top - m.top}px;left:${c.left - m.left}px;width:${c.width}px;height:${c.height}px`;

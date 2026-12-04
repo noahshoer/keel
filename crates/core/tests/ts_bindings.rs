@@ -14,15 +14,20 @@ use keel_core::calendar::{DayCell, MonthView};
 use keel_core::commands::{Action, ApplyResult, Command, DueEdit};
 use keel_core::editor::{
     AddPlan, EditPlan, EditorValues, EditorView, LocationChoice, LocationKind, NewNames, Pick,
-    ReminderDraft, RepeatReading, TaskPatch, TitleSegment,
+    ReminderChoice, ReminderChoices, ReminderDraft, ReminderOther, RepeatReading, TaskPatch,
+    TitleSegment,
 };
-use keel_core::filter::{FilterFix, FilterGroup, FilterReading};
+use keel_core::filter::{
+    BrokenFilter, FilterFix, FilterGroup, FilterHelp, FilterReading, Inserted,
+};
 use keel_core::ids::Id;
 use keel_core::import::todoist::ImportSummary;
+use keel_core::lists::{DeleteQuestion, DeleteTarget};
 use keel_core::model::{
     Due, Duration, DurationUnit, Filter, Label, Priority, Project, Reminder, ReminderType, Section,
     Task, ViewStyle,
 };
+use keel_core::page::{PageCards, PageGroup, PageHeading, PageInput, PageKind};
 use keel_core::quickadd::{QuickAdd, Span, SpanKind};
 use keel_core::recurrence::Recurrence;
 use keel_core::reminders::{PlannedReminder, ReminderSettings};
@@ -109,6 +114,13 @@ fn bindings_cover_ipc_types() {
         LabelGroup,
         ProjectCount,
         SidebarCounts,
+        DeleteTarget,
+        DeleteQuestion,
+        PageKind,
+        PageInput,
+        PageHeading,
+        PageGroup,
+        PageCards,
         DateGroup,
         DateGroupMode,
         Progress,
@@ -122,6 +134,9 @@ fn bindings_cover_ipc_types() {
         EditorValues,
         EditorView,
         ReminderDraft,
+        ReminderChoices,
+        ReminderChoice,
+        ReminderOther,
         Pick,
         TaskPatch,
         LocationChoice,
@@ -133,6 +148,9 @@ fn bindings_cover_ipc_types() {
         NewNames,
         FilterReading,
         FilterFix,
+        FilterHelp,
+        Inserted,
+        BrokenFilter,
         // the task view (the wasm boundary)
         Field,
         Missing,

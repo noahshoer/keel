@@ -33,6 +33,7 @@ function fresh() {
     diag: false,
     pageScrollHeld: false,
     haptics: [] as string[],
+    appSettingsOpened: 0,
     nextId: 1,
   };
 }
@@ -347,6 +348,10 @@ const handlers: Handlers = {
   diag_log: async () => null,
   hold_page_scroll: async ({ on }) => {
     state.pageScrollHeld = on;
+    return null;
+  },
+  open_app_settings: async () => {
+    state.appSettingsOpened += 1;
     return null;
   },
   haptic: async ({ kind }) => {

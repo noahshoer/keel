@@ -9,7 +9,7 @@
 :root {
   color-scheme: light;
   --hl-a: 22%;
-  --c-project: var(--label-blue); --c-reminder: var(--label-teal); --c-repeat: var(--label-purple);
+  --c-project: var(--label-blue); --c-reminder: var(--label-pink); --c-repeat: var(--label-purple);
   --app-bg: #f5f3f0;
   --page: #f5f3f0;
   --page-wide: #fbfaf8;
@@ -37,6 +37,7 @@
   --chip-text: #444444;
   --panel: #f8f6f4;
   --btn-cancel: #f2f2f2;
+  --segment-on: #ffffff;
   --btn-cancel-hover: #e7e7e7;
   --btn-cancel-text: #444444;
   --accent: #268366;
@@ -55,7 +56,7 @@
   --p4: #767676;
   --due-overdue: #b83328;
   --due-today: #1f6f55;
-  --due-tomorrow: #8a5200;
+  --due-tomorrow: #0b6c7a;
   --due-week: #692fc2;
   --due-later: #5a5a5a;
   --active-tint: #e6f1ec;
@@ -105,6 +106,7 @@
   --chip-text: #d0d0d0;
   --panel: #272727;
   --btn-cancel: #2f2f2f;
+  --segment-on: #4a4a4a;
   --btn-cancel-hover: #3a3a3a;
   --btn-cancel-text: #e0e0e0;
   --accent: #2a9474;
@@ -123,7 +125,7 @@
   --p4: #8a8a8a;
   --due-overdue: #ff7a70;
   --due-today: #5cc7a2;
-  --due-tomorrow: #ff9a14;
+  --due-tomorrow: #4ec3d4;
   --due-week: #b48aff;
   --due-later: #a8a8a8;
   --active-tint: rgba(92,199,162,.16);
@@ -173,6 +175,7 @@
   --chip-text: #d0d0d0;
   --panel: #272727;
   --btn-cancel: #2f2f2f;
+  --segment-on: #4a4a4a;
   --btn-cancel-hover: #3a3a3a;
   --btn-cancel-text: #e0e0e0;
   --accent: #2a9474;
@@ -191,7 +194,7 @@
   --p4: #8a8a8a;
   --due-overdue: #ff7a70;
   --due-today: #5cc7a2;
-  --due-tomorrow: #ff9a14;
+  --due-tomorrow: #4ec3d4;
   --due-week: #b48aff;
   --due-later: #a8a8a8;
   --active-tint: rgba(92,199,162,.16);
@@ -212,19 +215,30 @@
   --label-slate: #a3b1c6;
 }
 
-:root { --safe-top: env(safe-area-inset-top, 0px); --r: 8px; --r-md: 10px; --r-lg: 14px; --r-card: 20px; --r-panel: 20px; --r-item: 12px; --r-full: 999px; --ease: cubic-bezier(.2,.8,.2,1); --ease-sheet: cubic-bezier(.32,.72,0,1); }
+:root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --r: 8px; --r-md: 10px; --r-lg: 14px; --r-card: 20px; --r-panel: 20px; --r-item: 12px; --r-full: 999px; --ease: cubic-bezier(.2,.8,.2,1); --ease-sheet: cubic-bezier(.32,.72,0,1); }
 @media (min-width: 900px) { :root { --r-card: 16px; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* Dynamic Type: 17rem / 17 is the body text size. On the iPhone and iPad that is the
+   Text Size setting (17px at the default, 53px at the largest); everywhere else
+   it is 17px, so the desktop keeps its sizes. Only html takes the system size:
+   the shorthand also sets San Francisco, and body sets Inter back. Every size
+   below is in rem (old px / 17); caps (min()) are in typeGroups.ts. */
+html { font-size: 17px; }
+@media (pointer: coarse) {
+  @supports (font: -apple-system-body) {
+    html { font: -apple-system-body; }
+  }
+}
 body {
   font-family: "Inter", "Segoe UI Variable Text", "Segoe UI Variable", -apple-system, BlinkMacSystemFont,
     "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 14px; color: var(--text); background: var(--app-bg);
+  font-size: calc(14rem / 17); color: var(--text); background: var(--app-bg);
   -webkit-font-smoothing: antialiased; letter-spacing: -0.006em;
   font-feature-settings: "cv11", "ss03"; font-optical-sizing: auto;
 }
 button, input, select { font-family: inherit; color: inherit; }
-button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-row, .view-toggle, .label-opt, .task-row {
+button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .label-opt, .task-row {
   transition: background-color .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease),
     box-shadow .16s var(--ease), transform .12s var(--ease), opacity .16s var(--ease);
 }
@@ -241,15 +255,15 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-r
 .sidebar-search-icon { position: absolute; left: 12px; display: inline-flex; color: var(--icon); pointer-events: none; }
 .sidebar-search-icon svg { width: 16px; height: 16px; }
 .sidebar-search-input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: none; border-radius: var(--r-item); outline: none;
-  background: var(--field-fill); font: inherit; font-size: 14px; color: var(--text); }
+  background: var(--field-fill); font: inherit; font-size: calc(14rem / 17); color: var(--text); }
 .sidebar-search-input::placeholder { color: var(--secondary); }
 .sidebar-search-input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .nav-card { background: var(--bg); border-radius: var(--r-card); }
 @media (min-width: 900px) { .nav-card { background: var(--panel); } }
 .nav-tag { display: inline-flex; }
 .brand-mark { width: 32px; height: 32px; flex-shrink: 0; display: flex; color: var(--accent); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.12)); }
-.brand .theme-toggle { margin-left: auto; }
-.brand-name { margin-left: 6px; font-size: 15px; font-weight: 700; }
+.brand .settings-btn { margin-left: auto; }
+.brand-name { margin-left: 6px; font-size: min(15rem / 17, 15px); font-weight: 700; }
 .nav-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 12px; border-radius: var(--r-item);
   cursor: pointer; color: var(--text); user-select: none; margin-bottom: 1px; }
 @media (hover: hover) { .nav-item:hover { background: var(--hover); } }
@@ -259,36 +273,48 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-r
 .nav-item.pressed { background: var(--hover); }
 .nav-item:active { transform: scale(.985); }
 .nav-item.active { background: var(--active-tint); color: var(--active-text); font-weight: 600; }
-.nav-item .count { margin-left: auto; color: var(--secondary); font-size: 13px; }
+.nav-item .count { margin-left: auto; color: var(--secondary); font-size: calc(13rem / 17); font-variant-numeric: tabular-nums; }
 .nav-item.active .count { color: var(--active-text); }
 .nav-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
 .nav-icon { color: var(--icon); }
 .nav-icon svg { width: 18px; height: 18px; }
-.nav-icon.hash { color: var(--icon); font-size: 16px; font-weight: 500; }
+.nav-icon.hash { color: var(--icon); font-size: calc(16rem / 17); font-weight: 500; }
 .section-head { display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 0 4px; font-weight: 600; color: var(--secondary); font-size: 13px; line-height: 18px; }
+  padding: 16px 0 4px; font-weight: 600; color: var(--secondary); font-size: calc(13rem / 17); line-height: calc(18 / 13); }
 /* Headings start at the logo's left edge; their plus icons line up under the settings icon. */
 .section-head .icon-btn { width: 28px; padding: 5px 0; }
 .project-input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r);
-  font-size: 13px; outline: none; background: var(--bg); transition: border-color .16s, box-shadow .16s; }
+  font-size: calc(13rem / 17); outline: none; background: var(--bg); transition: border-color .16s, box-shadow .16s; }
 .project-input:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--focus-ring); }
 /* The sidebar's add forms read as a card of one row; renaming takes the shape of the row it replaces. */
 .project-form { padding: 0; margin-bottom: 6px; }
-.project-form .project-input, .sidebar > .filter-form .project-input { height: 36px; padding: 0 12px; border: none; border-radius: var(--r-card); font-size: 14px; }
+.project-form .project-input, .sidebar > .filter-form .project-input { height: 36px; padding: 0 12px; border: none; border-radius: var(--r-card); font-size: calc(14rem / 17); }
 .sidebar > .filter-form { padding: 0; margin-bottom: 6px; }
 .sidebar > .filter-form .project-input.invalid { box-shadow: inset 0 0 0 1px var(--due-overdue); }
 .sidebar > .filter-form .filter-hint, .sidebar > .filter-form .filter-problem { padding: 0 12px; }
 .nav-card .project-form { margin-bottom: 1px; }
 .nav-card .project-form .project-input { height: 36px; border-radius: var(--r-item); }
 @media (min-width: 900px) { .project-form .project-input, .sidebar > .filter-form .project-input { background: var(--panel); } }
+/* The name form (add a project or label, rename one): the row's icon and the field in a card, then Cancel and Add, as the filter form has. */
+.name-form { display: flex; flex-direction: column; gap: 6px; }
+.name-row { display: flex; align-items: center; gap: 10px; padding-left: 12px; background: var(--bg); border-radius: var(--r-card); }
+.name-row:focus-within { box-shadow: 0 0 0 3px var(--focus-ring); }
+.project-form .name-row .project-input { flex: 1; min-width: 0; padding-left: 0; background: transparent; box-shadow: none; }
+.name-note { margin: 0; padding: 0 12px; color: var(--secondary); font-size: calc(12rem / 17); line-height: calc(16 / 12); }
+.nav-card > .name-form { padding-bottom: 8px; }
+.nav-card > .name-form .confirm-actions { padding: 0 8px; }
+@media (min-width: 900px) { .name-row { background: var(--panel); } }
 
 .icon { display: inline-flex; align-items: center; justify-content: center; }
 .icon-btn { border: none; background: none; cursor: pointer; color: var(--icon); padding: 5px; border-radius: var(--r-full);
   display: inline-flex; align-items: center; justify-content: center; }
 @media (hover: hover) { .icon-btn:hover { background: var(--icon-hover); color: var(--text); } }
-/* Pressed, an icon grows with its highlight and settles back on release. */
+/* Pressed, a button's contents dim (HIG: pressed controls dim or highlight, they don't grow); on touch its highlight shows too (below). */
 .icon-btn, .view-toggle, .tv-round { -webkit-tap-highlight-color: transparent; }
-.icon-btn:active, .view-toggle:active, .tv-round:active { transform: scale(1.18); }
+.icon-btn:active > *, .view-toggle:active > *, .tv-round:active > * { opacity: .45; transition: none; }
+/* Let go, it fades back (HIG step 18, C1); pressing still dims at once (above). */
+.icon-btn > *, .view-toggle > *, .tv-round > * { transition: opacity .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .icon-btn > *, .view-toggle > *, .tv-round > * { transition: none; } }
 
 /* Main pane: a rounded card floating on the app background */
 .main { --page-bg: var(--page); flex: 1; min-width: 0; display: flex; overflow: hidden; background: var(--page-bg); margin: 8px 8px 8px 0;
@@ -302,6 +328,8 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-r
 /* Both edges: a scrollbar that takes up room leaves the list centered under the header. */
 .list-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; }
 .list-body { max-width: 820px; margin: 0 auto; padding: 0 48px 96px; }
+/* Room under the last row of the page, completed ones included, so the floating add button (and on the phone the tab bar) doesn't cover it: the 96px plus 88px. */
+.list-scroll.fab-room > .list-body { padding-bottom: 184px; }
 /* Touch: a short list still scrolls and bounces. One pixel over is enough, and
    a mouse would get a scrollbar for it. */
 @media (pointer: coarse) { .list-scroll > .list-body { min-height: calc(100% + 1px); } }
@@ -327,11 +355,11 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-r
 @keyframes ghost-under { to { transform: translateX(-24%); opacity: .6; } }
 @keyframes ghost-off { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .main.view-push, .content.view-pop { animation: none; } }
-.view-title { font-size: 30px; line-height: 36px; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.02em; }
-.view-sub { color: var(--muted); font-size: 13px; line-height: 18px; margin: 0 0 12px; }
-.section-title { display: flex; align-items: baseline; gap: 6px; font-weight: 650; font-size: 14px;
+.view-title { font-size: min(30rem / 17, 40px); line-height: 1.2; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.02em; }
+.view-sub { color: var(--muted); font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); margin: 0 0 12px; }
+.section-title { display: flex; align-items: baseline; gap: 6px; font-weight: 650; font-size: calc(14rem / 17);
   padding: 22px 10px 6px; }
-.section-title .muted { color: var(--muted); font-weight: 400; font-size: 13px; }
+.section-title .muted { color: var(--muted); font-weight: 400; font-size: min(13rem / 17, 22px); }
 
 /* Task rows: a soft list, rounded highlight on hover */
 .task { border-radius: var(--r-md); }
@@ -353,23 +381,23 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-r
 .check.p2 { border: 2px solid var(--p2); background: var(--p2-bg); color: var(--p2); }
 .check.p3 { border: 2px solid var(--p3); background: var(--p3-bg); color: var(--p3); }
 .task-body { flex: 1; min-width: 0; }
-.task-content { font-size: 15px; line-height: 21px; font-weight: 500; word-wrap: break-word; }
-.task-desc { color: var(--secondary); font-size: 13px; line-height: 18px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 5px; font-size: 13px; line-height: 18px; }
+.task-content { font-size: calc(15rem / 17); line-height: 1.4; font-weight: 500; word-wrap: break-word; }
+.task-desc { color: var(--secondary); font-size: calc(13rem / 17); line-height: calc(18 / 13); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 5px; font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); }
 .due { display: inline-flex; align-items: center; gap: 4px; }
 .due.overdue { color: var(--due-overdue); }
 .due.today { color: var(--due-today); }
 .due.tomorrow { color: var(--due-tomorrow); }
 .due.week { color: var(--due-week); }
 .due.later { color: var(--due-later); }
-.streak { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: -2px; color: var(--streak); font-size: 13px; line-height: 18px; font-weight: 600; }
+.streak { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: -2px; color: var(--streak); font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); font-weight: 600; }
 /* Rows, each only when it has content: title and streak, deadline, description,
    the when group, labels and project. The when group never shortens; beside it
    the project does, section first. Labels and project shrink together. */
-.task-when { display: flex; flex: none; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--secondary); }
+.task-when { display: flex; flex: none; align-items: center; gap: 8px; margin-top: 4px; font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); white-space: nowrap; color: var(--secondary); }
 .task-bottom .task-when { margin-top: 0; }
-.task-bottom { display: flex; align-items: center; gap: 12px; min-width: 0; margin-top: 4px; font-size: 13px; line-height: 18px; }
-.task-deadline { margin-top: 2px; font-size: 13px; line-height: 18px; font-weight: 600; }
+.task-bottom { display: flex; align-items: center; gap: 12px; min-width: 0; margin-top: 4px; font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); }
+.task-deadline { margin-top: 2px; font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); font-weight: 600; }
 .task-deadline .deadline { color: var(--due-overdue); font-weight: 600; }
 .row-shrink { flex: 0 1 auto; min-width: 0; }
 .task-subtasks { display: inline-flex; align-items: center; gap: 4px; }
@@ -379,7 +407,7 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-r
 .subtask-ring-track { stroke: var(--border-strong); }
 .subtask-ring-fill { stroke: var(--accent); }
 .task-repeat { display: inline-flex; color: var(--icon); }
-.task-repeat.moved { align-items: center; gap: 3px; color: var(--muted); font-size: 12px; }
+.task-repeat.moved { align-items: center; gap: 3px; color: var(--muted); font-size: min(12rem / 17, 22px); }
 .task-labels { display: flex; align-items: center; gap: 4px; overflow: hidden; }
 .task-label-items { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-label-group { color: var(--tint, var(--secondary)); }
@@ -390,7 +418,7 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-r
 .task-project-name { flex: 0 1 auto; }
 .task-project-section { flex: 0 100 auto; }
 .task-row > .task-project { display: block; flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
-.task-project { display: flex; margin-left: auto; font-size: 13px; line-height: 18px; color: var(--secondary); white-space: nowrap; }
+.task-project { display: flex; margin-left: auto; font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); color: var(--secondary); white-space: nowrap; }
 .task-actions { position: absolute; top: 4px; right: 4px; padding: 2px; border-radius: var(--r-full); background: var(--row-hover);
   box-shadow: var(--shadow-sm); pointer-events: none; display: flex; gap: 2px; opacity: 0; transform: translateX(4px); }
 .task-actions { transition: opacity .16s var(--ease), transform .16s var(--ease); }
@@ -405,6 +433,18 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-task-row, .add-section-r
 .nav-item[data-lifted], .section-row[data-lifted] { position: relative; z-index: 2; border-radius: var(--r-item); box-shadow: 0 0 0 100vmax rgba(0,0,0,.55); }
 .nav-item[data-lifted]:not(.active) { background: var(--bg); }
 .section-row[data-lifted] { background: var(--page-bg); }
+/* The shadow doesn't reach the page header or the +: WebKit on iOS paints the
+   scrolling list in its own layer, under them whatever the row's z-index. So
+   while a row is lifted they dim themselves, with the same black. */
+.main:has(.task.lifted) :is(.view-head, .fab)::before,
+.main:has(.section-row[data-lifted]) :is(.view-head, .fab)::before,
+.main:has(.nav-item[data-lifted]) :is(.view-head, .fab)::before,
+.app:has(.main .task.lifted) :is(.tab-tabs, .tab-search)::before,
+.app:has(.main .section-row[data-lifted]) :is(.tab-tabs, .tab-search)::before,
+.app:has(.main .nav-item[data-lifted]) :is(.tab-tabs, .tab-search)::before {
+  content: ''; position: absolute; inset: 0; z-index: 10; border-radius: inherit; background: rgba(0,0,0,.55); pointer-events: none; }
+/* The header's scroll fade would lie bright over the dimmed list: it goes while a row is lifted. */
+.main:has(.task.lifted, .section-row[data-lifted], .nav-item[data-lifted]) .view-head::after { opacity: 0; }
 /* Dragging a task to another section (gestures/drag.ts): its ghost follows the finger, its place stays as an outline, and the zone it will land in is outlined. */
 .drag-ghost { background: var(--bg); border-radius: var(--r-card); box-shadow: 0 14px 30px rgba(0,0,0,.45); transform: rotate(-1.5deg); opacity: .96; }
 .drag-ghost .task-row, .drag-ghost .task-actions { border-radius: var(--r-card); }
@@ -414,7 +454,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* The label is laid over the zone's top edge, so highlighting a zone moves nothing (a zone that grew would shift the ones below it out from under the finger). */
 .drop-target::after { content: "Drop to move to " attr(data-drop-name); position: absolute; z-index: 1; top: -11px; left: 50%; transform: translateX(-50%);
   max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 12px; border-radius: var(--r-full);
-  background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; line-height: 18px; }
+  background: var(--accent); color: #fff; font-size: calc(12rem / 17); font-weight: 600; line-height: 1.5; }
 [data-drop-new].drop-target::after { content: "Drop to start a new section"; }
 /* A task dropped on Add section, waiting for the section's name: its row stays dashed, and a dashed copy sits under the field. */
 .task[data-move-waiting] { opacity: .4; outline: 1.5px dashed var(--border-strong); outline-offset: -2px; border-radius: var(--r-card); }
@@ -422,42 +462,41 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   background: color-mix(in srgb, var(--accent) 8%, transparent); opacity: .85; }
 .move-preview-check { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--muted); }
 /* The task's own title type, so the copy reads as the task. */
-.move-preview-title { color: var(--text); font-size: 15px; line-height: 21px; font-weight: 500; }
+.move-preview-title { color: var(--text); font-size: calc(15rem / 17); line-height: 1.4; font-weight: 500; }
 @media (hover: none) {
-  .move-preview-title { font-size: 17px; line-height: 23px; }
+  .move-preview-title { font-size: calc(17rem / 17); line-height: calc(23 / 17); }
   .move-preview-check { width: 26px; height: 26px; border-width: 1.75px; }
 }
-.move-preview-note { color: var(--accent-text); font-size: 13px; font-weight: 600; margin-top: 2px; }
-.task-menu { min-width: 232px; }
-.task-menu .menu-item { min-height: 52px; font-size: 17px; }
-.task-menu .menu-icon svg { width: 22px; height: 22px; }
+.move-preview-note { color: var(--accent-text); font-size: calc(13rem / 17); font-weight: 600; margin-top: 2px; }
 /* Three columns: each stat's number or field over its name (`column-reverse`,
    so the name still reads first), the rest of the panel below them, centered. */
 .streak-panel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; margin: 2px 0 10px 40px;
-  padding: 14px 16px; background: var(--panel); border-radius: var(--r-lg); font-size: 15px; line-height: 20px; text-align: center;
+  padding: 14px 16px; background: var(--panel); border-radius: var(--r-lg); font-size: calc(15rem / 17); line-height: calc(20rem / 17); text-align: center;
   animation: pop-in .18s var(--ease); }
 .streak-panel > :not(.stat) { grid-column: 1 / -1; }
 .streak-panel > .btn { justify-self: center; }
-.streak-panel .stat { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--secondary); }
-.streak-panel .stat b { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.streak-panel .stat { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-width: 0; font-size: calc(13rem / 17); line-height: calc(18rem / 17); color: var(--secondary); }
+.streak-panel .stat b { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; font-size: calc(20rem / 17); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
 .streak-panel input { width: 64px; min-height: 36px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--r-item);
-  font-size: 20px; font-weight: 600; text-align: center; outline: none; background: var(--field-fill); color: var(--text); }
+  font-size: calc(20rem / 17); font-weight: 600; text-align: center; outline: none; background: var(--field-fill); color: var(--text); }
 .streak-panel input:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--focus-ring); }
 
 /* Add task */
-.fab-spacer { height: 88px; }
 .fab { position: absolute; z-index: 5; right: 18px; bottom: calc(26px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center;
   width: 58px; height: 58px; padding: 0; border: none; border-radius: 50%; background: var(--accent); color: #fff; cursor: pointer;
   box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .12s var(--ease); }
 .fab:active { transform: scale(.94); }
-.add-task-row, .add-section-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--muted);
-  cursor: pointer; border-radius: var(--r-md); }
-.add-task-row .plus, .add-section-row .plus { width: 22px; height: 22px; border-radius: 50%; color: var(--accent);
+/* "Add task", "Add section", "Add sub-task": one button, one look (`AddRow`). */
+.add-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px;
+  font: inherit; letter-spacing: inherit; text-align: left; color: var(--muted); cursor: pointer; border-radius: var(--r-md); }
+/* The button's own border and fill go at no specificity, so a state like a drop target's tint still shows. */
+:where(.add-row) { border: none; background: none; }
+.add-row .plus { width: 22px; height: 22px; border-radius: 50%; color: var(--accent);
   display: flex; align-items: center; justify-content: center; transition: background-color .16s, color .16s; }
 /* Mouse only: on iPhone a hover style makes WebKit spend the first tap on hover. */
 @media (hover: hover) {
-  .add-task-row:hover, .add-section-row:hover { color: var(--accent-text); background: var(--row-hover); }
-  .add-task-row:hover .plus, .add-section-row:hover .plus { background: var(--accent); color: #fff; }
+  .add-row:hover { color: var(--accent-text); background: var(--row-hover); }
+  .add-row:hover .plus { background: var(--accent); color: #fff; }
 }
 .editor { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 12px 0; margin: 8px 0;
   background: var(--bg); box-shadow: var(--shadow-md); animation: pop-in .18s var(--ease);
@@ -488,9 +527,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .editor.riding textarea, .editor.riding input { caret-color: transparent; }
 .editor-scrim { position: fixed; inset: 0; z-index: 44; background: rgba(0,0,0,.2); animation: fade-in .2s var(--ease); }
 .editor-scrim.pop-backdrop { z-index: 44; }
-.editor.on-keyboard .name { font-size: 18px; line-height: 24px; font-weight: 500; }
-.editor.on-keyboard .desc, .editor.on-keyboard .desc-mirror { font-size: 15px; line-height: 20px; padding: 8px 0 0; }
-.on-keyboard .title-wrap > .title-mirror, .on-keyboard .title-wrap > .title-input { padding: 0; font-size: 18px; line-height: 24px; font-weight: 500; }
+.editor.on-keyboard .name { font-size: calc(18rem / 17); line-height: calc(24 / 18); font-weight: 500; }
+.editor.on-keyboard .desc, .editor.on-keyboard .desc-mirror { font-size: calc(15rem / 17); line-height: calc(20 / 15); padding: 8px 0 0; }
+.on-keyboard .title-wrap > .title-mirror, .on-keyboard .title-wrap > .title-input { padding: 0; font-size: calc(18rem / 17); line-height: calc(24 / 18); font-weight: 500; }
 /* It grows to the top of what's visible; then the text scrolls and the pills stay. */
 .editor.on-keyboard { display: flex; flex-direction: column; max-height: calc(var(--card-room, 100dvh) - var(--safe-top) - 16px); }
 .editor.on-keyboard.keyboard-down { max-height: calc(var(--card-room, 100dvh) - var(--safe-top) - 16px - env(safe-area-inset-bottom)); }
@@ -518,7 +557,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .label-row[style*="color"] .label-opt, .label-row[style*="color"] .label-color-btn, .label-row[style*="color"] .menu-check { color: inherit; }
 .on-keyboard .chips { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 8px; margin: 0 -23px 0 -12px; padding: 0 31px 0 12px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; }
 .on-keyboard .chips::-webkit-scrollbar { display: none; }
-.on-keyboard .chip-btn { height: 44px; max-width: none; padding: 0 14px; border: none; background: var(--field-fill); color: var(--text); font-size: 15px; white-space: nowrap; }
+.on-keyboard .chip-btn { height: 44px; max-width: none; padding: 0 14px; border: none; background: var(--field-fill); color: var(--text); font-size: min(15rem / 17, 22px); white-space: nowrap; }
 /* A filled-out pill, like a chosen label's row: its color (the green without one of its own) over a tint of it. */
 .chip-btn.pill-set { color: var(--accent-text); }
 .chip-btn.pill-set, .on-keyboard .chip-btn.pill-set { border-color: transparent; background: color-mix(in srgb, currentColor 16%, var(--bg)); }
@@ -546,17 +585,17 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .btn-save { position: relative; z-index: 1; flex: none; width: 44px; height: 44px; border: none; border-radius: 50%; padding: 0; background: var(--accent); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 /* Solid even when disabled: pills pass under it. */
 .btn-save:disabled { background: color-mix(in srgb, var(--accent) 45%, var(--bg)); color: color-mix(in srgb, #fff 60%, var(--bg)); }
-.editor .name { width: 100%; border: none; outline: none; font-size: 15px; font-weight: 600; padding: 2px 0; background: transparent; }
+.editor .name { width: 100%; border: none; outline: none; font-size: calc(15rem / 17); font-weight: 600; padding: 2px 0; background: transparent; }
 /* As the title: textarea and mirror share one grid cell, so the mirror's wrapped text sizes the field. */
 .desc-wrap { display: grid; }
-.editor .desc, .editor .desc-mirror { grid-area: 1 / 1; width: 100%; margin: 0; border: none; outline: none; font: inherit; font-size: 13px; line-height: 18px; letter-spacing: inherit; padding: 5px 0 12px; background: transparent;
+.editor .desc, .editor .desc-mirror { grid-area: 1 / 1; width: 100%; margin: 0; border: none; outline: none; font: inherit; font-size: calc(13rem / 17); line-height: calc(18 / 13); letter-spacing: inherit; padding: 5px 0 12px; background: transparent;
   white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor .desc { resize: none; overflow: hidden; color: var(--text); }
 .desc-mirror { visibility: hidden; }
 .editor .name::placeholder, .editor .desc::placeholder, .project-input::placeholder { color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px;
-  border: 1px solid var(--chip-border); border-radius: var(--r-full); font-size: 12px; color: var(--subtle); background: var(--chip-bg); }
+  border: 1px solid var(--chip-border); border-radius: var(--r-full); font-size: min(12rem / 17, 22px); color: var(--subtle); background: var(--chip-bg); }
 @media (hover: hover) { .chip:hover { background: var(--chip-hover); border-color: var(--border-strong); } }
 /* A name quick add found that doesn't exist yet: yellow, whatever the project's or label's color. */
 .chip-btn.pill-new, .on-keyboard .chip-btn.pill-new { color: var(--new-text); background: var(--new-fill); border: 1.5px dotted var(--new-line); }
@@ -569,14 +608,14 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* Saving a title with new names asks first, in the card's place (the task view hangs it from the title). */
 .nn-prompt { display: flex; flex-direction: column; gap: 2px; }
 .editor .nn-prompt { padding-bottom: 12px; }
-.nn-title { font-size: 15px; font-weight: 600; line-height: 20px; }
-.nn-line { font-size: 13px; line-height: 18px; color: var(--muted); margin-bottom: 6px; }
+.nn-title { font-size: calc(15rem / 17); font-weight: 600; line-height: calc(20 / 15); }
+.nn-line { font-size: calc(13rem / 17); line-height: calc(18 / 13); color: var(--muted); margin-bottom: 6px; }
 .nn-group { display: flex; flex-direction: column; }
 .nn-head, .nn-row { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 0; border: none; background: none;
-  color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+  color: var(--text); font: inherit; font-size: calc(13rem / 17); text-align: left; cursor: pointer; }
 .nn-head { font-weight: 600; }
 .nn-row { padding-left: 32px; }
-.nn-count { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 500; }
+.nn-count { margin-left: auto; color: var(--muted); font-size: calc(12rem / 17); font-weight: 500; }
 .nn-prompt .check { flex: none; }
 .nn-prompt .check.done { background: var(--accent); border-color: var(--accent); color: #fff; }
 .nn-prompt .check.done .icon { opacity: 1; transform: none; }
@@ -586,20 +625,20 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .nn-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .popover.nn-popover { z-index: 60; width: 300px; max-width: calc(100vw - 32px); padding: 14px; border: 1px solid var(--border); }
 @media (pointer: coarse) {
-  .nn-title { font-size: 17px; line-height: 22px; }
-  .nn-line { font-size: 15px; line-height: 20px; }
-  .nn-head, .nn-row { min-height: 44px; font-size: 16px; }
+  .nn-title { font-size: calc(17rem / 17); line-height: calc(22 / 17); }
+  .nn-line { font-size: calc(15rem / 17); line-height: calc(20 / 15); }
+  .nn-head, .nn-row { min-height: 44px; font-size: calc(16rem / 17); }
   .nn-row { padding-left: 36px; }
-  .nn-count { font-size: 15px; }
+  .nn-count { font-size: calc(15rem / 17); }
   .nn-pill { height: 32px; padding: 0 12px; }
-  .nn-actions .btn { flex: 1; min-height: 44px; padding: 0 18px; font-size: 15px; }
+  .nn-actions .btn { flex: 1; min-height: 44px; padding: 0 18px; font-size: calc(15rem / 17); }
 }
 @media (hover: hover) { .chip-btn.pill-set:hover { background: color-mix(in srgb, currentColor 24%, var(--bg)); border-color: transparent; } }
 .chip:focus-within { box-shadow: 0 0 0 3px var(--focus-ring); }
-.chip input, .chip select { border: none; outline: none; background: transparent; font-size: 12px; color: var(--chip-text); }
+.chip input, .chip select { border: none; outline: none; background: transparent; font-size: min(12rem / 17, 22px); color: var(--chip-text); }
 .chip select option { background: var(--chip-bg); color: var(--chip-text); }
 .editor-footer { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--divider); padding: 10px 0 12px; }
-.btn { border: none; border-radius: var(--r-full); padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn { border: none; border-radius: var(--r-full); padding: 8px 14px; font-size: calc(13rem / 17); font-weight: 600; cursor: pointer; }
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn-cancel { background: var(--btn-cancel); color: var(--btn-cancel-text); }
 @media (hover: hover) { .btn-cancel:hover { background: var(--btn-cancel-hover); } }
@@ -619,10 +658,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .label-opt input { position: absolute; opacity: 0; width: 0; height: 0; }
 .label-row .label-opt { flex: 1; min-width: 0; }
 .label-tag-icon { display: inline-flex; flex: none; }
-.label-color-btn { flex: none; border: none; background: none; cursor: pointer; font: inherit; font-size: 12px; color: var(--secondary); padding: 6px 8px; border-radius: var(--r-full); }
+.label-color-btn { flex: none; border: none; background: none; cursor: pointer; font: inherit; font-size: calc(12rem / 17); color: var(--secondary); padding: 6px 8px; border-radius: var(--r-full); }
 @media (hover: hover) { .label-color-btn:hover { background: var(--hover); } }
 .label-back { font-weight: 600; }
-.label-color-name { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; font-size: 14px; }
+.label-color-name { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; font-size: calc(14rem / 17); }
 .label-swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; padding: 4px 0; }
 .label-swatch { width: 36px; height: 36px; border: 2px solid transparent; border-radius: 50%; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .label-swatch span { width: 22px; height: 22px; border-radius: 50%; }
@@ -638,7 +677,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   box-shadow: var(--shadow-lg); animation: pop-in .16s var(--ease); transform-origin: top left; }
 .menu { display: flex; flex-direction: column; gap: 2px; min-width: 260px; max-height: 360px; overflow-y: auto; }
 .menu-item { display: flex; align-items: center; gap: 10px; flex: none; width: 100%; min-height: 36px; padding: 0 12px; border: none;
-  background: none; border-radius: var(--r-item); cursor: pointer; font-size: 14px; text-align: left; color: var(--text); }
+  background: none; border-radius: var(--r-item); cursor: pointer; font-size: calc(14rem / 17); text-align: left; color: var(--text); }
 @media (hover: hover) { .menu-item:hover { background: var(--hover); } }
 .menu-item.indent { padding-left: 30px; }
 .menu-item.checked, .label-row.on { background: var(--active-tint); }
@@ -652,12 +691,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .menu-typed-field { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border-radius: var(--r-item); background: var(--hover); }
 .menu-typed-field:focus-within { box-shadow: 0 0 0 3px var(--focus-ring); }
 .menu-typed-icon { color: var(--c-repeat); }
-.menu-typed-input { flex: 1; min-width: 0; height: 36px; padding: 0; border: none; outline: none; background: none; font-size: 14px; }
+.menu-typed-input { flex: 1; min-width: 0; height: 36px; padding: 0; border: none; outline: none; background: none; font-size: calc(14rem / 17); }
 .menu-typed-input::placeholder { color: var(--muted); }
 .menu-item.menu-reading { color: var(--c-repeat); font-weight: 600; }
 .menu-item.menu-reading:disabled { color: var(--muted); font-weight: 400; cursor: default; }
 .menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu-hint { color: var(--muted); font-size: 13px; }
+.menu-hint { color: var(--muted); font-size: calc(13rem / 17); }
 .menu-check { display: inline-flex; color: var(--accent); }
 .chip-open { border-color: var(--border-strong); background: var(--chip-hover); }
 .chip-icon { display: inline-flex; }
@@ -686,7 +725,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .chip.due-chip.chip-open.tomorrow { background: var(--due-tomorrow); color: var(--on-fill); }
 .chip.due-chip.chip-open.week { background: var(--due-week); color: var(--on-fill); }
 .sched-row { padding: 8px 12px; border-radius: var(--r); }
-.sched-row-label { flex: none; font-size: 14px; color: var(--text); }
+.sched-row-label { flex: none; font-size: min(14rem / 17, 22px); color: var(--text); }
 .sched-cal { padding: 0; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; gap: 0; }
 /* One run of weeks in a scroll that settles on the week of a month's 1st.
@@ -697,30 +736,32 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .cal-weeks { position: relative; }
 .cal-week { position: absolute; left: 0; right: 0; height: var(--cal-row); }
 .cal-month-start { scroll-snap-align: start; }
-.cal-dow { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 0 4px; }
-.cal-day { width: 36px; height: 36px; border: none; background: none; border-radius: 50%; cursor: pointer; font-size: 14px;
+.cal-dow { text-align: center; font-size: min(12rem / 17, 22px); font-weight: 600; color: var(--muted); padding: 0 0 4px; }
+.cal-day { width: 36px; height: 36px; border: none; background: none; border-radius: 50%; cursor: pointer; font-size: min(14rem / 17, 22px);
   color: var(--text); font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .cal-day:hover { background: var(--hover); } }
 .cal-day:not(.other) { font-weight: 600; }
+/* Before today: a darker gray than other months' days and still bold, so a past month scrolled into view still lights up (step 13). The rules after it win for other months' days and the chosen one. */
+.cal-day.past { color: var(--secondary); }
 .cal-day.other { color: var(--cal-other); }
 .cal-day.is-today { color: var(--accent-text); font-weight: 700; }
 .cal-day.selected { background: var(--accent); color: var(--on-fill); font-weight: 600; opacity: 1; }
 .sched-time { display: flex; align-items: center; gap: 8px; padding: 8px 12px 10px; border-top: 1px solid var(--divider); color: var(--muted); }
 .time-input { flex: 1; min-width: 0; min-height: 36px; border: 1px solid transparent; border-radius: var(--r-item); padding: 0 12px;
-  font-size: 14px; outline: none; background: var(--field-fill); color: var(--text); }
+  font-size: calc(14rem / 17); outline: none; background: var(--field-fill); color: var(--text); }
 .time-input:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--focus-ring); }
 .time-native { position: relative; flex: 1; min-width: 0; display: flex; }
 .time-input.native { -webkit-appearance: none; appearance: none; min-height: 36px; background: var(--bg); text-align: left; }
 .time-input.native::-webkit-date-and-time-value { text-align: left; }
 .time-hint { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--muted);
-  font-size: 12.5px; pointer-events: none; }
+  font-size: calc(12.5rem / 17); pointer-events: none; }
 .time-input.bad { border-color: var(--due-overdue); box-shadow: 0 0 0 3px rgba(209,69,59,.15); }
 
 /* Title with highlighted quick-add phrases: textarea and mirror share one
    grid cell, so the mirror's wrapped text sizes the field. */
 .title-wrap { display: grid; }
 .title-wrap > .title-mirror, .title-wrap > .title-input { grid-area: 1 / 1; margin: 0; padding: 2px 0;
-  font: inherit; font-size: 15px; font-weight: 600; line-height: 22px; letter-spacing: inherit;
+  font: inherit; font-size: calc(15rem / 17); font-weight: 600; line-height: calc(22 / 15); letter-spacing: inherit;
   white-space: pre-wrap; overflow-wrap: anywhere; border: none; }
 .title-mirror { color: transparent; pointer-events: none; user-select: none; }
 .title-input { resize: none; overflow: hidden; background: transparent; outline: none; color: var(--text); }
@@ -745,10 +786,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* A label's own color comes inline (`--hl-color`); a label without one keeps the accent. */
 .hl-deadline { --hl-color: var(--p4); }
 .hl-deadline.hl-urgent { --hl-color: var(--due-overdue); }
-.label-opt { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: var(--r-item); cursor: pointer; font-size: 14px; }
+.label-opt { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: var(--r-item); cursor: pointer; font-size: calc(14rem / 17); }
 @media (hover: hover) { .label-opt:hover { background: var(--hover); } }
-.label-empty { color: var(--muted); font-size: 12px; padding: 6px 8px; }
-.label-new { flex: none; width: 100%; min-height: 36px; margin: 0 0 4px; padding: 0 12px; font-size: 14px; border: 1px solid transparent;
+.label-empty { color: var(--muted); font-size: calc(12rem / 17); padding: 6px 8px; }
+.label-new { flex: none; width: 100%; min-height: 36px; margin: 0 0 4px; padding: 0 12px; font-size: calc(14rem / 17); border: 1px solid transparent;
   border-radius: var(--r-item); outline: none; background: var(--field-fill); }
 .label-new:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--focus-ring); }
 
@@ -798,11 +839,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
    whose tap area reaches past it to ~44px. */
 @media (pointer: coarse) {
   .task-row { gap: 12px; padding: 14px 16px 10px; }
-  .view-title { font-size: 34px; line-height: 40px; }
-  .view-sub { font-size: 14px; line-height: 19px; }
-  .task-content { font-size: 17px; line-height: 23px; }
-  .task-desc { font-size: 14px; line-height: 19px; margin-top: 3px; }
-  .task-meta { font-size: 14px; line-height: 19px; margin-top: 6px; gap: 12px; }
+  .view-title { font-size: min(34rem / 17, 40px); line-height: calc(40 / 34); }
+  .view-sub { font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); }
+  .task-content { font-size: calc(17rem / 17); line-height: calc(23 / 17); }
+  .task-desc { font-size: calc(14rem / 17); line-height: calc(19 / 14); margin-top: 3px; }
+  .task-meta { font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); margin-top: 6px; gap: 12px; }
   .check { position: relative; width: 26px; height: 26px; min-width: 26px; margin-top: 0; border-width: 1.75px; }
   .check::after { content: ''; position: absolute; inset: -9px; }
   /* Tap targets reach 44pt whatever the visible size. */
@@ -810,63 +851,71 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .icon-btn::after, .search-clear::after, .view-toggle::after, .tv-toggle::after, .btn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
   .view-toggle::after, .tv-toggle::after, .btn::after { width: max(100%, 44px); }
   .chip-btn, .tv-pill, .menu-item, .label-opt, .label-color-btn { min-height: 44px; }
+  /* Settings' menus keep the 44 pt target inside their row's padding, so a row is 44 pt like iOS's. */
+  .settings-card .chip-btn { margin-block: -8px; }
   .label-swatch { width: 44px; height: 44px; }
   .label-swatch span { width: 26px; height: 26px; }
-  .task-project { font-size: 14px; line-height: 19px; }
-  .task-count { font-size: 14px; line-height: 19px; }
-  .task-when, .task-bottom, .task-deadline { font-size: 14px; line-height: 19px; }
-  .streak { font-size: 14px; line-height: 19px; }
-  .card-head { font-size: 14px; padding: 11px 16px 10px; }
+  .task-project { font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); }
+  .task-count { font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); }
+  .task-when, .task-bottom, .task-deadline { font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); }
+  .streak { font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); }
+  .card-head { font-size: calc(14rem / 17); padding: 11px 16px 10px; }
   /* Sidebar: bigger rows, icons and logo to match the task rows. */
   .brand { padding: 0 0 16px; }
-  .brand-name { font-size: 20px; }
+  .brand-name { font-size: min(20rem / 17, 20px); }
   .search-btn { width: 44px; height: 44px; margin-right: -8px; }
   .search-btn svg { width: 24px; height: 24px; }
   .brand-mark, .brand-mark svg { width: 36px; height: 36px; }
   .brand .icon-btn { width: 44px; height: 44px; }
   .brand .icon-btn svg { width: 24px; height: 24px; }
   .sidebar-search { margin-bottom: 16px; }
-  .sidebar-search-input { height: 44px; border-radius: 14px; font-size: 16px; }
-  .nav-item { min-height: 44px; gap: 12px; padding: 8px 16px; font-size: 16px; border-radius: 16px; }
+  .sidebar-search-input { height: 44px; border-radius: 14px; font-size: calc(16rem / 17); }
+  .nav-item { min-height: 44px; gap: 12px; padding: 8px 16px; font-size: calc(16rem / 17); border-radius: 16px; }
   .nav-icon { width: 20px; height: 20px; }
   .nav-icon svg { width: 20px; height: 20px; }
-  .nav-icon.hash { font-size: 18px; }
-  .nav-item .count { font-size: 15px; }
+  .nav-icon.hash { font-size: calc(18rem / 17); }
+  .nav-item .count { font-size: calc(15rem / 17); }
   /* Spaced like the completed toggle beside it. */
   .view-more { width: 44px; height: 44px; margin-right: -12px; }
   .view-more svg { width: 24px; height: 24px; }
-  .section-head { font-size: 14px; line-height: 19px; padding: 16px 0 6px; }
+  .section-head { font-size: calc(14rem / 17); line-height: calc(19 / 14); padding: 16px 0 6px; }
   .section-head .icon-btn { width: 44px; }
   .section-head .icon-btn svg { width: 20px; height: 20px; }
   /* Fields read at full size, and iOS doesn't zoom into them. */
-  input:not([type="checkbox"]), textarea, select { font-size: 16px; }
+  input:not([type="checkbox"]), textarea, select { font-size: calc(16rem / 17); }
+  /* The Search field holds its text at AX1's size (HIG step 18, A1); 16 px at the default, so iOS still doesn't zoom. */
+  input.search-input { font-size: min(16rem / 17, 26px); }
   .project-input, .search-input, .time-input { min-height: 44px; }
   .project-input { padding: 10px 12px; }
-  /* The custom scrollbar draws nothing on iOS but still takes 10px from some of the drawer's rows. */
+  /* The custom scrollbar draws nothing on iOS but still takes 10px from some of the sidebar's rows. */
   .sidebar { scrollbar-width: none; }
   .sidebar::-webkit-scrollbar { display: none; }
-  .project-form .project-input, .sidebar > .filter-form .project-input { height: 44px; padding: 0 16px; font-size: 16px; }
+  .project-form .project-input, .sidebar > .filter-form .project-input { height: 44px; padding: 0 16px; font-size: calc(16rem / 17); }
   .sidebar > .filter-form .filter-hint, .sidebar > .filter-form .filter-problem { padding: 0 16px; }
   .nav-card .project-form .project-input { height: 44px; border-radius: 16px; }
+  .name-row { gap: 12px; padding-left: 16px; }
+  .name-note { padding: 0 16px; font-size: calc(14rem / 17); line-height: calc(19 / 14); }
+  /* On the drawer's page the grey pill would vanish: Cancel is card-colored there, like the rows. */
+  .sidebar { --btn-cancel: var(--bg); }
   .switch { width: 51px; height: 31px; }
   .switch .knob { width: 27px; height: 27px; top: 2px; left: 2px; }
   .switch.on .knob { transform: translateX(20px); }
   .label-new { min-height: 44px; }
   .label-new.bad { border: 1px solid var(--due-overdue); }
   .label-row { border-radius: 14px; }
-  .label-opt { font-size: 16px; }
+  .label-opt { font-size: calc(16rem / 17); }
   .search-input { height: 44px; border-radius: 14px; }
   /* The add row, Reminders-style: a blank next task with a dotted circle,
      lined up with the task circles above it. */
-  .add-task-row, .add-section-row { padding: 14px 16px; gap: 12px; font-size: 17px; }
-  .add-task-row .plus, .add-section-row .plus { box-sizing: border-box; width: 26px; height: 26px; min-width: 26px;
+  .add-row { padding: 14px 16px; gap: 12px; font-size: calc(17rem / 17); }
+  .add-row .plus { box-sizing: border-box; width: 26px; height: 26px; min-width: 26px;
     background: transparent; border: 2px dotted color-mix(in srgb, var(--text) 35%, transparent); }
-  .add-task-row .plus svg, .add-section-row .plus svg { display: none; }
+  .add-row .plus svg { display: none; }
 }
-/* Touch: no text selection or callout from a long press anywhere in the lists or the sidebar (a hold on "Add task" selected across the page); fields still select. */
+/* Touch: no text selection or callout from a long press anywhere in the lists, the sidebar or the task view (.tv-sheet: a hold on its ••• selected text); fields still select. */
 @media (hover: none) {
-  .list-scroll, .view-head, .sidebar, .tv-scrim, .editor-scrim, .drawer-scrim, .modal-scrim, .arrange-scrim { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .list-scroll :is(input, textarea, [contenteditable]), .view-head :is(input, textarea, [contenteditable]), .sidebar :is(input, textarea, [contenteditable]), .arrange-scrim :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  .list-scroll, .view-head, .sidebar, .tv-scrim, .editor-scrim, .modal-scrim, .sheet-scrim, .sheet, .tv-sheet { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .list-scroll :is(input, textarea, [contenteditable]), .view-head :is(input, textarea, [contenteditable]), .sidebar :is(input, textarea, [contenteditable]), .sheet :is(input, textarea, [contenteditable]), .tv-sheet :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 }
 /* One line: titleFit.ts cuts between words, the ellipsis is for one huge word. */
 .view-head .view-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -888,11 +937,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .search-btn svg { width: 22px; height: 22px; }
 .streak-count { display: inline-flex; align-items: center; gap: 4px; }
 .streak-count .icon { color: var(--accent); }
-.menu-btn { display: none; margin-left: -6px; color: var(--icon); }
 .back-btn { display: none; margin-left: -6px; }
+/* The phone header's empty top row (MainPane): only on the phone layout. */
+.head-row { display: none; }
 .back-btn svg { width: 24px; height: 24px; }
 .view-toggle { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; cursor: pointer;
-  color: var(--muted); font-size: 13px; padding: 6px 10px; border-radius: var(--r-full); }
+  color: var(--muted); font-size: calc(13rem / 17); padding: 6px 10px; border-radius: var(--r-full); }
 @media (hover: hover) { .view-toggle:hover { background: var(--icon-hover); color: var(--text); } }
 .check.done { background: var(--muted); border: 1.5px solid var(--muted); color: var(--bg); }
 .check.done .icon { opacity: 1; transform: none; }
@@ -900,11 +950,16 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .task.completed .task-content { text-decoration: line-through; color: var(--muted); }
 .done-when { color: var(--muted); }
 .nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A saved filter whose query no longer reads (HIG step 12). */
+.nav-icon.nav-warn { color: var(--due-overdue); }
 .confirm-box { margin: 4px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md);
   background: var(--bg); box-shadow: var(--shadow-md); animation: pop-in .16s var(--ease); }
-.confirm-text { font-size: 12px; margin-bottom: 8px; }
+.confirm-text { font-size: calc(12rem / 17); margin-bottom: 8px; }
+/* keel-core's delete question: the bold line, then what goes with it. */
+.confirm-title { display: block; font-weight: 600; }
+.confirm-detail { display: block; margin-top: 4px; color: var(--secondary); text-wrap: pretty; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.confirm-actions .btn { padding: 6px 11px; font-size: 12px; }
+.confirm-actions .btn { padding: 6px 11px; font-size: calc(12rem / 17); }
 
 /* Cards: every top-level task is one; in dated views a matching sub-task sits
    inside its parent's card, under a context-only header (cards.rs). */
@@ -918,10 +973,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 @media (hover: hover) { .task-card .task:not(.completed) .task-row:hover { background: var(--hover); } }
 .task-card .task.pressed .task-row { background: var(--hover); }
 .task-title .task-content { overflow-wrap: anywhere; }
-.task-count { flex: none; font-size: 13px; line-height: 18px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.task-count { flex: none; font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); color: var(--secondary); font-variant-numeric: tabular-nums; }
 .done-check { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff;
   display: inline-flex; align-items: center; justify-content: center; }
-.card-head { display: flex; align-items: center; gap: 8px; padding: 9px 16px 8px; font-size: 13px;
+.card-head { display: flex; align-items: center; gap: 8px; padding: 9px 16px 8px; font-size: calc(13rem / 17);
   color: var(--muted); cursor: pointer; }
 @media (hover: hover) { .card-head:hover { background: var(--hover); } }
 .card-head:active { background: var(--hover); }
@@ -948,8 +1003,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   max-height: calc(var(--vv-h, 100dvh) - var(--tv-gap));
   display: flex; flex-direction: column; background: var(--app-bg); border-radius: 26px 26px 0 0;
   box-shadow: 0 -8px 30px rgba(0,0,0,.18); animation: sheet-up .34s var(--ease-sheet); }
-.tv-grabber { flex: none; display: flex; justify-content: center; padding: 7px 0 1px; }
-.tv-grabber::before { content: ''; width: 38px; height: 5px; border-radius: 3px; background: var(--border-strong); }
+.tv-grabber, .sheet-grabber { flex: none; display: flex; justify-content: center; padding: 7px 0 1px; }
+.tv-grabber::before, .sheet-grabber::before { content: ''; width: 38px; height: 5px; border-radius: 3px; background: var(--border-strong); }
 .task-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 @media (max-width: 899px) { .tv-sheet.tv-large { height: auto; top: calc(var(--vv-top, 0px) + var(--tv-gap)); } }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
@@ -961,11 +1016,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
     animation: panel-in .2s var(--ease); }
   .app.view-open .main { margin-right: calc(360px + 8px); }
 }
-@media (prefers-reduced-motion: reduce) { .tv-sheet, .tv-scrim { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tv-sheet, .tv-scrim, .sheet, .sheet-scrim { animation: none; } }
 .tv-head { display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
 .tv-head-actions { margin-left: auto; }
 .tv-back { display: inline-flex; align-items: center; gap: 2px; width: auto; padding: 0 8px 0 4px; color: var(--icon); }
-.tv-crumb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+.tv-crumb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: min(13rem / 17, 22px); }
 .tv-head-actions { flex: none; }
 /* X (top left) and •••: round, like the iPhone's glass buttons, which are
    drawn in their place there (the web ones stay hidden; gestures.rs). */
@@ -980,12 +1035,23 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
    the web view), so the web button under it takes the click. */
 .native-glass .tv-sheet.glass-head .tv-head .tv-round { will-change: opacity; background: transparent; }
 .native-glass .tv-sheet.glass-head .tv-head .tv-round > * { visibility: hidden; }
-.menu-item.danger, .menu-item.danger .menu-icon { color: var(--p1); }
-.menu-item.lead, .menu-item.lead .menu-icon { color: var(--accent-text); font-weight: 600; }
+/* Color only on a menu item's icon: Delete's trash, a lead action's plus. */
+.menu-item.danger .menu-icon { color: var(--p1); }
+.menu-item.lead .menu-icon { color: var(--accent-text); }
 .icon-btn.danger, .icon-btn.danger .icon { color: var(--p1); }
-/* Over the drawer, and sized for its confirm as well as its two items. */
+/* Over the page and the tab bar, and sized for its confirm as well as its two items. */
 .row-menu { z-index: 60; width: 240px; min-width: 0; border: 1px solid var(--border); }
 .row-menu .confirm-text { padding: 4px 4px 0; line-height: 1.35; }
+.row-menu .confirm-actions { padding: 0 4px; }
+/* One menu (step 11): the sidebar's and a task's long press, the page's and the
+   task view's •••. MenuList draws its items in `.menu-list`. */
+.action-menu { width: 250px; min-width: 0; border: 1px solid var(--border); transform-origin: top right; }
+/* A long label (large text sizes) wraps onto a second line rather than being cut off. */
+.action-menu .menu-item { padding-block: 6px; }
+.action-menu .menu-label { white-space: normal; overflow-wrap: anywhere; }
+/* A hint under the label (View options: the filter's query, the sort), one line. */
+.menu-label > .menu-hint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-list, .confirm-step { display: flex; flex-direction: column; gap: 2px; }
 /* The views stacked in the sheet: the top one, and under it the one Back
    returns to, hidden but for an edge swipe (gestures.rs). Its header is a
    spacer of the real one's height (52px in both layouts). */
@@ -1007,8 +1073,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .tv-grow-marks { color: transparent; pointer-events: none; user-select: none; }
 .tv-grow textarea { resize: none; overflow: hidden; border: none; outline: none; background: transparent; color: var(--text); }
 .tv-grow textarea::placeholder { color: var(--muted); }
-.tv-title { font-size: 24px; font-weight: 700; line-height: 29px; min-width: 0; overflow-wrap: anywhere; }
-.tv-desc { font-size: 15px; line-height: 20px; color: var(--secondary); }
+.tv-title { font-size: min(24rem / 17, 40px); font-weight: 700; line-height: calc(29 / 24); min-width: 0; overflow-wrap: anywhere; }
+.tv-desc { font-size: calc(15rem / 17); line-height: calc(20rem / 17); color: var(--secondary); }
 .tv-desc textarea { color: var(--secondary); }
 .tv-card { background: var(--bg); border-radius: var(--r-card); margin-bottom: 16px; padding: 2px 0; overflow: hidden; }
 .tv-section .tv-card { margin-bottom: 0; }
@@ -1017,7 +1083,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .tv-row > .chip-wrap, .tv-row > .chip-wrap > .tv-field-btn { flex: 1; width: 100%; }
 .tv-field-btn.tv-streak { color: var(--accent-text); }
 .tv-field-btn.tv-streak .icon { color: var(--accent); }
-.tv-streak-best { flex: none; display: inline-flex; gap: 12px; margin-left: auto; font-size: 15px; color: var(--secondary); }
+.tv-streak-best { flex: none; display: inline-flex; gap: 12px; margin-left: auto; font-size: min(15rem / 17, 22px); color: var(--secondary); }
 .tv-streak-stat { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .tv-field-btn.tv-streak .tv-streak-stat[title="Best"] .icon { color: var(--streak-best); }
 .tv-field-btn.tv-streak .tv-streak-stat[title="Goal"] .icon { color: var(--streak-goal); }
@@ -1033,7 +1099,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .tv-row .chip-wrap { min-width: 0; }
 .tv-row .chip-wrap:first-child { flex: 0 1 auto; }
 .tv-field-btn { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; width: 100%; border: none; background: none;
-  cursor: pointer; font: inherit; font-size: 16px; color: var(--text); text-align: left; padding: 8px 16px; border-radius: 16px;
+  cursor: pointer; font: inherit; font-size: calc(16rem / 17); color: var(--text); text-align: left; padding: 8px 16px; border-radius: 16px;
   overflow-wrap: anywhere; }
 .tv-field-btn .icon, .tv-field-btn .chip-icon { flex: none; color: var(--icon); }
 /* The flag and calendar are filled with the priority's and the date's color. */
@@ -1053,49 +1119,48 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .tv-pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .tv-pills::-webkit-scrollbar { display: none; }
 .tv-pill-slot { flex: none; display: inline-flex; }
-.tv-pill { flex: none; font: inherit; font-size: 15px; min-height: 44px; padding: 0 14px; border-radius: var(--r-full); border: 1.5px dashed var(--p4);
+.tv-pill { flex: none; font: inherit; font-size: min(15rem / 17, 22px); min-height: 44px; padding: 0 14px; border-radius: var(--r-full); border: 1.5px dashed var(--p4);
   background: none; color: var(--icon); cursor: pointer; white-space: nowrap; }
 @media (hover: hover) { .tv-pill:hover { color: var(--text); border-color: var(--muted); } }
 .tv-sub-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
-  padding: 0 16px 6px; font-size: 14px; line-height: 19px; color: var(--secondary); }
+  padding: 0 16px 6px; font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); color: var(--secondary); }
 .tv-sub-head b { font-weight: 600; }
 .tv-sub-side { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; }
 .tv-toggle { border: none; background: none; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
 @media (hover: hover) { .tv-toggle:hover { color: var(--text); } }
 .tv-sub { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 16px; }
-.tv-sub-body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 16px; }
+.tv-sub-body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: calc(16rem / 17); }
 .tv-sub-body .task-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tv-sub.done .task-content { text-decoration: line-through; color: var(--muted); }
-.tv-add-sub { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 16px; border: none;
-  background: none; color: var(--accent-text); font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; text-align: left; }
-.tv-add-sub svg { color: var(--icon); }
+/* In line with the sub-task rows above it. */
+.tv-add-sub { min-height: 44px; padding: 8px 16px; font-size: calc(16rem / 17); }
 .tv-add-editor { padding: 8px; }
 /* Desktop: the same layout with its spacing. */
 @media (min-width: 900px) {
-  .tv-title { font-size: 22px; line-height: 27px; }
-  .tv-desc { font-size: 14px; }
+  .tv-title { font-size: min(22rem / 17, 40px); line-height: calc(27 / 22); }
+  .tv-desc { font-size: calc(14rem / 17); }
   .tv-row, .tv-field-btn { min-height: 36px; }
-  .tv-field-btn { padding: 6px 12px; gap: 10px; font-size: 14px; border-radius: var(--r-item); }
-  .streak-panel { padding: 12px; font-size: 14px; }
-  .streak-panel .stat { font-size: 12px; }
-  .streak-panel .stat b, .streak-panel input { min-height: 30px; font-size: 18px; }
+  .tv-field-btn { padding: 6px 12px; gap: 10px; font-size: calc(14rem / 17); border-radius: var(--r-item); }
+  .streak-panel { padding: 12px; font-size: calc(14rem / 17); }
+  .streak-panel .stat { font-size: calc(12rem / 17); }
+  .streak-panel .stat b, .streak-panel input { min-height: 30px; font-size: calc(18rem / 17); }
   .tv-round { width: 36px; height: 36px; }
   .tv-round svg { width: 20px; height: 20px; }
   .tv-head { padding: 8px 12px; }
   .tv-field-btn svg { width: 18px; height: 18px; }
-  .tv-streak-best { font-size: 13px; gap: 10px; }
+  .tv-streak-best { font-size: min(13rem / 17, 22px); gap: 10px; }
   .tv-field-btn .tv-streak-stat svg { width: 14px; height: 14px; }
-  .tv-pill { font-size: 13px; min-height: 36px; padding: 0 12px; }
-  .tv-sub-head { padding: 0 12px 4px; font-size: 13px; line-height: 18px; }
+  .tv-pill { font-size: min(13rem / 17, 22px); min-height: 36px; padding: 0 12px; }
+  .tv-sub-head { padding: 0 12px 4px; font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); }
   .tv-sub { min-height: 36px; padding: 6px 12px; gap: 10px; }
-  .tv-sub-body { font-size: 14px; }
-  .tv-add-sub { min-height: 36px; padding: 6px 12px; gap: 10px; font-size: 14px; }
+  .tv-sub-body { font-size: calc(14rem / 17); }
+  .tv-add-sub { min-height: 36px; padding: 6px 12px; gap: 10px; font-size: calc(14rem / 17); }
 }
 .streak-pop { width: 300px; }
 /* The Streak pill's goal, while adding a task. */
 .menu.streak-goal-pop { flex-direction: row; align-items: center; gap: 4px; min-width: 220px; padding: 4px; }
-.streak-goal-row { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 40px; padding: 0 4px 0 12px; font-size: 14px; color: var(--text); }
-.on-keyboard .streak-goal-row { font-size: 16px; }
+.streak-goal-row { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 40px; padding: 0 4px 0 12px; font-size: calc(14rem / 17); color: var(--text); }
+.on-keyboard .streak-goal-row { font-size: calc(16rem / 17); }
 .streak-goal-icon { display: flex; color: var(--streak-goal); }
 .streak-goal-row .menu-label { flex: 1; }
 /* Only a number at the end of the row; the cursor shows it's the field. */
@@ -1124,22 +1189,22 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .native-glass .tv-sheet.glass-head .tv-head .tv-back > * { display: none; }
 .native-glass .tv-scroll { padding-left: 16px; padding-right: 16px; }
 .native-glass .tv-titleline { margin: 8px 0 16px; gap: 12px; }
-.native-glass .tv-title { font-size: 22px; line-height: 28px; font-weight: 700; }
-.native-glass .tv-desc { font-size: 15px; line-height: 21px; }
+.native-glass .tv-title { font-size: min(22rem / 17, 40px); line-height: calc(28 / 22); font-weight: 700; }
+.native-glass .tv-desc { font-size: calc(15rem / 17); line-height: 1.4; }
 .native-glass .tv-card { margin-bottom: 16px; }
 .native-glass .tv-row { min-height: 44px; padding: 0 8px; }
-.native-glass .tv-field-btn { font-size: 17px; }
+.native-glass .tv-field-btn { font-size: calc(17rem / 17); }
 .native-glass .tv-pills { gap: 8px; padding: 10px 14px 12px; }
-.native-glass .tv-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; font-size: 14px; }
+.native-glass .tv-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; font-size: min(14rem / 17, 22px); }
 .native-glass .tv-subtasks { background: none; border-radius: 0; overflow: visible; }
-.native-glass .tv-sub-head { padding: 0 14px 6px; font-size: 13px; }
-.native-glass .tv-sub-head b { font-size: 13px; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
+.native-glass .tv-sub-head { padding: 0 14px 6px; font-size: min(13rem / 17, 22px); }
+.native-glass .tv-sub-head b { font-size: min(13rem / 17, 22px); font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
 .native-glass .tv-toggle { color: var(--accent); }
 .native-glass .tv-sub-list { background: var(--bg); border-radius: 12px; overflow: hidden; }
 .native-glass .tv-progress { height: 3px; margin: 12px 14px 4px; }
 .native-glass .tv-sub { min-height: 44px; padding: 0 14px; gap: 12px; }
-.native-glass .tv-sub-body { font-size: 17px; }
-.native-glass .tv-add-sub { min-height: 44px; padding: 0 14px; font-size: 17px; }
+.native-glass .tv-sub-body { font-size: calc(17rem / 17); }
+.native-glass .tv-add-sub { min-height: 44px; padding: 0 14px; font-size: calc(17rem / 17); }
 /* Sections */
 .section-block { margin-top: 18px; }
 .section-row { position: relative; }
@@ -1152,10 +1217,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .section-name-new { margin-top: 37px; padding: 14px 16px; border-top: 1.5px solid var(--accent); }
 .section-name-new .section-name-input { height: 26px; border-bottom: none; }
 .section-name-input { display: block; width: 100%; height: 34px; padding: 0; border: none; border-bottom: 1.5px solid var(--accent); border-radius: 0;
-  outline: none; background: none; color: var(--text); font: inherit; font-weight: 650; font-size: 14px; }
+  outline: none; background: none; color: var(--text); font: inherit; font-weight: 650; font-size: calc(14rem / 17); }
 .section-name-input::placeholder { color: var(--muted); font-weight: 400; }
-/* Like "+ Add task", in the accent, under a hairline at the end of the project. */
-.add-section-row { margin-top: 37px; border-top: 1px solid var(--border); border-radius: 0; color: var(--accent-text); font-weight: 500; }
+/* Under a hairline at the end of the project. */
+.add-section-row { margin-top: 37px; border-top: 1px solid var(--border); border-radius: 0; }
 /* A task dragged over it: the zone is a rounded box like the others, with no hairline across it. */
 .add-section-row.drop-target { border-radius: var(--r-card); border-top-color: transparent; }
 /* On touch the header is the size of the rows under it: 17px like a task, a 22px •••
@@ -1163,39 +1228,56 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
    lifted header's card holds just the name and its •••. The rename field takes the
    same place and height, so nothing moves. */
 @media (pointer: coarse) {
-  .section-title.section-row { padding-top: 0; font-size: 17px; }
-  .section-title.section-row .muted { font-size: 15px; }
+  .section-title.section-row { padding-top: 0; font-size: calc(17rem / 17); }
+  .section-title.section-row .muted { font-size: min(15rem / 17, 22px); }
+  /* The Completed list's heading, the size of the section headings beside it. */
+  .section-title.completed-title { font-size: calc(17rem / 17); }
+  .section-title.completed-title .muted { font-size: min(15rem / 17, 22px); }
   .section-more { width: 44px; height: 44px; margin-right: -8px; }
   .section-more svg { width: 22px; height: 22px; }
   .section-name:not(.section-name-new) { padding-top: 0; }
   .section-name:not(.section-name-new) .section-name-input { height: 44px; }
-  .section-name-input { font-size: 17px; }
+  .section-name-input { font-size: calc(17rem / 17); }
 }
 
 /* Filters */
-.mono { font-family: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; font-size: 12px; }
+.mono { font-family: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; font-size: calc(12rem / 17); }
 .view-sub.mono { color: var(--subtle); }
 .nav-icon.filter { color: var(--icon); }
 .filter-form { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 10px; }
 .project-input.invalid { border-color: var(--due-overdue); }
-.filter-problem { color: var(--due-overdue); font-size: 12px; line-height: 16px; }
+.filter-problem { color: var(--due-overdue); font-size: calc(13rem / 17); line-height: calc(18 / 13); }
 .filter-fix { background: none; border: none; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 /* A filter's query: the title field's highlighting, in a form field's shape. */
 .title-wrap.filter-field { box-sizing: border-box; border-radius: var(--r-card); background: var(--field-fill); }
-.title-wrap.filter-field > .title-mirror, .title-wrap.filter-field > .title-input { padding: 9px 12px; font-size: 14px; font-weight: 400; line-height: 18px; }
+.title-wrap.filter-field > .title-mirror, .title-wrap.filter-field > .title-input { padding: 9px 12px; font-size: calc(14rem / 17); font-weight: 400; line-height: calc(18 / 14); }
 .title-wrap.filter-field:focus-within { box-shadow: 0 0 0 3px var(--focus-ring); }
 .title-wrap.filter-field.invalid { box-shadow: inset 0 0 0 1px var(--due-overdue); }
 .view-edit-query .title-wrap.filter-field > .title-mirror, .view-edit-query .title-wrap.filter-field > .title-input { padding: 12px 16px; }
-@media (max-width: 899px) { .title-wrap.filter-field > .title-mirror, .title-wrap.filter-field > .title-input { font-size: 16px; line-height: 20px; } }
-.filter-hint { color: var(--muted); font-size: 11px; line-height: 15px; }
+@media (max-width: 899px) { .title-wrap.filter-field > .title-mirror, .title-wrap.filter-field > .title-input { font-size: calc(16rem / 17); line-height: 1.25; } }
+.filter-hint { color: var(--muted); font-size: calc(13rem / 17); line-height: calc(18 / 13); }
+/* Example terms under a filter field (HIG step 12): one row that scrolls sideways, each painted as the field paints it. */
+.filter-examples { display: flex; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  /* Sideways only: a diagonal drag would otherwise scroll the sheet's body under it as well. */
+  touch-action: pan-x; }
+.filter-examples::-webkit-scrollbar { display: none; }
+/* In a sheet the row runs to its edges, so a chip cut off at the edge says there are more. */
+.filter-panel .filter-examples { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
+.filter-example { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: none; background: none;
+  font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.filter-example > .hl { color: var(--text); padding: 6px 10px; border-radius: var(--r-full); box-shadow: none; white-space: nowrap;
+  font-size: calc(15rem / 17); line-height: calc(20 / 15); }
+.filter-example:active > .hl { opacity: .6; }
+.filter-example:focus-visible { outline: none; }
+.filter-example:focus-visible > .hl { box-shadow: 0 0 0 2px var(--focus-ring); }
 /* The filter field's live region stays in the form while empty; it takes no room then. */
 .filter-form > .filter-live:empty { margin-top: -6px; }
-.big-problem { font-size: 13px; padding: 16px 0; }
+.big-problem { font-size: calc(13rem / 17); padding: 16px 0; }
 /* Under a saved filter's query: why part of it finds nothing (a name that's gone). */
-.view-problem { font-size: 13px; line-height: 18px; margin: -6px 0 12px; }
+.view-problem { font-size: calc(13rem / 17); line-height: calc(18 / 13); margin: -6px 0 12px; }
 
 .empty { text-align: center; color: var(--muted); padding: 56px 0 24px; }
-.empty .big { font-size: 15px; color: var(--text); font-weight: 600; margin-bottom: 4px; }
+.empty .big { font-size: calc(15rem / 17); color: var(--text); font-weight: 600; margin-bottom: 4px; }
 /* Comes and goes by collapsing its row while it fades (lists/presence.ts; .28s is LEAVE_MS). */
 .presence { display: grid; grid-template-rows: 1fr; opacity: 1;
   transition: grid-template-rows .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
@@ -1212,9 +1294,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .deadline-chip.set { color: var(--text); }
 .deadline-chip.urgent { color: var(--due-overdue); }
 .chip-btn.reminder-chip { color: var(--c-reminder); }
-.reminder-item { display: flex; align-items: center; flex: none; gap: 10px; min-height: 36px; padding: 0 4px 0 12px; font-size: 14px; }
-.reminder-item .icon-btn { font-size: 16px; line-height: 1; width: 26px; height: 26px; }
-.menu-divider { height: 1px; background: var(--divider); margin: 6px 2px; }
+.reminder-item { display: flex; align-items: center; flex: none; gap: 10px; min-height: 36px; padding: 0 4px 0 12px; font-size: calc(14rem / 17); }
+.reminder-item .icon-btn { font-size: calc(16rem / 17); line-height: 1; width: 26px; height: 26px; }
+.menu-divider { height: 1px; border: 0; background: var(--divider); margin: 6px 2px; }
 .menu-item:disabled { opacity: .4; cursor: default; background: none; }
 .label-new.bad { border-color: var(--due-overdue); }
 
@@ -1225,9 +1307,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .search-box { position: relative; display: flex; align-items: center; margin: 6px 0 14px; }
 .search-icon { position: absolute; left: 13px; display: inline-flex; color: var(--icon); pointer-events: none; }
 .search-input { width: 100%; height: 42px; padding: 0 40px 0 40px; border: none; border-radius: 999px;
-  font-size: 16px; outline: none; background: var(--field-fill); color: var(--text); transition: background .16s;
+  /* Grows with the text size up to AX1's (a 28 px root), then holds, so "Search tasks" fits the field (HIG step 18, A1). */
+  font-size: min(16rem / 17, 26px); outline: none; background: var(--field-fill); color: var(--text); transition: background .16s;
   -webkit-appearance: none; appearance: none; }
-.search-scope { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; }
+.search-scope { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: calc(13rem / 17); }
 .scope-chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 10px; border: none;
   border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text);
   font: inherit; font-weight: 600; cursor: pointer; }
@@ -1242,41 +1325,79 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .arrange-chip-text { min-width: 0; overflow-wrap: anywhere; }
 .arrange-chip-x { align-self: stretch; padding: 0 8px 0 4px; }
 .arrange-chip.problem { background: color-mix(in srgb, var(--due-overdue) 16%, var(--bg)); color: var(--due-overdue); }
-/* The filter and sort panels: a bottom sheet under 900px, a popover from there up. */
-.arrange-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.32); display: flex; align-items: flex-end;
-  animation: fade-in .18s var(--ease); }
+/* The filter and sort panels: the shared sheet (.sheet, below) under 900px, a popover from there up. */
 .arrange-panel { background: var(--app-bg); color: var(--text); }
-/* The sheet sits on the keyboard like the task view's (--kb, --vv-h: gestures/sheet.ts keeps them on the root). */
-.arrange-sheet { position: relative; width: 100%; bottom: var(--kb, 0px); max-height: min(80dvh, calc(var(--vv-h, 100dvh) - 24px)); overflow-y: auto; border-radius: 26px 26px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18);
-  padding: 8px 16px calc(env(safe-area-inset-bottom) + 20px); animation: sheet-up .34s var(--ease-sheet); }
 .arrange-popover { position: fixed; z-index: 60; width: 340px; max-height: 70vh; overflow-y: auto; padding: 12px 14px 14px;
   border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.18); background: var(--panel); }
-.arrange-panel-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-.arrange-panel-title { margin: 0; font-size: 17px; font-weight: 700; }
-.arrange-panel-action { border: none; background: none; padding: 8px 0 8px 8px; color: var(--accent-text); font: inherit;
-  font-size: 14px; font-weight: 600; cursor: pointer; }
+/* One sheet for the phone (sheets/Sheet.tsx: filter, sort, the task view's pickers), the task view's anatomy:
+   a grabber, a title row (an action leading, the title centred, Done trailing), the 20% scrim. It sits on the
+   keyboard like the task view's sheet (--kb, --vv-h: gestures/sheet.ts keeps them on the root). */
+.sheet-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.2); animation: fade-in .2s var(--ease); }
+.sheet { position: fixed; z-index: 61; left: 0; right: 0; bottom: var(--kb, 0px); max-height: min(80dvh, calc(var(--vv-h, 100dvh) - 24px));
+  display: flex; flex-direction: column; padding: 0 16px; background: var(--app-bg); color: var(--text);
+  /* clip, not hidden: the box never scrolls (a focus can't shift it), only .sheet-body does; the box's own touches stay off the page. */
+  overflow: clip; overscroll-behavior: contain;
+  border-radius: 26px 26px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18); animation: sheet-up .34s var(--ease-sheet); }
+/* .sheet-grabber is the task view's grabber (.tv-grabber). */
+/* The sheet takes the focus as it opens, for VoiceOver and the keyboard; its own box shows no ring (its controls do). */
+.sheet:focus { outline: none; }
+/* Equal sides keep the title centred; a long one ellipsizes before it reaches the buttons. */
+/* The grabber and title row don't scroll; a touch on them is the swipe-down's (sheetClose.ts), never the page's. */
+.sheet-grabber, .sheet-head { touch-action: none; }
+.sheet-head { flex: none; display: grid; grid-template-columns: 1fr minmax(0, max-content) 1fr; align-items: center; gap: 8px; min-height: 44px; }
+.sheet-title { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
+  font-size: calc(17rem / 17); font-weight: 700; }
+.sheet-action, .sheet-done { min-height: 44px; border: none; background: none; padding: 0; color: var(--accent-text); font: inherit;
+  font-size: calc(17rem / 17); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sheet-action { justify-self: start; text-align: left; }
+.sheet-done { justify-self: end; font-weight: 600; }
+.sheet-action:active, .sheet-done:active { opacity: .45; }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sheet > .sheet-body { padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+/* Room for a focused field's ring, which the body's scroll would clip at its sides. */
+.arrange-panel.sheet > .sheet-body { margin: 0 -4px; padding-inline: 4px; }
+/* A field picker as a sheet over the task view: the popover's surface; plain lists get rows with separators. */
+.sheet.picker-sheet { background: var(--bg); }
+.picker-sheet > .sheet-body.menu > .menu-item { padding: 0 4px; border-radius: 0; border-bottom: 1px solid var(--border); }
+.picker-sheet > .sheet-body.menu > .menu-item:last-child { border-bottom: 0; }
+.sheet-body.menu { max-height: none; min-width: 0; }
+.sheet-body.scheduler { width: auto; overflow-x: hidden; overflow-y: auto; }
 .filter-panel { padding-bottom: 4px; }
 .filter-panel .filter-field { margin-top: 4px; }
-.filter-count { margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
+.filter-count { margin: 8px 0 4px; font-size: calc(13rem / 17); color: var(--muted); }
 .filter-save-as { border: none; background: none; padding: 10px 0; color: var(--accent-text); font: inherit; font-weight: 600;
   cursor: pointer; min-height: 44px; }
 .filter-panel .project-input { margin: 4px 0 8px; width: 100%; }
-.sort-section { margin: 12px 0 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.sort-section { margin: 12px 0 4px; font-size: calc(12.5rem / 17); font-weight: 700; color: var(--muted); }
 .sort-list { list-style: none; margin: 0; padding: 0; }
-.sort-row { display: flex; align-items: center; gap: 2px; min-height: 44px; border-bottom: 1px solid var(--border); }
-.sort-name { flex: 1; min-width: 0; font-size: 15px; }
-.sort-dir { border: none; border-radius: 8px; padding: 6px 10px; margin-right: 4px; background: var(--field-fill); color: inherit;
-  font: inherit; font-size: 13.5px; cursor: pointer; }
+.sort-row { position: relative; display: flex; align-items: center; gap: 2px; min-height: 44px; border-bottom: 1px solid var(--border); }
+.sort-name { flex: 1; min-width: 0; font-size: calc(15rem / 17); }
+/* An order level's direction: a pop-up button (iOS's ⌃⌄), its menu over the sheet (HIG step 12, B). */
+.sort-dir { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; border: none; background: none; padding: 0 6px;
+  color: var(--accent-text); font: inherit; font-size: calc(15rem / 17); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sort-dir:active { opacity: .45; }
+.sort-dir-menu { z-index: 62; }
 .sort-icon { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.sort-icon:disabled { opacity: .35; cursor: default; }
-.sort-up svg { transform: rotate(180deg); }
+/* The trailing grip that moves a row (HIG step 12, A). A drag on it is the row's, never the page's scroll. */
+.sort-grip { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; border-radius: var(--r); }
+.sort-grip[aria-disabled="true"] { opacity: .35; cursor: default; }
+.sort-grip:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
+.sort-row.dragging { z-index: 1; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 8px 22px rgba(0,0,0,.18); cursor: grabbing; }
 .sort-add, .sort-choice { display: flex; align-items: center; gap: 6px; border: none; background: none; padding: 10px 0;
-  color: var(--accent-text); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+  color: var(--accent-text); font: inherit; font-size: calc(14.5rem / 17); font-weight: 600; cursor: pointer; }
 .sort-choices { display: flex; flex-direction: column; }
+/* Under the order levels: how the page lists its tasks without them (keel-core's default_order). */
+.sort-default { margin: 8px 0 4px; color: var(--muted); font-size: calc(13rem / 17); line-height: calc(18 / 13); }
 .filter-panel .sort-list li { display: flex; }
 .filter-panel .sort-choice { flex: 1; min-width: 0; text-align: left; }
 .filter-row-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filter-row-query { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 400; }
+/* A saved filter whose query no longer reads: a warning sign, and why on its own line. */
+.filter-panel .sort-choice.filter-row-broken { flex-wrap: wrap; row-gap: 2px; }
+.filter-row-warn { flex: none; display: inline-flex; color: var(--due-overdue); }
+.filter-row-problem { flex-basis: 100%; padding-left: 22px; color: var(--due-overdue); font-weight: 400;
+  font-size: calc(13rem / 17); line-height: calc(18 / 13); }
 .sort-choice { color: inherit; font-weight: 500; border-bottom: 1px solid var(--border); }
 @media (pointer: coarse) {
   .sort-row, .sort-add, .sort-choice { min-height: 44px; }
@@ -1297,26 +1418,37 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 32px); }
 .modal .pop-backdrop { z-index: 64; }
 .modal .popover { z-index: 70; }
-.modal-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.modal-head { display: flex; align-items: center; min-height: 44px; }
 .modal-close { margin-left: auto; }
+/* Settings renders either Back or × (Settings.tsx); Back shows wherever it's rendered. */
+.modal .back-btn { display: inline-flex; }
+/* Settings while it loads (shown after 300ms): the iOS activity indicator under the title, eight spokes
+   fading round (HIG step 18, B2), each placed by its --i. */
+.modal-loading { position: relative; width: 22px; height: 22px; margin: 40px auto 0; animation: spin 1s steps(8) infinite; }
+.modal-loading > i { position: absolute; left: 9.75px; top: 0; width: 2.5px; height: 6.5px; border-radius: 1.25px; background: var(--muted);
+  transform-origin: 1.25px 11px; transform: rotate(calc(var(--i) * 45deg)); opacity: calc(.25 + var(--i) * .107); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.modal-status { text-align: center; margin: 24px 0 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .modal-head .icon-btn { width: 44px; height: 44px; }
 .modal-head svg { width: 24px; height: 24px; }
-.modal-title { margin: 0 0 16px; font-size: 34px; line-height: 41px; font-weight: 700; }
-.modal-section { margin: 16px 0 6px; padding: 0 16px; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--secondary); }
+.modal-title { margin: 0 0 16px; font-size: min(34rem / 17, 40px); line-height: calc(41 / 34); font-weight: 700; }
+.modal-section { margin: 16px 0 6px; padding: 0 16px; font-size: calc(14rem / 17); line-height: calc(19 / 14); font-weight: 600; color: var(--secondary); }
 .settings-card { background: var(--bg); border-radius: var(--r-card); padding: 2px 0; }
-.settings-card .setting-group { padding: 0; }
-.settings-card .chip-btn { height: auto; border: none; background: none; color: var(--secondary); font-size: 15px; padding: 0; }
+.settings-card .chip-btn { height: auto; border: none; background: none; color: var(--secondary); font-size: min(15rem / 17, 22px); padding: 0; }
 .settings-card .chip-btn .icon { display: none; }
 .settings-card .chip-btn .chip-caret .icon { display: inline-flex; }
 .settings-card .upcoming-list, .settings-card .upcoming-empty, .settings-card .import-results, .settings-card .setting-warning { margin-left: 16px; margin-right: 16px; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 16px; }
-.setting-text { min-width: 0; }
-.setting-name { font-size: 16px; }
-.setting-hint { font-size: 14px; line-height: 19px; color: var(--secondary); margin-top: 2px; }
-.setting-warning { margin: 8px 0 4px; padding: 8px 10px; border-radius: var(--r); font-size: 12.5px;
+.setting-text { display: flex; align-items: center; min-width: 0; }
+.setting-name { min-width: 0; font-size: calc(16rem / 17); }
+.setting-hint { font-size: calc(14rem / 17); line-height: calc(19 / 14); color: var(--secondary); margin-top: 2px; }
+.setting-warning { margin: 8px 0 4px; padding: 8px 10px; border-radius: var(--r); font-size: calc(12.5rem / 17);
   background: var(--p1-bg); color: var(--p1); }
+.setting-warning .setting-link { display: block; min-height: 44px; margin-top: 4px; padding: 0; border: none; background: none;
+  color: var(--p1); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .setting-group { transition: opacity .16s var(--ease); }
-.setting-group.disabled { opacity: .45; pointer-events: none; }
+.setting-group.disabled { opacity: .45; }
 .switch { position: relative; width: 40px; height: 24px; flex-shrink: 0; border: none; border-radius: 999px;
   background: var(--border-strong); cursor: pointer; padding: 0; transition: background-color .18s var(--ease); }
 .switch .knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
@@ -1324,20 +1456,30 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .switch.on { background: var(--accent); }
 .switch.on .knob { transform: translateX(16px); }
 .upcoming-list { list-style: none; margin: 6px 0 0; padding: 0; }
-.upcoming-list li { display: flex; gap: 12px; padding: 6px 0; font-size: 13px; }
+.upcoming-list li { display: flex; gap: 12px; padding: 6px 0; font-size: calc(13rem / 17); }
 .upcoming-when { width: 110px; flex-shrink: 0; color: var(--due-today); font-variant-numeric: tabular-nums; }
 .upcoming-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .upcoming-empty { padding: 8px 0; }
 .file-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; flex-shrink: 0; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file-btn.busy { opacity: .6; }
-.import-results { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; }
+.import-results { list-style: none; margin: 6px 0 0; padding: 0; font-size: calc(13rem / 17); }
 .import-results li { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
 .import-results li.ok .icon { color: var(--accent); }
 .import-results li.bad { color: var(--due-overdue); }
-.modal-foot { display: flex; gap: 8px; align-items: flex-start; margin: 16px 16px 0; font-size: 13px;
-  color: var(--muted); line-height: 17px; }
-.modal-foot .icon { flex-shrink: 0; margin-top: 1px; }
+/* A card's footer (HIG grouped list): what its settings do, under the card, inset like the heading. */
+.setting-foot { margin: 6px 0 0; padding: 0 16px; font-size: calc(13rem / 17); line-height: calc(18 / 13); color: var(--secondary); }
+/* The next card in the same section starts a gap below the footer. */
+.setting-foot + .setting-group { margin-top: 16px; }
+/* The ⓘ beside a setting's name: the ring is the button, and its 44 pt target reaches past it without taking room. */
+.info-btn { position: relative; display: inline-flex; flex-shrink: 0; margin-left: 8px; padding: 0; border: none; background: none;
+  color: var(--accent-text); cursor: pointer; }
+.info-btn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.info-dot { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; border-radius: 50%;
+  border: 1.5px solid currentColor; font-size: calc(12rem / 17); font-weight: 700; line-height: 1; }
+.popover.info-tip { width: 280px; max-width: calc(100vw - 32px); padding: 12px 14px; font-size: calc(15rem / 17);
+  line-height: calc(20 / 15); color: var(--text); }
+.info-tip-title { display: block; margin-bottom: 2px; font-weight: 600; }
 
 /* Scrollbars: thin and rounded */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -1349,18 +1491,18 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .modal-scrim { padding: 8vh 12px 12px; }
   .modal { width: 560px; max-width: 100%; height: auto; max-height: 84vh; padding: 16px 24px 24px; border-radius: 24px;
     box-shadow: var(--shadow-lg); animation: pop-in .2s var(--ease); }
-  .modal .back-btn { display: none; }
-  .modal-title { font-size: 24px; line-height: 29px; }
-  .modal-section { font-size: 13px; line-height: 18px; padding: 0 12px; margin-top: 16px; }
+  .modal-title { font-size: min(24rem / 17, 40px); line-height: calc(29 / 24); }
+  .modal-section { font-size: calc(13rem / 17); line-height: calc(18 / 13); padding: 0 12px; margin-top: 16px; }
   .settings-card { border-radius: 16px; }
   .setting-row { min-height: 36px; padding: 6px 12px; }
-  .setting-name { font-size: 14px; }
-  .setting-hint { font-size: 13px; line-height: 18px; }
+  .setting-name { font-size: calc(14rem / 17); }
+  .setting-hint { font-size: calc(13rem / 17); line-height: calc(18 / 13); }
+  .setting-foot { padding: 0 12px; }
 }
-/* Narrow windows and phones: the sidebar becomes a slide-over drawer (opened
-   by the header's hamburger) and the main pane goes full-bleed. */
+/* Phones (700px and below): the main pane goes full-bleed and a tab bar takes
+   the sidebar's place; the sidebar is the Browse tab's page (HIG step 14). */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-/* Settings leaving on the phone: it slides right, the pace of the drawer sliding in (Settings.tsx waits .26s). */
+/* Settings leaving on the phone: it slides right in .26s (Settings.tsx waits that long). */
 @keyframes settings-out { to { transform: translateX(100%); } }
 @keyframes scrim-out { to { opacity: 0; } }
 @media (max-width: 899px) {
@@ -1368,41 +1510,56 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .modal-scrim.leaving .modal { animation: settings-out .26s var(--ease) forwards; }
 }
 @media (max-width: 700px) {
-  .sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; width: min(360px, 88vw);
-    background: var(--app-bg); box-shadow: var(--shadow-lg);
-    padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + max(env(safe-area-inset-bottom), var(--keyboard-inset, 0px)));
-    transform: translateX(-100%); visibility: hidden;
-    transition: transform .26s var(--ease), visibility 0s linear .26s; }
-  .app.drawer-open .sidebar { transform: none; visibility: visible; transition: transform .26s var(--ease); }
-  .drawer-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); animation: fade-in .2s var(--ease); }
-  /* Parallax: the page sits a little to the right while the drawer is open
-     and glides back as it closes (`translate`, so it composes with the
-     fade-in's animation). */
-  .content { transition: translate .26s var(--ease); }
-  .app.drawer-open .content { translate: 28px 0; }
-  /* Dragged (drawerDrag.ts) sets the styles itself, with a dimming layer of its own; React's scrim waits. */
-  .app[data-drawer-drag] .drawer-scrim:not(.drag-dim) { display: none; }
-  /* Opened by a drag, it stays open: the scrim must not play its fade-in again (it would flicker). */
-  .app[data-drawer-rest] .drawer-scrim { animation: none; }
+  /* Browse: the sidebar's sections in the page's list; the list scrolls, and a
+     focused field gets the keyboard's height as room (drawerKeyboard.ts). */
+  .sidebar.browse { width: auto; padding: 4px 0 var(--keyboard-inset, 0px); background: none; overflow: visible; }
+  .sidebar.browse > .nav-card:last-child { margin-top: 24px; }
+  .sidebar.browse .browse-settings { width: 100%; border: none; background: none; font: inherit; color: inherit; text-align: left; }
+  /* The tab bar (shell/TabBar.tsx): a capsule floating over the list, and
+     Search round at its end. Under the task view, sheets, menus, pickers, the
+     long-press dim and Settings; hidden while the keyboard is up. */
+  .tab-bar { position: fixed; z-index: 18; left: 0; right: 0; bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px));
+    height: 62px; pointer-events: none; }
+  .tab-bar[hidden] { display: none; }
+  .tab-tabs, .tab-search { position: absolute; top: 0; bottom: 0; pointer-events: auto;
+    background: color-mix(in srgb, var(--bg) 94%, transparent); border: 1px solid color-mix(in srgb, var(--text) 8%, transparent); box-shadow: var(--shadow-md);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .tab-tabs { left: 14px; right: 82px; display: flex; padding: 4px; border-radius: 31px; }
+  .tab-search { right: 14px; width: 62px; padding: 0; border-radius: 50%; color: var(--icon); display: flex; align-items: center; justify-content: center; }
+  .tab-btn { flex: 1 1 0; min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    padding: 0; border: none; border-radius: 27px; background: none; color: var(--icon); font: inherit; }
+  .tab-btn svg, .tab-search svg { width: 24px; height: 24px; }
+  .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: min(11rem / 17, 11px); line-height: calc(13 / 11); font-weight: 500; letter-spacing: -.02em; }
+  .tab-btn.on, .tab-search.on { background: var(--active-tint); color: var(--active-text); }
+  .tab-btn, .tab-search { -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  .tab-btn:active > *, .tab-search:active > * { opacity: .45; }
+  /* The + sits 14px above the bar, and the list ends clear of both. */
+  .fab { right: 16px; bottom: calc(max(8px, env(safe-area-inset-bottom) - 10px) + 62px + 14px); }
   /* Search dragged in (searchDrag.ts): once it has landed its screen sits at --push px from the left edge, over the copy of the page it leaves; "settle" runs the rest at the slide's pace. */
   .app[data-push-drag] .main:has(.search-input) { transform: translateX(var(--push, 100%)); box-shadow: -10px 0 30px rgba(0,0,0,.25); }
   .app[data-push-drag="settle"] .main:has(.search-input) { transition: transform .36s var(--ease-sheet); }
-  .menu-btn, .back-btn { display: inline-flex; }
-  .view-head:has(.back-btn) .view-title { display: none; }
+  .back-btn { display: inline-flex; }
   .main { margin: 0; border-radius: 0; box-shadow: none; }
   .list-body { padding: 0 16px 80px; }
+  .list-scroll.fab-room > .list-body { padding-bottom: 244px; }
   .view-head { padding: calc(10px + env(safe-area-inset-top)) 16px 0; }
   /* The icons get a row, menu to the left and the rest to the right, and the
      title gets the full width beneath. The toggle is its icon alone, sized
      like the search beside it. */
   .view-head { flex-wrap: wrap; row-gap: 0; }
   .view-head .view-title { order: 1; flex-basis: 100%; }
-  .menu-btn, .back-btn { margin-right: auto; }
+  .back-btn { margin-right: auto; }
+  .head-row { display: block; width: 0; height: 44px; }
+  /* A tab's first page has no button on the left: its icons keep to the right. */
+  .view-head { justify-content: flex-end; }
   .view-toggle { justify-content: center; width: 44px; height: 44px; padding: 0; margin-right: -12px; }
   .view-toggle svg { width: 24px; height: 24px; }
   .view-toggle-label { display: none; }
   .arrange-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; }
   .arrange-btn svg { width: 24px; height: 24px; }
+  /* With no ••• beside it (Today, Inbox, Upcoming), View options is the last icon and keeps the •••'s edge. */
+  .view-head:not(:has(.view-more)) .view-options { margin-right: -12px; }
   .section-title, .section-name { padding-left: 8px; padding-right: 8px; }
   .streak-panel { margin-left: 0; }
   /* Editor: chips wrap, pickers stay on screen, the footer sticks to the bottom. */
@@ -1420,8 +1577,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .icon-btn:active, .view-toggle:active, .tv-round:active { transform: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  /* iOS keeps its activity indicator turning under Reduce Motion; a still ring reads as broken. */
+  .modal-loading { animation: spin 1.6s steps(8) infinite !important; }
 }
 /* Touch: tapped controls keep WebKit's sticky :hover, so hover styles are
    mouse-only (above); a brief press state gives touch its feedback. */
@@ -1469,6 +1627,14 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 }
 @media (pointer: coarse) { .check .icon svg.done-mark { width: 16px; height: 16px; } }
 
+/* Settings → Appearance → Theme: a segmented control, under its name when they don't fit side by side. */
+.theme-setting { flex-wrap: wrap; }
+.theme-choices { display: flex; flex-shrink: 0; margin-left: auto; min-width: 0; margin-block: 0; margin-right: 0; border: none; padding: 2px; border-radius: var(--r-md); background: var(--field-fill); }
+.theme-choice { min-height: 32px; padding: 0 12px; border: none; border-radius: calc(var(--r-md) - 2px); background: transparent;
+  color: var(--secondary); font: inherit; font-weight: 600; cursor: pointer; }
+.theme-choice.chosen { background: var(--segment-on); color: var(--text); box-shadow: var(--shadow-sm); }
+@media (pointer: coarse) { .theme-choice { min-height: 44px; padding: 0 14px; } }
+
 /* Settings → Appearance → Completion mark. */
 .completion-setting { flex-wrap: wrap; gap: 12px; }
 .mark-choices { display: flex; gap: 8px; }
@@ -1478,7 +1644,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .mark-dot { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff;
   display: flex; align-items: center; justify-content: center; }
 .mark-dot svg { width: 17px; height: 17px; }
-.mark-name { font-size: 12px; }
+.mark-name { font-size: min(12rem / 17, 22px); }
 /* Days a task repeats on, ringed like Todoist's. */
 .cal-day.repeat-day:not(.selected) { outline: 1.5px dashed var(--muted); outline-offset: -3px; }
 /* Calendar: the selected day takes its due color (like the chip and the
@@ -1489,7 +1655,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .cal-day.selected.sel-week { background: var(--due-week); }
 .cal-day.selected.sel-later { background: var(--accent); }
 .cal-title.chooser { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px;
-  border: none; border-radius: var(--r); background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+  border: none; border-radius: var(--r); background: transparent; color: inherit; font: inherit; font-size: min(17rem / 17, 22px); font-weight: 600; cursor: pointer; }
 .cal-title.chooser.open .icon { transform: rotate(180deg); }
 .cal-title.chooser.open { color: var(--accent-text); }
 .wheel { position: relative; display: flex; height: 180px; margin: 4px 0 8px;
@@ -1501,7 +1667,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   scrollbar-width: none; overscroll-behavior: contain; }
 .wheel-col::-webkit-scrollbar { display: none; }
 .wheel-item { height: 36px; line-height: 36px; text-align: center; scroll-snap-align: center; cursor: pointer;
-  font-size: 16px; color: var(--text); }
+  font-size: min(16rem / 17, 22px); color: var(--text); }
 .wheel-item.on { font-weight: 600; }
 /* The looping month wheel: twelve rows that WHEEL_JS moves around the band. */
 .wheel-col.loop { overflow: hidden; padding: 0; touch-action: none; cursor: grab; user-select: none; }
@@ -1511,31 +1677,37 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
    creation pickers"). Last in the file so these win over the rules above. */
 @media (pointer: coarse) {
   .popover { width: calc(100vw - 16px); max-width: none; min-width: 0; padding: 12px; border-radius: 24px; animation: fade-in .16s var(--ease); }
-  .tv-head-actions .popover:not(.streak-pop) { width: auto; min-width: 210px; }
   .popover.row-menu { width: 240px; }
-  .row-menu .confirm-text { font-size: 15px; }
-  .row-menu .menu-item { min-height: 44px; font-size: 16px; }
+  .popover.action-menu { width: 250px; padding: 8px; }
+  .row-menu .confirm-text { font-size: calc(15rem / 17); }
+  .row-menu .menu-item { min-height: 44px; font-size: calc(16rem / 17); }
+  .action-menu .menu-item { min-height: 44px; font-size: calc(17rem / 17); }
+  .action-menu .menu-icon svg { width: 20px; height: 20px; }
   /* Delete and Cancel are full tap targets, here and in the forms and section rows that share them. */
   .confirm-actions { gap: 8px; }
-  .confirm-actions .btn { min-height: 44px; padding: 0 18px; font-size: 15px; }
+  .confirm-actions .btn { min-height: 44px; padding: 0 18px; font-size: calc(15rem / 17); }
   .row-menu .confirm-text { margin-bottom: 12px; }
   .row-menu .confirm-actions .btn { flex: 1; }
-  .task-view > .pop-backdrop { background: rgba(0,0,0,.2); animation: fade-in .2s var(--ease); }
+  /* A picker or streak popover dims the view; the ••• menu doesn't (only a long press dims). */
+  .task-view > .pop-backdrop.dim { background: rgba(0,0,0,.2); animation: fade-in .2s var(--ease); }
   .scheduler { padding: 12px; }
   .sched-head .icon-btn { width: 44px; height: 44px; }
   .menu-check svg { width: 20px; height: 20px; }
   .menu-icon svg { width: 18px; height: 18px; }
-  .scheduler .menu-item { font-size: 17px; }
-  .scheduler .menu-hint { font-size: 15px; }
-  .cal-dow { font-size: 14px; font-weight: 600; padding: 0 0 4px; }
-  .wheel-item { font-size: 17px; }
-  .menu-item { font-size: 16px; border-radius: 14px; padding: 0 12px; min-height: 44px; }
-  .menu-hint { font-size: 14px; }
-  .label-color-name { font-size: 16px; min-height: 44px; padding: 0 12px; }
-  .cal-day { position: relative; width: 40px; height: 40px; font-size: 16px; }
+  .scheduler .menu-item { font-size: calc(17rem / 17); }
+  .scheduler .menu-hint { font-size: calc(15rem / 17); }
+  .cal-dow { font-size: min(14rem / 17, 22px); font-weight: 600; padding: 0 0 4px; }
+  .wheel-item { font-size: min(17rem / 17, 22px); }
+  .menu-item { font-size: calc(16rem / 17); border-radius: 14px; padding: 0 12px; min-height: 44px; }
+  .menu-hint { font-size: calc(14rem / 17); }
+  .label-color-name { font-size: calc(16rem / 17); min-height: 44px; padding: 0 12px; }
+  /* The Reminders picker's other rows sit in its choices' 44 pt rhythm (step 13). */
+  .reminder-item { min-height: 44px; font-size: calc(16rem / 17); }
+  .reminder-pop .label-empty { font-size: calc(13rem / 17); padding: 8px 12px 4px; }
+  .cal-day { position: relative; width: 40px; height: 40px; font-size: min(16rem / 17, 22px); }
   .cal-day::after { content: ''; position: absolute; inset: -2px; }
   .sched-time { min-height: 44px; padding: 0 12px; border-top: none; }
-  .sched-row-label { font-size: 16px; }
+  .sched-row-label { font-size: min(16rem / 17, 22px); }
   /* The deadline's calendar, above the keyboard: smaller days, and on a phone
      with less room its weeks give way before the picker has to scroll. */
   .scheduler-compact { display: flex; flex-direction: column; }
@@ -1546,23 +1718,106 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .scheduler-compact .cal-day { width: 36px; height: 36px; }
 }
 /* The phone's header: as the list scrolls, the title rides up into the top row
-   at 20px (20/34 of its size), between the menu and the icons, and the header
+   at 20px (20/34 of its size), beside Back where there is one (a page opened
+   from Browse) and before the icons, and the header
    shrinks with it. It lies over the list, so the list never resizes under a
    finger. --head-collapse and --title-move come from headScroll.ts, whose distance
-   is --title-row. */
+   is --title-row. Dynamic Type: the row is as tall for the title as 42px is for
+   34px, and headScroll.ts measures the title for --title-lift (how far it rises)
+   and --title-scale-to (its size in the top row); the fallbacks are the default. */
 @media (max-width: 700px) and (pointer: coarse) {
-  .content { --title-row: 42px; --head-top: calc(10px + env(safe-area-inset-top) + 44px); --head-h: calc(var(--head-top) + var(--title-row)); }
-  .content:has(.back-btn) { --title-row: 0px; }
+  .content { --title-row: calc(min(34rem / 17, 40px) * 42 / 34); --head-top: calc(10px + env(safe-area-inset-top) + 44px); --head-h: calc(var(--head-top) + var(--title-row)); }
   .view-head { position: absolute; top: 0; left: 0; right: 0; max-width: none; align-content: flex-start;
     height: calc(var(--head-top) + var(--title-row) * (1 - var(--head-collapse, 0))); }
   .view-head .view-title { will-change: translate, scale;
-    transform-origin: left top; translate: calc(var(--title-move, 0) * 36px) calc(var(--title-move, 0) * -34px);
-    scale: calc(1 - var(--title-move, 0) * 0.412); }
+    transform-origin: left top; translate: calc(var(--title-move, 0) * var(--title-shift, 0px)) calc(var(--title-move, 0) * var(--title-lift, 34px) * -1);
+    scale: calc(1 - var(--title-move, 0) * (1 - var(--title-scale-to, 0.5882)));
+    /* Collapsed, it ends 8px before the first icon (headScroll.ts titleTrim). It narrows once, halfway
+       up (round), not every frame: each width change makes useTitleFit cut the words again. Narrowed,
+       it keeps to the left edge, not the end the header's rows are justified to. */
+    max-width: calc(100% - round(var(--title-move, 0), 1) * var(--title-trim, 0px)); margin-right: auto; }
+  .view-head:has(.back-btn) { --title-shift: 36px; }
   .list-body { padding-top: var(--head-h); }
 }
 
+/* A page with no line under its title (a project, the Inbox, a label) starts its tasks (or its empty state) as far below the
+   title as Today's date line leaves them (.view-sub's margin), not right against it: on the phone since step 4, at every width since step 15. */
+.list-body > :is(.task-card, [data-drop-zone], .presence):first-child { margin-top: 12px; }
+
 /* Arranged pages (filter and sort): a sub-heading under a title line, and the empty filter. */
-.arrange-sub { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+.arrange-sub { display: inline-flex; align-items: center; gap: 4px; font-size: min(12.5rem / 17, 22px); font-weight: 600;
   padding: 4px 10px 5px; color: var(--tint, var(--secondary)); }
 .arrange-sub .icon { width: 13px; height: 13px; }
 .arrange-empty { padding: 0 10px; margin: 8px 0 4px; }
+
+/* Dynamic Type on touch: icons that sit in text, and the check circle (plan
+   docs/superpowers/plans/2026-11-13-dynamic-type.md). Each is today's size at the
+   default text size. Icons beside badge (14px) or pill (15px) text stop where that
+   text stops (22px); beside body text at 28px. The check circle grows with the
+   title from 26 to 44px and keeps its place on the title's first line. Last in the
+   file so it wins over the px sizes above. */
+@media (pointer: coarse) {
+  .task-body :is(.due, .task-label-group, .task-repeat) svg { width: min(12rem / 17, 18.8571px); height: min(12rem / 17, 18.8571px); }
+  .task-deadline svg { width: min(14rem / 17, 22px); height: min(14rem / 17, 22px); }
+  /* The dashed circle and the ring are 15px; the check circle (all done) 16px. */
+  .subtask-icon svg { width: min(15rem / 17, 23.5714px); height: min(15rem / 17, 23.5714px); }
+  .subtask-icon[data-progress="all"] svg { width: min(16rem / 17, 25.1429px); height: min(16rem / 17, 25.1429px); }
+  .reminder-tag svg { width: min(14rem / 17, 22px); height: min(14rem / 17, 22px); }
+  .tv-field-btn svg { width: min(20rem / 17, 28px); height: min(20rem / 17, 28px); }
+  .tv-field-btn .tv-streak-stat svg { width: min(16rem / 17, 23.4667px); height: min(16rem / 17, 23.4667px); }
+  .tv-sub .card-chev svg { width: min(16rem / 17, 28px); height: min(16rem / 17, 28px); }
+  .on-keyboard .chip-btn svg,
+  .on-keyboard .chip-btn .chip-icon[class*="pri-"] svg, .on-keyboard .chip-btn .chip-icon[class*="loc-"] svg, .on-keyboard .chip-btn .pill-tag svg { width: min(16rem / 17, 23.4667px); height: min(16rem / 17, 23.4667px); }
+  .task-title .streak svg { width: min(16rem / 17, 27.0769px); height: min(16rem / 17, 27.0769px); }
+  .check { width: clamp(26px, 26rem / 17, 44px); height: clamp(26px, 26rem / 17, 44px); min-width: clamp(26px, 26rem / 17, 44px); }
+  .check .icon svg.done-mark { width: calc(clamp(26px, 26rem / 17, 44px) * 16 / 26); height: calc(clamp(26px, 26rem / 17, 44px) * 16 / 26); }
+  /* The row title's first line is 23rem / 17 tall (23px at the default). */
+  .task-row > .check { margin-top: max(0px, calc((23rem / 17 - clamp(26px, 26rem / 17, 44px)) / 2)); }
+  /* The task view's title line; today the check sits 2.5px under its centre (4px down). */
+  .tv-titleline .check { margin-top: max(0px, calc((min(24rem / 17, 40px) * 29 / 24 - clamp(26px, 26rem / 17, 44px)) / 2 + 2.5px)); }
+  /* The 360px panel at 900px and up (an iPad) starts from its own smaller icons. */
+  @media (min-width: 900px) {
+    .tv-field-btn svg { width: min(18rem / 17, 28px); height: min(18rem / 17, 28px); }
+    .tv-field-btn .tv-streak-stat svg { width: min(14rem / 17, 23.6923px); height: min(14rem / 17, 23.6923px); }
+  }
+}
+
+/* Dynamic Type on touch: rows that reflow above the default text size. Each rule
+   is behind data-text-size (web/src/shell/textSize.ts), which is unset at the
+   default size and below, so those keep today's layout: "large" above the
+   default, "ax" from the first accessibility size. */
+@media (pointer: coarse) {
+  /* Badges wrap at their own size; the project moves down instead of becoming "In…". */
+  [data-text-size] :is(.task-when, .task-bottom) { flex-wrap: wrap; row-gap: 2px; }
+  [data-text-size] :is(.task-when, .task-bottom, .task-label-items) { white-space: normal; }
+  [data-text-size] .task-label-items { overflow: visible; }
+  [data-text-size] .task-label-group { white-space: nowrap; }
+  [data-text-size] :is(.task-bottom .row-shrink, .task-row > .task-project) { flex-shrink: 0; max-width: 100%; }
+  /* Pills on the keyboard grow taller instead of clipping their text. */
+  [data-text-size] .on-keyboard .chip-btn { height: auto; min-height: 44px; }
+  /* Sub-task rows: the check on the title's first line (Inter's normal line height is 1.21)... */
+  [data-text-size] .tv-sub { align-items: flex-start; }
+  [data-text-size] .tv-sub > .check { margin-top: max(0px, calc((16rem / 17 * 1.21 - clamp(26px, 26rem / 17, 44px)) / 2)); }
+  /* ...and at accessibility sizes the "0 of 1" count under the title, the chevron on the right. */
+  [data-text-size="ax"] .tv-sub-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; }
+  [data-text-size="ax"] .tv-sub-body > :not(.card-chev) { grid-column: 1; }
+  [data-text-size="ax"] .tv-sub-body > .card-chev { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  /* The streak's best and goal move under "0 day streak" rather than squeezing it. */
+  [data-text-size="ax"] .tv-field-btn.tv-streak { flex-wrap: wrap; row-gap: 4px; }
+  /* The task view's "+ Field" pills: centred, so the slot's line box doesn't stretch one. */
+  [data-text-size] :is(.tv-pills, .tv-pill-slot, .tv-pill-slot > .chip-wrap) { align-items: center; }
+  [data-text-size] .tv-pill-slot > .chip-wrap { display: flex; }
+  /* The completion marks wrap on a narrow screen. */
+  [data-text-size] .mark-choices { flex-wrap: wrap; }
+  /* A long name breaks inside its column rather than running under the switch. */
+  [data-text-size="ax"] .setting-name { overflow-wrap: anywhere; hyphens: auto; }
+  /* Settings rows with a menu put its value under the name; a switch stays beside it. */
+  [data-text-size="ax"] .setting-row:not(:has(> .switch)) { flex-direction: column; align-items: flex-start; gap: 4px; }
+  /* Stacked, the menu's chip keeps its own 44 pt rather than reaching over the name above it. */
+  [data-text-size="ax"] .settings-card .chip-btn { margin-block: 0; }
+  /* The ⓘ's note takes the width, like the other popovers on touch, so large text keeps its lines. */
+  [data-text-size="ax"] .popover.info-tip { width: calc(100vw - 16px); max-width: none; }
+}
+
+/* A sub-task row in the task view whose menu is open (SubtaskRow): held in the hover color. */
+.tv-sub[data-lifted] { background: var(--hover); }

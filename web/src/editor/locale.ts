@@ -1,19 +1,18 @@
-// What the device says about itself, as the pickers need it.
+// What the device says about itself, as the pickers need it. Which day the
+// calendar starts on is keel-core's call (`weekStartDay`); this only reports.
 
 type WeekInfo = { firstDay?: number } | undefined;
 type LocaleWithWeek = Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo };
 
 /**
- * The locale's first day of the week, 1 (Monday) … 7 (Sunday): the calendar's
- * first column. Without week info it's Sunday; only Sunday and Saturday
- * change it from Monday (`pickers::provide_week_start` and `week_start`).
+ * The region's first day of the week as Intl reports it, 1 (Monday) … 7
+ * (Sunday); 7 without week info, as the Dioxus app read it.
  */
-export function weekStart(): number {
+export function regionFirstDay(): number {
   try {
     const l = new Intl.Locale(navigator.language || "en-US") as LocaleWithWeek;
-    const day = (l.getWeekInfo ? l.getWeekInfo() : l.weekInfo)?.firstDay ?? 7;
-    return day === 7 || day === 6 ? day : 1;
+    return (l.getWeekInfo ? l.getWeekInfo() : l.weekInfo)?.firstDay ?? 7;
   } catch {
-    return 1;
+    return 7;
   }
 }

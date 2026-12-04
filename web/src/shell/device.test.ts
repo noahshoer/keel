@@ -1,5 +1,13 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { isTouch, NARROW_QUERY, prefersReducedMotion, WIDE_MIN, WIDE_QUERY } from "./device";
+import {
+  isTouch,
+  NARROW_QUERY,
+  prefersReducedMotion,
+  TAB_MAX,
+  TAB_QUERY,
+  WIDE_MIN,
+  WIDE_QUERY,
+} from "./device";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -30,6 +38,8 @@ it("names the width breakpoint once", () => {
   expect(WIDE_MIN).toBe(900);
   expect(WIDE_QUERY).toBe("(min-width: 900px)");
   expect(NARROW_QUERY).toBe("(max-width: 899px)");
+  expect(TAB_MAX).toBe(700);
+  expect(TAB_QUERY).toBe("(max-width: 700px)");
 });
 
 it("isTouch follows a coarse pointer, and is false without matchMedia", () => {

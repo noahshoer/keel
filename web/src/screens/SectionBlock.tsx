@@ -2,28 +2,21 @@
 // "+ Add section" below the last one (crates/ui/src/main.rs `SectionBlock`,
 // `AddSection`). Forms opened by a tap focus their field inside the tap, so
 // iOS raises the keyboard.
-import {
-  type FormEvent,
-  type MutableRefObject,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type FormEvent, type MutableRefObject, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Loaded } from "../app/load";
-import type { CardMode, Id, Reminder, Section, Task } from "../bindings";
-import { blankValues, cards } from "../core";
+import type { Card, Id, Reminder, Section, Task } from "../bindings";
+import { blankValues } from "../core";
 import { AddTask } from "../editor/AddTask";
 import { TASK_DROP } from "../gestures/drag";
 import { addSection, addSectionGetId, deleteSection, moveTask, renameSection } from "../ipc/actions";
+import { AddRow } from "../lists/AddRow";
 import { CardList } from "../lists/CardList";
 import { DropZone } from "../lists/DropZone";
-import { locationsOf } from "../lists/rowLayout";
-import { ShowSubtasksContext } from "../lists/showSubtasks";
+import { locationsOf, type RowPage } from "../lists/rowLayout";
 import { useCloseOnClickOutside } from "../shell/clickOutside";
-import { PlusIcon } from "../shell/icons";
+import { closeAndFocus } from "../shell/focus";
+import { sectionQuestion } from "../shell/listActions";
 import { RowMenu } from "../shell/RowMenu";
 import { ViewMenu } from "./ViewMenu";
 
@@ -31,23 +24,24 @@ type Mode = "normal" | "renaming";
 
 export function SectionBlock({
   section,
-  tasks,
+  cards,
+  count,
   all,
-  shape,
-  mode: listMode,
+  page,
   loaded,
   today,
   reminders,
   onChanged,
 }: {
   section: Section;
-  tasks: Task[];
-  /** Every task, for the cards' sub-task counts. */
+  /** The section's cards, as keel-core draws the page (`pageCards`). */
+  cards: Card[];
+  /** What its header shows: the cards drawn. */
+  count: number;
+  /** Every task, for the rows' locations. */
   all: Task[];
-  /** The page's arrangement, when it has one: filters and orders the section's tasks. */
-  shape?: ((tasks: Task[]) => Task[]) | null;
-  /** How the page draws its cards, when not the section's own (a filtered page draws matches under their parents). */
-  mode?: CardMode;
+  /** What the page says about where its tasks are. */
+  page: RowPage;
   /** The lists the section's "+ Add task" editor picks from. */
   loaded: Pick<Loaded, "projects" | "sections" | "labels">;
   today: string;
@@ -57,22 +51,8 @@ export function SectionBlock({
   const [mode, setMode] = useState<Mode>("normal");
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const { show: showSubtasks } = useContext(ShowSubtasksContext);
-  const cardMode = showSubtasks ? "Grouped" : "TopLevel";
-  const list = cards(shape ? shape(tasks) : tasks, all, listMode ?? cardMode, today);
-  // What the section shows: its top-level tasks (sub-tasks go with them).
-  const count = list.length;
-  // Deleting removes everything in the section, whatever the page's filter hides. Worked out
-  // once per change to the section, not on every keystroke of a filter draft.
-  const filtered = !!shape;
-  const total =
-    useMemo(
-      () => (filtered ? cards(tasks, all, cardMode, today).length : null),
-      [filtered, tasks, all, cardMode, today],
-    ) ?? count;
-
   const row = useRef<HTMLDivElement>(null);
-  const warning = `Delete section “${section.name}” and its ${total} ${total === 1 ? "task" : "tasks"}?`;
+  const warning = sectionQuestion(section, { all, sections: loaded.sections });
   const remove = () => {
     deleteSection(section.id).then(onChanged, onChanged);
   };
@@ -121,13 +101,14 @@ export function SectionBlock({
             onEdit={startRename}
             onDelete={remove}
           />
-          <RowMenu row={row} warning={warning} onEdit={startRename} onDelete={remove} />
+          <RowMenu row={row} label={section.name} warning={warning} onEdit={startRename} onDelete={remove} />
         </div>
       )}
       <CardList
-        cards={list}
+        cards={cards}
         today={today}
         locations={locationsOf(all, loaded.projects, loaded.sections)}
+        page={page}
         labels={loaded.labels}
         reminders={reminders}
         onChanged={onChanged}
@@ -162,7 +143,7 @@ export function AddSection({
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  const row = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLButtonElement>(null);
   // A click outside the field puts the row back, and drops what was typed.
   useCloseOnClickOutside(form, () => {
     setOpen(false);
@@ -207,21 +188,15 @@ export function AddSection({
   }, [opener]);
   if (!open) {
     return (
-      // biome-ignore lint/a11y/useKeyWithClickEvents: the Dioxus divider is a plain div; keyboard users have the section forms.
-      // biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI (app.css styles it).
-      <div
+      <AddRow
         ref={row}
         className="add-section-row"
+        label="Add section"
         data-drop-zone=""
         data-drop-new=""
         data-drop-project={projectId}
         onClick={openField}
-      >
-        <span className="plus">
-          <PlusIcon size={14} />
-        </span>
-        Add section
-      </div>
+      />
     );
   }
   return (
@@ -238,9 +213,11 @@ export function AddSection({
             ? addSection(projectId, n)
             : addSectionGetId(projectId, n).then((id) => moveTask(task, projectId, id));
         made.then(() => {
-          setName("");
-          setOpen(false);
-          setWaiting(null);
+          closeAndFocus(() => {
+            setName("");
+            setOpen(false);
+            setWaiting(null);
+          }, row);
           onChanged();
         }, onChanged);
       }}
@@ -252,10 +229,11 @@ export function AddSection({
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            setOpen(false);
-            setWaiting(null);
-          }
+          if (e.key === "Escape")
+            closeAndFocus(() => {
+              setOpen(false);
+              setWaiting(null);
+            }, row);
         }}
       />
       {waiting !== null ? (

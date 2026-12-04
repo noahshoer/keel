@@ -65,4 +65,5 @@ export interface Commands {
   test_notification: { args: NoArgs; ret: null };
   hold_page_scroll: { args: HoldPageScrollArgs; ret: null };
   haptic: { args: HapticArgs; ret: null };
+  open_app_settings: { args: NoArgs; ret: null };
 }

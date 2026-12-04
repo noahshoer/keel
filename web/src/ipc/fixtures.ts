@@ -163,10 +163,10 @@ export const tasks: Task[] = [
 // Hand-written view results: "what keel-core would return for this data".
 // The mock never computes a view; it looks these ids up.
 export const viewIds = {
-  /** Today: the overdue task, then the two due today. */
-  today: ["t-taxes", "t-laundry", "t-sheets"],
+  /** Today: the overdue task, then the three due today. */
+  today: ["t-taxes", "t-laundry", "t-sheets", "t-trip"],
   /** Upcoming's window (from today): today's tasks, then tomorrow's. */
-  upcoming: ["t-laundry", "t-sheets", "t-groceries"],
+  upcoming: ["t-laundry", "t-sheets", "t-trip", "t-groceries"],
   label: { errand: ["t-laundry"] } as Record<string, string[]>,
   /** The "Important" filter (p1). */
   filter: ["t-laundry"],

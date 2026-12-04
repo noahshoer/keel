@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { detect, searchHint, searchTooltip } from "./platform";
+import { detect, detectIos, searchHint, searchTooltip } from "./platform";
 
 it("reads the platform from the navigator", () => {
   expect(detect("iPhone", 5, "")).toBe("touch");
@@ -12,12 +12,24 @@ it("reads the platform from the navigator", () => {
 });
 
 it("the search hint names this platform's keys", () => {
-  expect(searchHint("touch")).toBe("Every word must match, in any order.");
-  expect(searchHint("mac")).toBe("Every word must match, in any order. Press / or ⌘K anytime to search.");
+  expect(searchHint("touch")).toBe(
+    "Searches titles, descriptions and labels. Every word must match, in any order.",
+  );
+  expect(searchHint("mac")).toBe(
+    "Searches titles, descriptions and labels. Every word must match, in any order. Press / or ⌘K anytime to search.",
+  );
   expect(searchHint("other")).toBe(
-    "Every word must match, in any order. Press / or Ctrl+K anytime to search.",
+    "Searches titles, descriptions and labels. Every word must match, in any order. Press / or Ctrl+K anytime to search.",
   );
   expect(searchTooltip("touch")).toBe("Search");
   expect(searchTooltip("mac")).toBe("Search (/ or ⌘K)");
   expect(searchTooltip("other")).toBe("Search (/ or Ctrl+K)");
+});
+
+it("detectIos is true for iPhone, iPad and a touch 'Mac', not Android or a desktop", () => {
+  expect(detectIos("iPhone", 5, "")).toBe(true);
+  expect(detectIos("MacIntel", 5, "")).toBe(true);
+  expect(detectIos("MacIntel", 0, "")).toBe(false);
+  expect(detectIos("Linux armv8l", 5, "Android")).toBe(false);
+  expect(detectIos("Win32", 0, "")).toBe(false);
 });

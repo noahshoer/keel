@@ -27,10 +27,12 @@ function Harness({
   view,
   showCompleted = false,
   showSubtasks = false,
+  tabLayout = false,
 }: {
   view: View;
   showCompleted?: boolean;
   showSubtasks?: boolean;
+  tabLayout?: boolean;
 }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [completed, setCompleted] = useState(showCompleted);
@@ -43,8 +45,8 @@ function Harness({
           loaded={loaded}
           showCompleted={completed}
           onToggleCompleted={() => setCompleted((c) => !c)}
-          onOpenDrawer={() => {}}
-          onLeaveSearch={() => {}}
+          tabLayout={tabLayout}
+          onBack={null}
           setView={() => {}}
           renameView={() => {}}
           holdName={() => {}}
@@ -63,6 +65,25 @@ const show = async (view: View, showCompleted = false, showSubtasks = false) => 
   await waitFor(() => expect(r.container.querySelector(".view-title")).not.toBeNull());
   return r;
 };
+/** The header's View options button (HIG step 15). */
+const viewButton = () => screen.getByRole("button", { name: "View options" });
+/** Picks an item from View options: Filter, Sort or Show completed. */
+const pick = (name: string) => {
+  fireEvent.click(viewButton());
+  const menu = screen.getByRole("menu", { name: "View options" });
+  const item = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find((i) =>
+    (i.getAttribute("aria-label") ?? i.textContent ?? "").startsWith(name),
+  );
+  if (!item) throw new Error(`no ${name} in View options`);
+  fireEvent.click(item);
+};
+/** Whether View options says Filter or Sort is set (its hint), looked at through the menu. */
+const isSet = (name: "Filter" | "Sort") => {
+  fireEvent.click(viewButton());
+  const set = screen.getByRole("menu").querySelector(`[aria-label^="${name}, "]`) !== null;
+  fireEvent.click(viewButton());
+  return set;
+};
 const titles = (c: HTMLElement) =>
   [...c.querySelectorAll(".section-title")].map((e) => e.firstChild?.textContent ?? "");
 const contents = (c: HTMLElement) => [...c.querySelectorAll(".task-content")].map((e) => e.textContent);
@@ -71,9 +92,9 @@ it("today splits overdue from today, rows name their project", async () => {
   const { container } = await show({ kind: "today" });
   expect(container.querySelector(".view-title")?.textContent).toBe("Today");
   expect(titles(container)).toEqual(["Overdue", "Today"]);
-  expect(contents(container)).toEqual(["File the taxes", "Do laundry"]);
+  expect(contents(container)).toEqual(["File the taxes", "Do laundry", "Pack for the trip"]);
   // Classes Demo.swift and the sim checks query.
-  expect(container.querySelectorAll(".task-row")).toHaveLength(2);
+  expect(container.querySelectorAll(".task-row")).toHaveLength(3);
   const laundry = screen.getByText("Do laundry").closest(".task-row");
   expect(laundry?.querySelector(".task-count")?.textContent).toBe("0 of 1");
   expect(laundry?.querySelector(".task-project")?.textContent).toBe("Home / Chores");
@@ -81,7 +102,12 @@ it("today splits overdue from today, rows name their project", async () => {
 
 it("the setting shows sub-tasks under their parents, in dated and project lists", async () => {
   const today = await show({ kind: "today" }, false, true);
-  expect(contents(today.container)).toEqual(["File the taxes", "Do laundry", "Wash the sheets"]);
+  expect(contents(today.container)).toEqual([
+    "File the taxes",
+    "Do laundry",
+    "Wash the sheets",
+    "Pack for the trip",
+  ]);
   today.unmount();
   const off = await show({ kind: "project", id: "p-trip", name: "Trip" });
   await screen.findByText("Pack for the trip");
@@ -110,15 +136,46 @@ it("a project shows unsectioned tasks, then its sections with counts", async () 
   // Top-level tasks only: the laundry card (its sub-task is counted, not listed).
   expect(head?.querySelector(".muted")?.textContent).toBe("1");
   expect(contents(container)).toEqual(["Buy groceries", "Do laundry"]);
-  expect(container.querySelector(".task-project")?.textContent).toContain("Home");
   // Always drawn, like "+ Add task": a plus and its label, no hover-only divider.
   const add = container.querySelector(".add-section-row");
+  expect(add?.tagName).toBe("BUTTON");
+  expect(add?.classList.contains("add-row")).toBe(true);
   expect(add?.textContent).toBe("Add section");
   expect(add?.querySelector(".plus")).not.toBeNull();
   expect(container.querySelector(".add-section-line")).toBeNull();
 });
 
 const popup = () => document.body.querySelector<HTMLElement>(".row-menu");
+
+it("a section's ••• says it opens a menu, and Delete comes last after a divider", async () => {
+  await show({ kind: "project", id: "p-home", name: "Home" });
+  const more = screen.getByLabelText("Section actions");
+  expect(more.getAttribute("aria-haspopup")).toBe("menu");
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(more);
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  const menu = within(popup() as HTMLElement).getByRole("menu");
+  expect([...menu.children].map((c) => c.textContent || c.className)).toEqual([
+    "Edit",
+    "menu-divider",
+    "Delete",
+  ]);
+});
+
+it.each(["Escape", "Cancel"])(
+  "after the delete question, %s hands the focus back to the •••",
+  async (how) => {
+    await show({ kind: "project", id: "p-home", name: "Home" });
+    const more = screen.getByLabelText("Section actions");
+    fireEvent.click(more);
+    fireEvent.click(within(popup() as HTMLElement).getByText("Delete"));
+    expect(document.activeElement?.textContent).toBe("Cancel");
+    if (how === "Escape") fireEvent.keyDown(document, { key: "Escape" });
+    else fireEvent.click(within(popup() as HTMLElement).getByText("Cancel"));
+    expect(popup()).toBeNull();
+    expect(document.activeElement).toBe(more);
+  },
+);
 
 it("a section's ••• opens the project's popup; Edit renames it in place", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
@@ -138,8 +195,11 @@ it("deleting a section asks first, in the popup", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
   fireEvent.click(screen.getByLabelText("Section actions"));
   fireEvent.click(within(popup() as HTMLElement).getByText("Delete"));
-  expect(popup()?.querySelector(".confirm-text")?.textContent).toBe(
-    "Delete section “Chores” and its 1 task?",
+  // keel-core's question, like a project's: the title, then what goes with it,
+  // sub-tasks counted (Do laundry and its Wash the sheets).
+  expect(popup()?.querySelector(".confirm-title")?.textContent).toBe("Delete section “Chores”?");
+  expect(popup()?.querySelector(".confirm-detail")?.textContent).toBe(
+    "Its 2 tasks go too. This can’t be undone.",
   );
   expect(container.querySelector(".confirm-box")).toBeNull();
   fireEvent.click(within(popup() as HTMLElement).getByText("Cancel"));
@@ -174,6 +234,8 @@ it("adding a section from the divider", async () => {
   expect(document.activeElement).toBe(input);
   fireEvent.keyDown(input, { key: "Escape" });
   expect(container.querySelector(".add-section-row")).not.toBeNull();
+  // Escape hands the focus back to the row it came from.
+  expect(document.activeElement).toBe(container.querySelector(".add-section-row"));
   fireEvent.click(screen.getByText("Add section"));
   const again = screen.getByPlaceholderText("Name this section, then Enter");
   fireEvent.change(again, { target: { value: "Garden" } });
@@ -192,7 +254,7 @@ it("a long press or right click on a section's header opens the same popup", asy
 
 it("the project's ••• has Add section first, which opens the name field", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Project options" }));
   const entries = [...(popup() as HTMLElement).querySelectorAll(".menu-label")].map((e) => e.textContent);
   expect(entries).toEqual(["Add section", "Edit", "Delete"]);
   fireEvent.click(within(popup() as HTMLElement).getByText("Add section"));
@@ -204,23 +266,38 @@ it("the project's ••• has Add section first, which opens the name field", 
   await waitFor(() => expect(titles(container)).toContain("Garden"));
 });
 
+it("a project's own page doesn't name the project or section on its rows", async () => {
+  const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
+  await waitFor(() => expect(contents(container)).toContain("Do laundry"));
+  expect(container.querySelectorAll(".task-project")).toHaveLength(0);
+  // Its date stays on the bottom line (lists.test.tsx covers a row left with no bottom line).
+  const groceries = screen.getByText("Buy groceries").closest(".task-row");
+  expect(groceries?.querySelector(".task-bottom")?.children.length ?? 0).toBeGreaterThan(0);
+});
+
+it("with Show completed on, the room for the floating add button comes after the completed list", async () => {
+  const { container } = await show({ kind: "project", id: "p-home", name: "Home" }, true);
+  await waitFor(() => expect(titles(container)).toContain("Completed"));
+  const body = container.querySelector(".list-body") as Element;
+  expect(body.parentElement?.classList.contains("fab-room")).toBe(true);
+  // The room is the page's own bottom padding, so the completed list is its last child.
+  expect(body.lastElementChild?.querySelector(".completed")).not.toBeNull();
+  expect(container.querySelector(".fab-spacer")).toBeNull();
+});
+
 it("a label or filter page's ••• has no Add section", async () => {
   await show({ kind: "label", name: "errand" });
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Label options" }));
   const entries = [...(popup() as HTMLElement).querySelectorAll(".menu-label")].map((e) => e.textContent);
   expect(entries).toEqual(["Edit", "Delete"]);
 });
 
-it("the room for the floating add button is at the end of the page, not between the view's add row and its sections", async () => {
+it("the room for the floating add button is the list body's bottom padding, not an element between the view's add row and its sections", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
-  const spacers = container.querySelectorAll(".fab-spacer");
-  expect(spacers).toHaveLength(1);
-  const spacer = spacers[0] as Element;
-  const follows = (el: Element | null) =>
-    el !== null && Boolean(el.compareDocumentPosition(spacer) & Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(follows(container.querySelector(".view-add"))).toBe(true);
-  expect(follows(container.querySelector(".section-block"))).toBe(true);
-  expect(follows(container.querySelector(".add-section-row"))).toBe(true);
+  expect(container.querySelectorAll(".list-scroll.fab-room > .list-body")).toHaveLength(1);
+  expect(container.querySelector(".fab-spacer")).toBeNull();
+  const body = container.querySelector(".list-body") as Element;
+  expect(body.lastElementChild?.classList.contains("add-section-row")).toBe(true);
 });
 
 it("tapping outside the Add section field closes it and brings the row back, dropping what was typed", async () => {
@@ -353,7 +430,7 @@ it("a task is draggable at the top level only, and a project without sections ha
   // With no sections, the only place to drop is Add section: it starts the first one.
   const none = await show({ kind: "project", id: "p-trip", name: "Trip" });
   const zones = [...none.container.querySelectorAll("[data-drop-zone]")];
-  expect(zones.map((z) => z.className)).toEqual(["add-section-row"]);
+  expect(zones.map((z) => z.className)).toEqual(["add-row add-section-row"]);
 });
 
 it("a filter with two comma groups titles both", async () => {
@@ -365,6 +442,11 @@ it("a filter with two comma groups titles both", async () => {
   ]);
   const single = await show({ kind: "filter", id: "f-p1", name: "Important", query: "p1" });
   expect(single.container.querySelector(".section-title")).toBeNull();
+});
+
+it("a filter page's ••• is named Filter options", async () => {
+  await show({ kind: "filter", id: "f-p1", name: "Important", query: "p1" });
+  expect(screen.getByRole("button", { name: "Filter options" })).toBeTruthy();
 });
 
 it("a saved filter that can't run says why", async () => {
@@ -392,24 +474,26 @@ it("a saved filter naming a missing project says so and still lists the rest", a
 
 it("show completed lists the view's completed tasks", async () => {
   const { container } = await show({ kind: "today" });
-  const toggle = container.querySelector<HTMLButtonElement>(".view-toggle");
-  expect(toggle?.textContent).toBe("Show completed");
-  fireEvent.click(toggle as HTMLButtonElement);
+  pick("Show completed");
   await waitFor(() => expect(titles(container)).toContain("Completed"));
-  expect(container.querySelector(".view-toggle")?.textContent).toBe("Hide completed");
   const done = container.querySelector(".task.completed");
   expect(done && within(done as HTMLElement).getByText("Take out the bins")).toBeTruthy();
 });
 
-it("the completed toggle names itself and its state when only its icon shows", async () => {
-  const { container } = await show({ kind: "today" });
-  const toggle = container.querySelector<HTMLButtonElement>(".view-toggle") as HTMLButtonElement;
-  expect(toggle.querySelector(".view-toggle-label")?.textContent).toBe("Show completed");
-  expect(toggle.getAttribute("aria-label")).toBe("Show completed");
-  expect(toggle.getAttribute("aria-pressed")).toBe("false");
-  fireEvent.click(toggle);
-  await waitFor(() => expect(toggle.getAttribute("aria-pressed")).toBe("true"));
-  expect(toggle.getAttribute("aria-label")).toBe("Hide completed");
+it("Show completed is a checkbox item in View options that says whether it's on", async () => {
+  await show({ kind: "today" });
+  fireEvent.click(viewButton());
+  expect(screen.getByRole("menuitemcheckbox", { name: "Show completed" }).getAttribute("aria-checked")).toBe(
+    "false",
+  );
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Show completed" }));
+  expect(screen.queryByRole("menu")).toBeNull();
+  await waitFor(() => {
+    fireEvent.click(viewButton());
+    const on = screen.getByRole("menuitemcheckbox", { name: "Show completed" }).getAttribute("aria-checked");
+    fireEvent.click(viewButton());
+    expect(on).toBe("true");
+  });
 });
 
 it("a different view opens at the top with the full title", async () => {
@@ -428,7 +512,7 @@ it("the same view reloading keeps its place", async () => {
   const { container } = await show({ kind: "today" });
   const list = container.querySelector(".list-scroll") as HTMLElement;
   list.scrollTop = 400;
-  fireEvent.click(container.querySelector(".view-toggle") as HTMLElement);
+  pick("Show completed");
   await waitFor(() => expect(titles(container)).toContain("Completed"));
   expect(list.scrollTop).toBe(400);
 });
@@ -594,8 +678,34 @@ it("an untouched page's list body is the one it had before the feature", async (
   expect(bodyHtml(project.container)).toMatchSnapshot("project with sections");
 });
 
+it("every list page is drawn from keel-core's pageCards, not grouped here", async () => {
+  // keel-core's date groups and arrangements are no longer exported; cards is, for tests.
+  const spies = [vi.spyOn(core, "cards")];
+  const drawn = vi.spyOn(core, "pageCards");
+  try {
+    await arrangeView(homePlace, arrangement({ groups: ["label"] }));
+    const views: View[] = [
+      { kind: "today" },
+      { kind: "upcoming" },
+      { kind: "inbox" },
+      { kind: "project", id: "p-home", name: "Home" },
+      { kind: "label", name: "errand" },
+      { kind: "filter", id: "f-important", name: "Important", query: "p1" },
+    ];
+    for (const v of views) {
+      const r = await show(v);
+      await waitFor(() => expect(r.container.querySelector(".task-row")).not.toBeNull());
+      r.unmount();
+    }
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    expect(drawn).toHaveBeenCalled();
+  } finally {
+    for (const spy of [...spies, drawn]) spy.mockRestore();
+  }
+});
+
 it("untouched page is unchanged", async () => {
-  const arrangeSpy = vi.spyOn(core, "arrange");
+  const drawn = vi.spyOn(core, "pageCards");
   try {
     const today = await show({ kind: "today" });
     expect(today.container.querySelector(".arrange-sub, .arrange-empty")).toBeNull();
@@ -605,9 +715,10 @@ it("untouched page is unchanged", async () => {
     expect(container.querySelector(".arrange-empty")).toBeNull();
     expect(container.querySelectorAll(".add-section-row")).toHaveLength(1);
     expect(container.querySelectorAll(".add-task-row")).toHaveLength(2);
-    expect(arrangeSpy).not.toHaveBeenCalled();
+    // Nothing about an arrangement is asked of keel-core.
+    expect(drawn.mock.calls.every(([input]) => input.arrangement === null)).toBe(true);
   } finally {
-    arrangeSpy.mockRestore();
+    drawn.mockRestore();
   }
 });
 
@@ -630,6 +741,18 @@ it("headings replace sections", async () => {
   expect(container.querySelectorAll(".add-task-row")).toHaveLength(1);
 });
 
+it("a project page headed by label keeps each row's section; headed by section it doesn't repeat it", async () => {
+  await arrangeView(homePlace, arrangement({ groups: ["label"] }));
+  const labelled = await show({ kind: "project", id: "p-home", name: "Home" });
+  const laundry = () => screen.getByText("Do laundry").closest(".task-row");
+  expect(laundry()?.querySelector(".task-project")?.textContent).toBe("Chores");
+  labelled.unmount();
+  await arrangeView(homePlace, arrangement({ groups: ["section"] }));
+  const sectioned = await show({ kind: "project", id: "p-home", name: "Home" });
+  await waitFor(() => expect(titles(sectioned.container)).toContain("Chores"));
+  expect(sectioned.container.querySelectorAll(".task-project")).toHaveLength(0);
+});
+
 it("today grouped like Noah's example", async () => {
   await addLabel("phone");
   const [chores] = await invoke("list_sections", { project_id: "p-home" });
@@ -643,6 +766,7 @@ it("today grouped like Noah's example", async () => {
     "errand",
     "phone",
     "No label",
+    "errand",
   ]);
 });
 
@@ -670,17 +794,17 @@ it("two-label task shows twice and leaves twice", async () => {
 it("the menu offers Add section unless headings replace sections", async () => {
   const home = { kind: "project", id: "p-home", name: "Home" } as const;
   const first = await show(home);
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Project options" }));
   expect(within(popup() as HTMLElement).queryByText("Add section")).not.toBeNull();
   first.unmount();
   await arrangeView(homePlace, arrangement({ order: [{ field: "priority", reversed: false }] }));
   const ordered = await show(home);
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Project options" }));
   expect(within(popup() as HTMLElement).queryByText("Add section")).not.toBeNull();
   ordered.unmount();
   await arrangeView(homePlace, arrangement({ groups: ["label"] }));
   await show(home);
-  fireEvent.click(screen.getByLabelText("More"));
+  fireEvent.click(screen.getByRole("button", { name: "Project options" }));
   expect(within(popup() as HTMLElement).queryByText("Add section")).toBeNull();
 });
 
@@ -709,6 +833,7 @@ it("upcoming order only keeps days", async () => {
       "File the taxes",
       "Call the dentist",
       "Do laundry",
+      "Pack for the trip",
       "Buy groceries",
     ]);
     before.unmount();
@@ -724,6 +849,7 @@ it("upcoming order only keeps days", async () => {
       "File the taxes",
       "Do laundry",
       "Call the dentist",
+      "Pack for the trip",
       "Buy groceries",
     ]);
   } finally {
@@ -732,32 +858,76 @@ it("upcoming order only keeps days", async () => {
 });
 
 // Header icons and chips (issue #7).
-it("the filter and sort icons are on lists, not on Search", async () => {
+it("View options is on lists, not on Search, and isn't tinted on an untouched page", async () => {
   const search = await show({ kind: "search" });
-  expect(screen.queryByLabelText("Filter")).toBeNull();
-  expect(screen.queryByLabelText("Sort")).toBeNull();
+  expect(screen.queryByRole("button", { name: "View options" })).toBeNull();
   search.unmount();
   const { container } = await show({ kind: "today" });
-  expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("false");
-  expect(screen.getByLabelText("Sort").getAttribute("aria-pressed")).toBe("false");
-  expect(container.querySelector(".arrange-btn.on")).toBeNull();
+  expect(screen.queryByLabelText("Filter")).toBeNull();
+  expect(screen.queryByLabelText("Sort")).toBeNull();
+  expect(viewButton().classList.contains("on")).toBe(false);
+  expect(isSet("Filter")).toBe(false);
+  expect(isSet("Sort")).toBe(false);
   expect(container.querySelector(".arrange-bar")).toBeNull();
 });
 
-it("a filter shows its chip and lights the button; clearing keeps the sort", async () => {
+it("the header's buttons on each page, on the phone and wider", async () => {
+  const header = (c: HTMLElement) =>
+    [...c.querySelectorAll("main.main .view-head > button")].map((b) => b.getAttribute("aria-label"));
+  const pages: [View, string[]][] = [
+    [{ kind: "today" }, ["View options"]],
+    [{ kind: "inbox" }, ["View options"]],
+    [{ kind: "upcoming" }, ["View options"]],
+    [{ kind: "project", id: "p-home", name: "Home" }, ["View options", "Project options"]],
+    [{ kind: "label", name: "errand" }, ["View options", "Label options"]],
+    [{ kind: "filter", id: "f-p1", name: "Important", query: "p1" }, ["View options", "Filter options"]],
+    [{ kind: "search" }, ["Show completed"]],
+  ];
+  for (const tabLayout of [true, false])
+    for (const [view, buttons] of pages) {
+      const r = render(<Harness view={view} tabLayout={tabLayout} />);
+      await waitFor(() => expect(r.container.querySelector(".view-title")).not.toBeNull());
+      const wanted = tabLayout || view.kind === "search" ? buttons : [...buttons, "Search"];
+      expect(header(r.container), `${view.kind} ${tabLayout ? "phone" : "wide"}`).toEqual(wanted);
+      r.unmount();
+    }
+});
+
+it("View options offers Show completed only where the page has a completed list", async () => {
+  const items = () => {
+    fireEvent.click(viewButton());
+    const names = [...screen.getByRole("menu").querySelectorAll('[role^="menuitem"]')].map(
+      (i) => i.textContent,
+    );
+    fireEvent.click(viewButton());
+    return names;
+  };
+  for (const [view, wanted] of [
+    [{ kind: "today" }, ["Filter", "Sort", "Show completed"]],
+    [{ kind: "upcoming" }, ["Filter", "Sort"]],
+    [{ kind: "filter", id: "f-p1", name: "Important", query: "p1" }, ["Filter", "Sort"]],
+  ] as [View, string[]][]) {
+    const r = await show(view);
+    expect(items(), view.kind).toEqual(wanted);
+    r.unmount();
+  }
+});
+
+it("a filter shows its chip and tints View options; clearing keeps the sort", async () => {
   const order = [{ field: "priority", reversed: false }] as OrderLevel[];
   await arrangeView(homePlace, arrangement({ filter: "p1", order }));
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
   const texts = [...container.querySelectorAll(".arrange-chip-text")].map((e) => e.textContent);
   expect(texts).toEqual(["p1", core.arrangementSummary(arrangement({ order }))]);
   expect(container.querySelector(".arrange-chip.problem")).toBeNull();
-  expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByLabelText("Sort").getAttribute("aria-pressed")).toBe("true");
+  expect(isSet("Filter")).toBe(true);
+  expect(isSet("Sort")).toBe(true);
+  expect(viewButton().classList.contains("on")).toBe(true);
   expect(container.querySelector(".list-body")?.firstElementChild?.className).toBe("arrange-bar");
   fireEvent.click(screen.getByLabelText("Clear filter"));
   await waitFor(() => expect(screen.queryByLabelText("Clear filter")).toBeNull());
   expect(screen.getByLabelText("Reset sort")).not.toBeNull();
-  expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("false");
+  expect(isSet("Filter")).toBe(false);
 });
 
 it("resetting the sort keeps the filter", async () => {
@@ -766,7 +936,7 @@ it("resetting the sort keeps the filter", async () => {
   fireEvent.click(screen.getByLabelText("Reset sort"));
   await waitFor(() => expect(screen.queryByLabelText("Reset sort")).toBeNull());
   expect(screen.getByLabelText("Clear filter")).not.toBeNull();
-  expect(screen.getByLabelText("Sort").getAttribute("aria-pressed")).toBe("false");
+  expect(isSet("Sort")).toBe(false);
 });
 
 it("a broken remembered filter marks the chip and the list still shows every task", async () => {
@@ -775,7 +945,7 @@ it("a broken remembered filter marks the chip and the list still shows every tas
   const chip = container.querySelector(".arrange-chip") as HTMLElement;
   expect(chip.classList.contains("problem")).toBe(true);
   expect(chip.title).not.toBe("");
-  expect(contents(container)).toEqual(["File the taxes", "Do laundry"]);
+  expect(contents(container)).toEqual(["File the taxes", "Do laundry", "Pack for the trip"]);
 });
 
 // The filter panel (issue #7).
@@ -794,7 +964,7 @@ it("typing a filter narrows the list behind the panel before anything is saved",
       return real(cmd, args);
     };
   }
-  fireEvent.click(screen.getByLabelText("Filter"));
+  pick("Filter");
   const field = await screen.findByLabelText("Query");
   fireEvent.change(field, { target: { value: "p1" } });
   await waitFor(() => expect(contents(container)).toEqual(["Urgent chore"]));
@@ -802,7 +972,7 @@ it("typing a filter narrows the list behind the panel before anything is saved",
   expect(screen.getByText(/^1 of \d+ tasks match$/)).not.toBeNull();
   // Closing saves it.
   fireEvent.keyDown(document, { key: "Escape" });
-  await waitFor(() => expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("true"));
+  await waitFor(() => expect(isSet("Filter")).toBe(true));
   expect(contents(container)).toEqual(["Urgent chore"]);
   if (real && window.__TAURI__) window.__TAURI__.core.invoke = real;
 });
@@ -810,13 +980,13 @@ it("typing a filter narrows the list behind the panel before anything is saved",
 it("an unsaved preview is dropped when the panel closes without a valid draft", async () => {
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
   const before = contents(container);
-  fireEvent.click(screen.getByLabelText("Filter"));
+  pick("Filter");
   fireEvent.change(await screen.findByLabelText("Query"), { target: { value: "p1 &" } });
   expect(contents(container)).toEqual(before);
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(contents(container)).toEqual(before);
-  expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("false");
+  expect(isSet("Filter")).toBe(false);
 });
 
 const follows = (a: Element | null, b: Element | null) =>
@@ -848,8 +1018,8 @@ it("a filtered section's delete warning counts everything the section holds", as
   expect(block.querySelector(".section-title .muted")?.textContent).toBe("1");
   fireEvent.click(screen.getByLabelText("Section actions"));
   fireEvent.click(within(popup() as HTMLElement).getByText("Delete"));
-  expect(popup()?.querySelector(".confirm-text")?.textContent).toBe(
-    "Delete section “Chores” and its 2 tasks?",
+  expect(popup()?.querySelector(".confirm-detail")?.textContent).toBe(
+    "Its 3 tasks go too. This can’t be undone.",
   );
 });
 
@@ -874,7 +1044,7 @@ const slowSaves = (ms: number) => {
   return { sent, restore: () => spy.mockRestore() };
 };
 
-it("two quick Move down taps in the sort panel move a row two places", async () => {
+it("two quick moves down by the grip in the sort panel move a row two places", async () => {
   const levels: OrderLevel[] = [
     { field: "priority", reversed: false },
     { field: "due_date", reversed: false },
@@ -884,10 +1054,10 @@ it("two quick Move down taps in the sort panel move a row two places", async () 
   const slow = slowSaves(40);
   try {
     await show({ kind: "project", id: "p-home", name: "Home" });
-    fireEvent.click(screen.getByLabelText("Sort"));
+    pick("Sort");
     const down = choice("priority").name;
-    fireEvent.click(await screen.findByLabelText(`Move ${down} down`));
-    fireEvent.click(screen.getByLabelText(`Move ${down} down`));
+    fireEvent.keyDown(await screen.findByRole("slider", { name: `Reorder ${down}` }), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("slider", { name: `Reorder ${down}` }), { key: "ArrowDown" });
     await waitFor(() => expect(slow.sent).toHaveLength(2));
     expect(slow.sent[1]?.order.map((o) => o.field)).toEqual(["due_date", "label", "priority"]);
     const rows = [...document.querySelectorAll(".sort-row .sort-name")].map((e) => e.textContent);
@@ -902,10 +1072,17 @@ it("a double tap on a direction ends where it began, and quick adds both stay", 
   const slow = slowSaves(40);
   try {
     await show({ kind: "project", id: "p-home", name: "Home" });
-    fireEvent.click(screen.getByLabelText("Sort"));
+    pick("Sort");
     const priority = choice("priority");
-    fireEvent.click(await screen.findByRole("button", { name: priority.order_label }));
-    fireEvent.click(screen.getByRole("button", { name: priority.reversed_label }));
+    // Through the direction menu: to the reversed direction and straight back.
+    fireEvent.click(
+      await screen.findByRole("button", { name: `${priority.name} order, ${priority.order_label}` }),
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: priority.reversed_label }));
+    fireEvent.click(
+      screen.getByRole("button", { name: `${priority.name} order, ${priority.reversed_label}` }),
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: priority.order_label }));
     await waitFor(() => expect(slow.sent).toHaveLength(2));
     expect(slow.sent[1]?.order).toEqual([{ field: "priority", reversed: false }]);
     // Add group then Add order, back to back.
@@ -921,7 +1098,7 @@ it("a double tap on a direction ends where it began, and quick adds both stay", 
   }
 });
 
-it("a chip opens the filter panel with the field focused, and closing returns focus to the header button", async () => {
+it("a chip opens the filter panel with the field focused, and closing returns focus to View options", async () => {
   await arrangeView(homePlace, arrangement({ filter: "p1" }));
   const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
   fireEvent.click(container.querySelector(".arrange-chip-main") as HTMLElement);
@@ -929,12 +1106,12 @@ it("a chip opens the filter panel with the field focused, and closing returns fo
   expect(document.activeElement).toBe(field);
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(document.activeElement).toBe(screen.getByLabelText("Filter"));
-  fireEvent.click(screen.getByLabelText("Sort"));
+  expect(document.activeElement).toBe(viewButton());
+  pick("Sort");
   expect(screen.getByRole("dialog").getAttribute("aria-modal")).toBe("true");
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(document.activeElement).toBe(screen.getByLabelText("Sort"));
+  expect(document.activeElement).toBe(viewButton());
 });
 
 it("closing the filter panel keeps the draft's result on the page until the save has landed", async () => {
@@ -944,7 +1121,7 @@ it("closing the filter panel keeps the draft's result on the page until the save
   try {
     const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
     expect(contents(container).length).toBeGreaterThan(1);
-    fireEvent.click(screen.getByLabelText("Filter"));
+    pick("Filter");
     fireEvent.change(await screen.findByLabelText("Query"), { target: { value: "p1" } });
     await waitFor(() => expect(contents(container)).toEqual(["Urgent chore"]));
     fireEvent.keyDown(document, { key: "Escape" });
@@ -952,7 +1129,7 @@ it("closing the filter panel keeps the draft's result on the page until the save
     expect(slow.sent).toHaveLength(0);
     expect(contents(container)).toEqual(["Urgent chore"]);
     await waitFor(() => expect(slow.sent).toHaveLength(1));
-    await waitFor(() => expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(isSet("Filter")).toBe(true));
     expect(contents(container)).toEqual(["Urgent chore"]);
   } finally {
     slow.restore();
@@ -969,7 +1146,7 @@ it("a project filtered down to a sub-task shows it under its parent, and the cou
   const body = container.querySelector(".list-body")?.textContent ?? "";
   expect(body).toContain("Do laundry");
   expect(body).not.toContain("Buy groceries");
-  fireEvent.click(screen.getByLabelText("Filter"));
+  pick("Filter");
   expect(document.body.querySelector(".filter-count")?.textContent).toBe(`1 of ${cardsBefore} tasks match`);
 });
 
@@ -977,14 +1154,14 @@ it("a filter the backend turns down isn't saved, and the page says why", async (
   const check = vi.spyOn(mockHandlers, "check_filter").mockRejectedValue("No good.");
   try {
     const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
-    fireEvent.click(screen.getByLabelText("Filter"));
+    pick("Filter");
     fireEvent.change(await screen.findByLabelText("Query"), { target: { value: "p1" } });
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() =>
       expect(container.querySelector(".arrange-save-problem")?.textContent).toContain("No good."),
     );
     expect(await invoke("list_arrangements", {})).toEqual([]);
-    await waitFor(() => expect(screen.getByLabelText("Filter").getAttribute("aria-pressed")).toBe("false"));
+    await waitFor(() => expect(isSet("Filter")).toBe(false));
   } finally {
     check.mockRestore();
   }
@@ -998,7 +1175,7 @@ it("a failed save says so on the page", async () => {
   });
   try {
     const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
-    fireEvent.click(screen.getByLabelText("Sort"));
+    pick("Sort");
     fireEvent.click(await screen.findByText("Add order"));
     fireEvent.click(screen.getByRole("button", { name: "Priority" }));
     await waitFor(() =>

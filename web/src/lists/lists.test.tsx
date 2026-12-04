@@ -13,7 +13,7 @@ import { loadCoreForTests } from "../test/wasm";
 import { CardList } from "./CardList";
 import { CompletedRow } from "./CompletedRow";
 import { LocationsContext } from "./locations";
-import type { RowLocation } from "./rowLayout";
+import type { RowPlace } from "./rowLayout";
 import { TaskRow } from "./TaskRow";
 
 beforeAll(() => {
@@ -64,7 +64,7 @@ function renderRow(
   opts: {
     reminders?: Reminder[];
     progress?: CardRow["progress"];
-    location?: RowLocation;
+    location?: RowPlace | null;
     labels?: Label[];
   } = {},
 ) {
@@ -73,7 +73,7 @@ function renderRow(
     <TaskRow
       row={row(task, opts.progress ?? null)}
       today={today}
-      location={opts.location ?? { project: "Home", section: null }}
+      location={opts.location === undefined ? { name: "Home", sub: null } : opts.location}
       labels={opts.labels ?? fx.labels}
       reminders={opts.reminders ?? []}
       onChanged={onChanged}
@@ -82,6 +82,13 @@ function renderRow(
   );
   return { ...view, onChanged };
 }
+
+it("a row's circle is named for its task, in its tooltip too", () => {
+  const { container } = renderRow(fixture("t-laundry"));
+  const button = screen.getByRole("button", { name: "Complete Do laundry" });
+  expect(button).toBe(circle(container));
+  expect(button.getAttribute("title")).toBe("Complete Do laundry");
+});
 
 it("completing fills the circle, switches the row off, then completes the task", async () => {
   const { container, onChanged } = renderRow(fixture("t-laundry"));
@@ -141,7 +148,7 @@ it("a repeating task comes back on when its next date arrives", async () => {
     <TaskRow
       row={row(next)}
       today={today}
-      location={{ project: "Home", section: null }}
+      location={{ name: "Home", sub: null }}
       labels={fx.labels}
       reminders={[]}
       onChanged={() => {}}
@@ -156,7 +163,7 @@ it("due chips are coloured by keel-core's bucket", () => {
       <TaskRow
         row={row(fixture("t-taxes"))}
         today={today}
-        location={{ project: "Inbox", section: null }}
+        location={{ name: "Inbox", sub: null }}
         labels={[]}
         reminders={[]}
         onChanged={() => {}}
@@ -164,7 +171,7 @@ it("due chips are coloured by keel-core's bucket", () => {
       <TaskRow
         row={row(fixture("t-laundry"))}
         today={today}
-        location={{ project: "Home", section: null }}
+        location={{ name: "Home", sub: null }}
         labels={[]}
         reminders={[]}
         onChanged={() => {}}
@@ -218,6 +225,19 @@ it("a row with no fields set has only the title and the project", () => {
   expect(childClasses(container.querySelector(".task-bottom"))).toEqual(["task-project"]);
 });
 
+it("a row with no location and no fields set is only its title", () => {
+  const task = { ...fixture("t-taxes"), due: null, labels: [], deadline: null, description: "" };
+  const { container } = renderRow(task, { location: null });
+  expect(childClasses(container.querySelector(".task-body"))).toEqual(["task-title"]);
+});
+
+it("a row with no location keeps its date and labels, without the project", () => {
+  const { container } = renderRow(fixture("t-laundry"), { location: null });
+  expect(container.querySelector(".task-project")).toBeNull();
+  expect(container.querySelector(".task-when")).not.toBeNull();
+  expect(container.querySelector(".task-labels")).not.toBeNull();
+});
+
 it("the when group runs sub-tasks, date, repeat icon, bell", () => {
   const base = fixture("t-laundry");
   const task = { ...base, due: base.due && { ...base.due, is_recurring: true } };
@@ -269,7 +289,7 @@ it("the when group gets its own row above labels and project", () => {
 
 it("the project shows on every row, with its section apart so it can shorten first", () => {
   const { container } = renderRow(fixture("t-laundry"), {
-    location: { project: "Home", section: "Chores" },
+    location: { name: "Home", sub: "Chores" },
   });
   const project = container.querySelector(".task-project");
   expect(project?.textContent).toBe("Home / Chores");
@@ -318,7 +338,7 @@ it("a label with no record still shows, in the default group", () => {
 it("beside a long project the when group never shortens, the project does", () => {
   const task = { ...fixture("t-laundry"), labels: [] };
   const { container } = renderRow(task, {
-    location: { project: "A very long project name indeed", section: "A long section" },
+    location: { name: "A very long project name indeed", sub: "A long section" },
   });
   expect(container.querySelector(".task-when")?.className).not.toContain("row-shrink");
   expect(container.querySelector(".task-project")?.className).toContain("row-shrink");
@@ -376,7 +396,7 @@ it("a completed row reopens from its filled check", async () => {
   );
   expect(container.querySelector(".task")?.className).toBe("task completed");
   expect(container.querySelector(".done-when")?.textContent).toBe("Completed · Today");
-  fireEvent.click(screen.getByTitle("Mark as not done"));
+  fireEvent.click(screen.getByRole("button", { name: "Reopen Take out the bins" }));
   await tick(0);
   expect((await invoke("all_tasks", {})).find((t) => t.id === "t-done")?.checked).toBe(false);
   expect(onChanged).toHaveBeenCalled();
@@ -390,6 +410,7 @@ it("a card whose head doesn't match shows it as context, with its sub-task rows"
       cards={[{ head: row(parent, { done: 0, total: 1 }), head_matches: false, rows: [row(sub)] }]}
       today={today}
       locations={new Map()}
+      page={{ names: true, sectionHeads: true }}
       labels={[]}
       reminders={[]}
       onChanged={() => {}}
@@ -468,6 +489,7 @@ it("a card head opens its task", () => {
       ]}
       today={today}
       locations={new Map()}
+      page={{ names: true, sectionHeads: true }}
       labels={fx.labels}
       reminders={[]}
       onChanged={() => {}}
@@ -509,6 +531,18 @@ it("a long press lifts the row and opens its menu: add sub-task, delete", () => 
   expect(taskMenu()?.getByText("Delete").closest(".menu-item")?.classList.contains("danger")).toBe(true);
   // Streak is for repeating tasks.
   expect(taskMenu()?.queryByText("Streak")).toBeNull();
+});
+
+it("the long press menu is the shared menu: a role, Delete last after a divider, the first item focused", () => {
+  const { container } = renderRow(fixture("t-laundry"));
+  press(container);
+  const menu = document.body.querySelector<HTMLElement>('[role="menu"]');
+  expect(menu?.closest(".popover")?.classList.contains("action-menu")).toBe(true);
+  expect(menuLabels().at(-1)).toBe("Delete");
+  expect(taskMenu()?.getByText("Delete").closest(".menu-item")?.previousElementSibling?.className).toBe(
+    "menu-divider",
+  );
+  expect(document.activeElement?.textContent).toBe("Add sub-task");
 });
 
 const menuLabels = () =>

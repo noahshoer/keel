@@ -31,6 +31,16 @@ streak_offered: boolean,
  */
 has_due: boolean, 
 /**
+ * The due has a time; without one, reminders count from the all-day time.
+ */
+has_time: boolean, 
+/**
+ * The all-day reminder time (`HH:MM`) when the shown values have a due
+ * without a time and the setting is on; `None` otherwise. What a task
+ * with no time counts its reminders back from.
+ */
+all_day_time: string | null, 
+/**
  * The location menu's selected value.
  */
 location: string, location_text: string, locations: Array<LocationChoice>, priority_text: string, labels_text: string, repeat_options: Array<[string, string]>, 
@@ -43,10 +53,6 @@ repeat_selected: string, repeat_chip_text: string, date_chip: [string, DueBucket
  * `None` without a deadline.
  */
 deadline_urgent: boolean | null, reminders_text: string, 
-/**
- * Each reminder's text, in order.
- */
-reminder_labels: Array<string>, 
 /**
  * The typed `#project` that names no project yet.
  */

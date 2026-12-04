@@ -5,8 +5,8 @@ import { installSearchDrag } from "./searchDrag";
 
 let uninstall: () => void;
 let calls: string[];
-let isSearch: boolean;
-let drawerOpen: boolean;
+let hasBack: boolean;
+let canPush: boolean;
 
 const ghostEl = () => document.querySelector<HTMLElement>(".view-ghost");
 const content = () => document.querySelector(".content") as HTMLElement;
@@ -17,11 +17,11 @@ beforeEach(() => {
   document.body.innerHTML = `<div class="app"><main class="main"><div class="content"><p>Results</p></div></main></div>`;
   Object.defineProperty(document.querySelector(".main"), "offsetWidth", { value: 390 });
   calls = [];
-  isSearch = true;
-  drawerOpen = false;
+  hasBack = true;
+  canPush = false;
   uninstall = installSearchDrag(document, {
-    isSearch: () => isSearch,
-    drawerOpen: () => drawerOpen,
+    hasBack: () => hasBack,
+    canPush: () => canPush,
     leave: () => calls.push("leave"),
     cancel: () => calls.push("cancel"),
     push: () => calls.push("push"),
@@ -69,12 +69,9 @@ it("released short and slow it springs back and Search comes back under it", () 
   expect(ghostEl()).not.toBeNull(); // it stays until Search has landed again
 });
 
-it("only on the Search page, with the drawer shut", () => {
-  isSearch = false;
+it("only on a page with a Back (Search, or a page opened from Browse)", () => {
+  hasBack = false;
   drag(300, true);
-  drawerOpen = true;
-  isSearch = true;
-  drag(300, true, 2000);
   expect(calls).toEqual([]);
   expect(ghostEl()).toBeNull();
 });
@@ -96,7 +93,8 @@ describe("dragging Search in", () => {
   };
 
   beforeEach(() => {
-    isSearch = false;
+    hasBack = false;
+    canPush = true;
     document.querySelector(".app")?.insertAdjacentHTML("beforeend", `<div class="view-ghost push"></div>`);
   });
 
@@ -129,8 +127,8 @@ describe("dragging Search in", () => {
     expect(app().dataset["pushDrag"]).toBeUndefined();
   });
 
-  it("only on a page with the search button, with the drawer shut", () => {
-    isSearch = true;
+  it("only where Search can open (not on Search itself)", () => {
+    canPush = false;
     left(100, true);
     expect(calls).not.toContain("push");
   });

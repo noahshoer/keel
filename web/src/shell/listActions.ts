@@ -1,7 +1,8 @@
 // What editing and deleting a project, label or filter does, from its sidebar
 // row or its page: the change itself, and keeping the open view in step with it.
 import type { View } from "../app/view";
-import type { Filter, Id, Label, Project } from "../bindings";
+import type { DeleteQuestion, DeleteTarget, Filter, Id, Label, Project, Section, Task } from "../bindings";
+import { deleteQuestion, existingLabel } from "../core";
 import {
   deleteFilter,
   deleteLabel,
@@ -20,22 +21,37 @@ export type ListContext = {
   holdName: (id: Id, name: string, change: Promise<unknown>) => void;
   /** Reloads once the change lands, whether or not it worked. */
   settle: (p: Promise<unknown>) => Promise<unknown>;
+  /** Every task and section, for what Delete says goes with it. */
+  all: Task[];
+  sections: Section[];
+  /** Every label: a rename onto another's name becomes that label. */
+  labels: Label[];
 };
 
-type NameActions = { warning: string; rename: (name: string) => void; remove: () => void };
+/** What Delete asks, built only once it's asked (a wasm call over every task). */
+export type Ask = () => DeleteQuestion;
+
+const ask =
+  (target: DeleteTarget, { all, sections }: Pick<ListContext, "all" | "sections">): Ask =>
+  () =>
+    deleteQuestion(target, all, sections);
+
+/** What deleting a section asks: its tasks go with it. */
+export const sectionQuestion = (s: Section, context: Pick<ListContext, "all" | "sections">): Ask =>
+  ask({ kind: "section", id: s.id, name: s.name }, context);
+
+type NameActions = { warning: Ask; rename: (name: string) => void; remove: () => void };
 type FilterActions = {
-  warning: string;
+  warning: Ask;
   save: (name: string, query: string) => void;
   remove: () => void;
 };
 
-export function projectActions(
-  p: Project,
-  { view, setView, renameView, holdName, settle }: ListContext,
-): NameActions {
+export function projectActions(p: Project, context: ListContext): NameActions {
+  const { view, setView, renameView, holdName, settle } = context;
   const open = view.kind === "project" && view.id === p.id;
   return {
-    warning: `Delete “${p.name}” and all its tasks?`,
+    warning: ask({ kind: "project", id: p.id, name: p.name }, context),
     rename: (name) => {
       const change = renameProject(p.id, name);
       holdName(p.id, name, change);
@@ -50,14 +66,14 @@ export function projectActions(
   };
 }
 
-export function labelActions(
-  l: Label,
-  { view, setView, renameView, holdName, settle }: ListContext,
-): NameActions {
+export function labelActions(l: Label, context: ListContext): NameActions {
+  const { view, setView, renameView, holdName, settle } = context;
   const open = view.kind === "label" && view.name.toLowerCase() === l.name.toLowerCase();
   return {
-    warning: `Delete label “${l.name}”? It’s removed from its tasks.`,
-    rename: (name) => {
+    warning: ask({ kind: "label", name: l.name }, context),
+    rename: (typed) => {
+      // LabelUpdate merges into a label that has the name already, keeping its spelling.
+      const name = existingLabel(context.labels, typed, l.id) ?? typed;
       const change = renameLabel(l.id, name);
       holdName(l.id, name, change);
       void settle(change);
@@ -70,13 +86,11 @@ export function labelActions(
   };
 }
 
-export function filterActions(
-  f: Filter,
-  { view, setView, renameView, holdName, settle }: ListContext,
-): FilterActions {
+export function filterActions(f: Filter, context: ListContext): FilterActions {
+  const { view, setView, renameView, holdName, settle } = context;
   const open = view.kind === "filter" && view.id === f.id;
   return {
-    warning: `Delete filter “${f.name}”? Your tasks aren’t affected.`,
+    warning: ask({ kind: "filter", name: f.name }, context),
     save: (name, query) => {
       const change = updateFilter(f.id, name, query);
       holdName(f.id, name, change);
@@ -95,7 +109,13 @@ export type PageEditing =
   | { kind: "name"; name: string; rename: (name: string) => void }
   | { kind: "filter"; filter: Filter; save: (name: string, query: string) => void };
 
-type PageActions = { warning: string; remove: () => void; editing: PageEditing };
+type PageActions = {
+  warning: Ask;
+  remove: () => void;
+  editing: PageEditing;
+  /** What VoiceOver calls the page's •••: "Project options" and so on. */
+  menuName: string;
+};
 
 /** What a view's page offers: only a project, label or filter has actions. */
 export function pageActions(
@@ -107,19 +127,29 @@ export function pageActions(
     const project = lists.projects.find((p) => p.id === view.id);
     if (!project) return null;
     const { warning, rename, remove } = projectActions(project, context);
-    return { warning, remove, editing: { kind: "name", name: project.name, rename } };
+    return {
+      warning,
+      remove,
+      editing: { kind: "name", name: project.name, rename },
+      menuName: "Project options",
+    };
   }
   if (view.kind === "label") {
     const label = lists.labels.find((l) => l.name.toLowerCase() === view.name.toLowerCase());
     if (!label) return null;
     const { warning, rename, remove } = labelActions(label, context);
-    return { warning, remove, editing: { kind: "name", name: label.name, rename } };
+    return {
+      warning,
+      remove,
+      editing: { kind: "name", name: label.name, rename },
+      menuName: "Label options",
+    };
   }
   if (view.kind === "filter") {
     const filter = lists.filters.find((f) => f.id === view.id);
     if (!filter) return null;
     const { warning, save, remove } = filterActions(filter, context);
-    return { warning, remove, editing: { kind: "filter", filter, save } };
+    return { warning, remove, editing: { kind: "filter", filter, save }, menuName: "Filter options" };
   }
   return null;
 }
