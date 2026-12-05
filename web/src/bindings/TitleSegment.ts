@@ -5,7 +5,11 @@ import type { SpanKind } from "./SpanKind";
 /**
  * One stretch of the title: plain text, or a phrase quick add recognized.
  */
-export type TitleSegment = { text: string, 
+export type TitleSegment = { 
+/**
+ * The segment's text.
+ */
+text: string, 
 /**
  * The phrase's kind; `None` for plain text.
  */

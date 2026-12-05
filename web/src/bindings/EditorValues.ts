@@ -6,7 +6,15 @@ import type { ReminderDraft } from "./ReminderDraft";
 /**
  * Everything the editor edits, as form-friendly values.
  */
-export type EditorValues = { content: string, description: string, 
+export type EditorValues = { 
+/**
+ * The title as typed, quick-add phrases included.
+ */
+content: string, 
+/**
+ * The description.
+ */
+description: string, 
 /**
  * `YYYY-MM-DD` or empty.
  */
@@ -22,7 +30,19 @@ priority: string,
 /**
  * none | daily | weekdays | weekly | monthly | keep (an existing custom rule).
  */
-repeat: string, project_id: Id, section_id: Id | null, labels: Array<string>, 
+repeat: string, 
+/**
+ * The project it goes in.
+ */
+project_id: Id, 
+/**
+ * Its section, if any.
+ */
+section_id: Id | null, 
+/**
+ * The label names picked for it.
+ */
+labels: Array<string>, 
 /**
  * Only used when adding a sub-task.
  */
@@ -30,7 +50,11 @@ parent_id: Id | null,
 /**
  * `YYYY-MM-DD` or empty.
  */
-deadline: string, reminders: Array<ReminderDraft>, 
+deadline: string, 
+/**
+ * Its reminders, saved and new.
+ */
+reminders: Array<ReminderDraft>, 
 /**
  * Byte ranges of `content` turned back into plain text (backspace
  * right after a highlight); quick add leaves them alone.

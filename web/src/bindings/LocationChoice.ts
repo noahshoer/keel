@@ -8,4 +8,12 @@ export type LocationChoice = {
 /**
  * `project` or `project|section` ([`location_pick`] reads it).
  */
-value: string, label: string, kind: LocationKind, };
+value: string, 
+/**
+ * What the menu shows, for example `Work / Planning`.
+ */
+label: string, 
+/**
+ * Which icon it gets.
+ */
+kind: LocationKind, };

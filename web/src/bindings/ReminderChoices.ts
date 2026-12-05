@@ -5,7 +5,11 @@ import type { ReminderOther } from "./ReminderOther";
 /**
  * What the Reminders picker offers a task.
  */
-export type ReminderChoices = { choices: Array<ReminderChoice>, 
+export type ReminderChoices = { 
+/**
+ * The relative choices to show.
+ */
+choices: Array<ReminderChoice>, 
 /**
  * Whether the choices can be picked (there's something to count back from).
  */
@@ -13,4 +17,8 @@ usable: boolean,
 /**
  * A line under the choices saying what they count back from, or why they can't be used.
  */
-note: string | null, others: Array<ReminderOther>, };
+note: string | null, 
+/**
+ * The task's reminders that are not one of the choices.
+ */
+others: Array<ReminderOther>, };

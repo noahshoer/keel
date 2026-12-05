@@ -3,7 +3,11 @@
 /**
  * One relative choice in the Reminders picker.
  */
-export type ReminderChoice = { minutes: number, 
+export type ReminderChoice = { 
+/**
+ * Minutes before the due time.
+ */
+minutes: number, 
 /**
  * "10 min before", "On the day".
  */

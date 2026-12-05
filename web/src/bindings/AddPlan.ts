@@ -12,8 +12,24 @@ export type AddPlan = {
  * The new project to create first (the task then moves into it, see
  * [`task_with_project`]).
  */
-project: string | null, labels: Array<string>, task: Action, reminders: Array<ReminderDraft>, 
+project: string | null, 
+/**
+ * Label names to create first.
+ */
+labels: Array<string>, 
+/**
+ * The task to add.
+ */
+task: Action, 
+/**
+ * Reminders to add once the task has its id.
+ */
+reminders: Array<ReminderDraft>, 
 /**
  * Track a streak, once the task has its id. Never without a repeat.
  */
-streak: boolean, streak_goal: number | null, };
+streak: boolean, 
+/**
+ * The goal for that streak, if any.
+ */
+streak_goal: number | null, };

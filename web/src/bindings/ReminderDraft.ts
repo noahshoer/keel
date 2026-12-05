@@ -4,7 +4,11 @@ import type { Id } from "./Id";
 /**
  * A reminder being edited: saved ones have an `id`; new ones don't yet.
  */
-export type ReminderDraft = { id: Id | null, 
+export type ReminderDraft = { 
+/**
+ * Its id once saved; `None` for a new one.
+ */
+id: Id | null, 
 /**
  * Minutes before the due time (relative).
  */

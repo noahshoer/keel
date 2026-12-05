@@ -5,4 +5,16 @@ import type { Action } from "./Action";
  * What saving an edit sends, in order: the move (it carries the sub-tree),
  * the reminder changes, then the field changes (`None` when none changed).
  */
-export type EditPlan = { moved: Action | null, reminders: Array<Action>, update: Action | null, };
+export type EditPlan = { 
+/**
+ * The move to another project or section, if the location changed.
+ */
+moved: Action | null, 
+/**
+ * Reminder additions and deletions.
+ */
+reminders: Array<Action>, 
+/**
+ * The changed fields, if any.
+ */
+update: Action | null, };
