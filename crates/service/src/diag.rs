@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 /// The file rolls over to `diag.1.log` once it reaches this size.
 pub const DEFAULT_CAP: u64 = 2 * 1024 * 1024;
 
-/// One log line: "seconds.millis [source] message". Newlines inside the
+/// One log line: `seconds.millis [source] message`. Newlines inside the
 /// message are escaped so every entry stays on one line.
 pub fn format_line(ts_ms: i64, source: &str, msg: &str) -> String {
     let msg = msg.replace('\r', "").replace('\n', "\\n");

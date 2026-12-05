@@ -128,7 +128,7 @@ fn repeating_done(t: &Task, today: NaiveDate) -> bool {
         && streak::undoable_completion(t, today).is_some()
 }
 
-/// Whether a task shows as completed (see [`repeating_done`]).
+/// Whether a task shows as completed (a repeating task counts as done until its next date).
 pub fn is_done(t: &Task, today: NaiveDate) -> bool {
     t.checked || repeating_done(t, today)
 }

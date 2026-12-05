@@ -102,8 +102,8 @@ pub enum ViewPlace {
 }
 
 impl ViewPlace {
-    /// The storage key: "today", "upcoming", "project:<id>", "label:<id>",
-    /// "filter:<id>".
+    /// The storage key: `today`, `upcoming`, `project:<id>`, `label:<id>`
+    /// or `filter:<id>`.
     pub fn key(&self) -> String {
         match self {
             ViewPlace::Today => "today".into(),
