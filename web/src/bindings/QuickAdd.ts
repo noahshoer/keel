@@ -11,12 +11,40 @@ export type QuickAdd = {
 /**
  * The title with recognized phrases removed.
  */
-content: string, date: string | null, time: string | null, recurrence: Recurrence | null, priority: Priority | null, project_id: Id | null, section_id: Id | null, 
+content: string, 
+/**
+ * The date, from a phrase like `tomorrow` or `oct 30`.
+ */
+date: string | null, 
+/**
+ * The time of day, from a phrase like `5pm`.
+ */
+time: string | null, 
+/**
+ * The repeat, from a phrase like `every monday`.
+ */
+recurrence: Recurrence | null, 
+/**
+ * From a priority phrase like `p1`.
+ */
+priority: Priority | null, 
+/**
+ * The project whose name follows a `#`.
+ */
+project_id: Id | null, 
+/**
+ * The section named in the title.
+ */
+section_id: Id | null, 
 /**
  * From `#name` when no project has that name: the typed name (case kept),
  * to be created on save. `project_id` stays `None`.
  */
-new_project: string | null, labels: Array<string>, 
+new_project: string | null, 
+/**
+ * The label names that follow an `@`, in order.
+ */
+labels: Array<string>, 
 /**
  * From `{oct 30}`: the "must be done by" date.
  */

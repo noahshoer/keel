@@ -6,7 +6,19 @@ import type { Task } from "./Task";
 /**
  * Everything one level of the view renders.
  */
-export type TaskDetail = { task: Task, parent: Task | null, progress: Progress | null, 
+export type TaskDetail = { 
+/**
+ * The task.
+ */
+task: Task, 
+/**
+ * Its parent, if it is a sub-task.
+ */
+parent: Task | null, 
+/**
+ * Its sub-task counts, if it has counted sub-tasks.
+ */
+progress: Progress | null, 
 /**
  * See [`views::is_done`].
  */

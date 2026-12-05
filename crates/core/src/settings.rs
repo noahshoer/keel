@@ -26,7 +26,9 @@ pub fn offset_label(m: i64) -> String {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SettingChoice {
+    /// The value it stores.
     pub value: String,
+    /// What it is called in the menu.
     pub label: String,
 }
 
@@ -34,8 +36,11 @@ pub struct SettingChoice {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SettingMenu {
+    /// The button's text.
     pub text: String,
+    /// The checked choice's value.
     pub selected: String,
+    /// The choices.
     pub items: Vec<SettingChoice>,
 }
 
@@ -43,8 +48,11 @@ pub struct SettingMenu {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ReminderMenus {
+    /// How long before a task's time its reminder fires.
     pub offset: SettingMenu,
+    /// When reminders for tasks without a time fire.
     pub all_day: SettingMenu,
+    /// When the daily summary is sent.
     pub summary: SettingMenu,
 }
 
@@ -52,8 +60,11 @@ pub struct ReminderMenus {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum MenuKind {
+    /// The offset menu.
     Offset,
+    /// The all-day time menu.
     AllDay,
+    /// The daily summary time menu.
     Summary,
 }
 
@@ -95,6 +106,7 @@ fn time_menu(current: Option<NaiveTime>, off_label: &str, times: &[(u32, u32)]) 
     }
 }
 
+/// The three menus for `s`, with the current choice checked.
 pub fn reminder_menus(s: &ReminderSettings) -> ReminderMenus {
     ReminderMenus {
         offset: SettingMenu {

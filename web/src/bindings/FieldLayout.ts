@@ -5,4 +5,12 @@ import type { MissingPill } from "./MissingPill";
 /**
  * The fields card: set fields as rows, missing ones as pills.
  */
-export type FieldLayout = { fields: Array<Field>, missing: Array<MissingPill>, };
+export type FieldLayout = { 
+/**
+ * The fields that have a value, in the card's order.
+ */
+fields: Array<Field>, 
+/**
+ * The fields without one, as pills, in the same order.
+ */
+missing: Array<MissingPill>, };

@@ -13,12 +13,19 @@ use crate::views::{self, Progress};
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum Field {
+    /// The description.
     Description,
+    /// The due date, with its repeat.
     Date,
+    /// The deadline.
     Deadline,
+    /// The priority.
     Priority,
+    /// The labels.
     Labels,
+    /// The reminders.
     Reminders,
+    /// The project, and section if any.
     Location,
 }
 
@@ -37,12 +44,14 @@ const ORDER: [Field; 7] = [
 #[serde(tag = "kind", content = "field")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum Missing {
+    /// A field with no value.
     Field(Field),
     /// Only while the task doesn't repeat; a rule shows in Date's row.
     Repeat,
 }
 
 impl Missing {
+    /// The pill's text, for example `+ Description`.
     pub fn label(&self) -> &'static str {
         match self {
             Missing::Field(Field::Description) => "+ Description",
@@ -75,7 +84,9 @@ fn is_set(f: Field, v: &EditorValues, inbox_id: &Id) -> bool {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct MissingPill {
+    /// What the pill adds.
     pub missing: Missing,
+    /// The pill's text.
     pub label: String,
 }
 
@@ -83,7 +94,9 @@ pub struct MissingPill {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct FieldLayout {
+    /// The fields that have a value, in the card's order.
     pub fields: Vec<Field>,
+    /// The fields without one, as pills, in the same order.
     pub missing: Vec<MissingPill>,
 }
 
@@ -115,7 +128,9 @@ pub fn field_layout(v: &EditorValues, inbox_id: &Id) -> FieldLayout {
 #[derive(Clone, PartialEq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SubtaskLine {
+    /// The sub-task.
     pub task: Task,
+    /// Its own sub-task counts, if it has counted sub-tasks.
     pub progress: Option<Progress>,
     /// See [`views::is_done`].
     pub done: bool,
@@ -125,8 +140,11 @@ pub struct SubtaskLine {
 #[derive(Clone, PartialEq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct TaskDetail {
+    /// The task.
     pub task: Task,
+    /// Its parent, if it is a sub-task.
     pub parent: Option<Task>,
+    /// Its sub-task counts, if it has counted sub-tasks.
     pub progress: Option<Progress>,
     /// See [`views::is_done`].
     pub done: bool,
@@ -136,6 +154,7 @@ pub struct TaskDetail {
     pub has_subtasks: bool,
 }
 
+/// What the view of task `id` renders, from every task in `all`; `None` when the task isn't there. Done sub-tasks are listed only with `show_completed`.
 pub fn detail(id: &Id, all: &[Task], show_completed: bool, today: NaiveDate) -> Option<TaskDetail> {
     let task = all.iter().find(|t| &t.id == id)?.clone();
     let parent = task

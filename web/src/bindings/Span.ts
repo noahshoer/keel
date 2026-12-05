@@ -4,4 +4,8 @@ import type { SpanKind } from "./SpanKind";
 /**
  * A recognized phrase in the input (`input[start..end]`).
  */
-export type Span = { start: number, end: number, kind: SpanKind, };
+export type Span = { start: number, end: number, 
+/**
+ * What kind of phrase it is.
+ */
+kind: SpanKind, };

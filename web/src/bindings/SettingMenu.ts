@@ -4,4 +4,16 @@ import type { SettingChoice } from "./SettingChoice";
 /**
  * A settings menu: the button's text, the checked value and the choices.
  */
-export type SettingMenu = { text: string, selected: string, items: Array<SettingChoice>, };
+export type SettingMenu = { 
+/**
+ * The button's text.
+ */
+text: string, 
+/**
+ * The checked choice's value.
+ */
+selected: string, 
+/**
+ * The choices.
+ */
+items: Array<SettingChoice>, };

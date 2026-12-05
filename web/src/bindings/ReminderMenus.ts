@@ -4,4 +4,16 @@ import type { SettingMenu } from "./SettingMenu";
 /**
  * The three reminder menus in Settings.
  */
-export type ReminderMenus = { offset: SettingMenu, all_day: SettingMenu, summary: SettingMenu, };
+export type ReminderMenus = { 
+/**
+ * How long before a task's time its reminder fires.
+ */
+offset: SettingMenu, 
+/**
+ * When reminders for tasks without a time fire.
+ */
+all_day: SettingMenu, 
+/**
+ * When the daily summary is sent.
+ */
+summary: SettingMenu, };

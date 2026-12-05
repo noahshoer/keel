@@ -4,4 +4,8 @@ import type { Id } from "./Id";
 /**
  * What kind of list a page is.
  */
-export type PageKind = { "kind": "today" } | { "kind": "upcoming" } | { "kind": "project", id: Id, } | { "kind": "label" } | { "kind": "filter" };
+export type PageKind = { "kind": "today" } | { "kind": "upcoming" } | { "kind": "project", 
+/**
+ * The project's id.
+ */
+id: Id, } | { "kind": "label" } | { "kind": "filter" };

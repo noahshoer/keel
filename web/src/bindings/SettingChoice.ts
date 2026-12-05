@@ -3,4 +3,12 @@
 /**
  * One choice in a settings menu.
  */
-export type SettingChoice = { value: string, label: string, };
+export type SettingChoice = { 
+/**
+ * The value it stores.
+ */
+value: string, 
+/**
+ * What it is called in the menu.
+ */
+label: string, };

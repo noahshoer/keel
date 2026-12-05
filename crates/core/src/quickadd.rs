@@ -21,15 +21,22 @@ use crate::recurrence::Recurrence;
 pub struct QuickAdd {
     /// The title with recognized phrases removed.
     pub content: String,
+    /// The date, from a phrase like `tomorrow` or `oct 30`.
     pub date: Option<NaiveDate>,
+    /// The time of day, from a phrase like `5pm`.
     pub time: Option<NaiveTime>,
+    /// The repeat, from a phrase like `every monday`.
     pub recurrence: Option<Recurrence>,
+    /// From a priority phrase like `p1`.
     pub priority: Option<Priority>,
+    /// The project whose name follows a `#`.
     pub project_id: Option<Id>,
+    /// The section named in the title.
     pub section_id: Option<Id>,
     /// From `#name` when no project has that name: the typed name (case kept),
     /// to be created on save. `project_id` stays `None`.
     pub new_project: Option<String>,
+    /// The label names that follow an `@`, in order.
     pub labels: Vec<String>,
     /// From `{oct 30}`: the "must be done by" date.
     pub deadline: Option<NaiveDate>,
@@ -53,24 +60,39 @@ pub struct QuickAdd {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Span {
+    // UTF-8 byte offsets; see the note above. Plain comments, not docs, so
+    // the TypeScript binding doesn't say "byte" about JS indices.
+    #[allow(missing_docs)]
     pub start: usize,
+    #[allow(missing_docs)]
     pub end: usize,
+    /// What kind of phrase it is.
     pub kind: SpanKind,
 }
 
+/// What kind of phrase a [`Span`] marks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum SpanKind {
+    /// A date.
     Date,
+    /// A time of day.
     Time,
+    /// A repeat.
     Repeat,
+    /// A priority.
     Priority,
+    /// A project name.
     Project,
+    /// A section name.
     Section,
+    /// A label name.
     Label,
+    /// A deadline, written `{oct 30}`.
     Deadline,
+    /// The `streak` word, with its goal if it has one.
     Streak,
-    // A filter keyword: `overdue`, `no date`, `next 7 days`, `due before: …`.
+    /// A filter keyword: `overdue`, `no date`, `next 7 days`, `due before: …`.
     Keyword,
 }
 

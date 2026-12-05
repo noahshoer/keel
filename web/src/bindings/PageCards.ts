@@ -5,7 +5,15 @@ import type { PageGroup } from "./PageGroup";
 /**
  * A page as it's drawn.
  */
-export type PageCards = { mode: CardMode, groups: Array<PageGroup>, 
+export type PageCards = { 
+/**
+ * How its cards are grouped.
+ */
+mode: CardMode, 
+/**
+ * Its groups, in order.
+ */
+groups: Array<PageGroup>, 
 /**
  * Why the arrangement's filter doesn't read (the page shows every task).
  */
