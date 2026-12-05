@@ -42,6 +42,8 @@
 //! - [`reminders`] - which notifications should exist right now
 //! - [`import`] - importers from other apps (Todoist CSV)
 
+#![warn(missing_docs)]
+
 pub mod arrange;
 pub mod calendar;
 pub mod commands;

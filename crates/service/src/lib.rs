@@ -2,6 +2,8 @@
 //! and exposes dispatch/query operations. The Tauri layer is a thin wrapper
 //! over this.
 
+#![warn(missing_docs)]
+
 pub mod diag;
 
 use chrono::{Local, NaiveDate, NaiveDateTime};

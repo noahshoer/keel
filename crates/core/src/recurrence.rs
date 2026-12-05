@@ -223,6 +223,20 @@ impl Recurrence {
     }
 
     /// The first occurrence strictly after `date`.
+    ///
+    /// ```
+    /// use chrono::NaiveDate;
+    /// use keel_core::recurrence::Recurrence;
+    ///
+    /// let friday = NaiveDate::from_ymd_opt(2026, 12, 4).unwrap();
+    /// let weekdays = Recurrence::Weekly(vec![0, 1, 2, 3, 4]);
+    /// // Saturday and Sunday are skipped.
+    /// assert_eq!(
+    ///     weekdays.next_after(friday),
+    ///     NaiveDate::from_ymd_opt(2026, 12, 7).unwrap()
+    /// );
+    /// assert_eq!(weekdays.describe(), "every weekday");
+    /// ```
     pub fn next_after(&self, date: NaiveDate) -> NaiveDate {
         match self {
             Recurrence::Daily => date + Duration::days(1),

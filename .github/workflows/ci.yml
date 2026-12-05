@@ -178,8 +178,15 @@ jobs:
           # clippy, added later, was never cached and checked ~225 crates per
           # run. Bump this when a step starts building something new; the next
           # run on main then starts cold once and saves everything.
-          key: build-steps-2
+          key: build-steps-3
       - uses: ./.github/actions/web-setup
+
+      # Every public item in the three library crates is documented, and the
+      # docs build without warnings (broken links, bad HTML).
+      - name: Rust docs
+        run: cargo doc --no-deps -p keel-core -p keel-storage -p keel-service
+        env:
+          RUSTDOCFLAGS: -D warnings
 
       # build:wasm, tsc -b, biome ci, vitest, check:deps
       - name: Check (types, lint, tests, dependency rules)

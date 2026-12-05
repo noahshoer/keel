@@ -215,6 +215,18 @@ pub fn parse_time(text: &str) -> Option<NaiveTime> {
 /// new project (`new_project`); unknown sections stay in the title. A
 /// phrase on its own is still recognized (`content` is then empty); the
 /// editors won't save until there's a name besides it, as in Todoist.
+///
+/// ```
+/// use chrono::NaiveDate;
+/// use keel_core::model::Priority;
+/// use keel_core::quickadd::parse;
+///
+/// let today = NaiveDate::from_ymd_opt(2026, 12, 4).unwrap();
+/// let qa = parse("call mum tomorrow p1", today, &[], &[]);
+/// assert_eq!(qa.content, "call mum");
+/// assert_eq!(qa.date, NaiveDate::from_ymd_opt(2026, 12, 5));
+/// assert_eq!(qa.priority, Some(Priority::P1));
+/// ```
 pub fn parse(
     input: &str,
     today: NaiveDate,

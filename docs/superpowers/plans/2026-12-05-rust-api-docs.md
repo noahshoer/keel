@@ -20,6 +20,10 @@ Undocumented items in `keel-core`, by file: model 99, editor 77, commands 67, fi
 
 `keel` (src-tauri), `keel-core-wasm` and the plugins are not in scope for the missing-docs lint: their public surface is Tauri commands and wasm bindings, described elsewhere (CLAUDE.md and the generated TypeScript bindings). Their existing doc comments stay.
 
+## Done (2026-12-05)
+
+All seven steps. Every public item in the three crates is documented, `#![warn(missing_docs)]` is on, the `web` CI job builds the docs with `-D warnings`, and three doctests cover recurrence, quick add and replaying a command. `ts-rs` copies doc comments into `web/src/bindings`, so each docs commit also carries the regenerated bindings. What's left is publishing under `/api/` (#1).
+
 ## Not in this issue
 
 Publishing the docs (#1), a user guide, TypeDoc.
