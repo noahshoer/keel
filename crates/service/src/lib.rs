@@ -22,6 +22,9 @@ const REMINDER_SETTINGS_KEY: &str = "reminders";
 const SCHEDULED_IDS_KEY: &str = "reminders_scheduled_ids";
 const DIAG_KEY: &str = "diag_enabled";
 
+/// The application service: owns the local store and is the one place the app asks for views, applies commands, searches and plans reminders.
+///
+/// Every `*_at` method takes an explicit `today` (or `now`) so tests are deterministic; the method without the suffix passes the local clock. Reads apply lazy streak-miss detection and reopen due sub-tasks, saving whatever that changes.
 pub struct AppService {
     repo: SqliteRepo,
 }
@@ -47,6 +50,7 @@ impl AppService {
         Ok(())
     }
 
+    /// Apply a command to the store (idempotent by `uuid`) using today's local date. See [`keel_core::commands::apply_at`].
     pub fn dispatch(&self, cmd: Command) -> Result<ApplyResult, RepoError> {
         self.dispatch_at(cmd, today())
     }
@@ -56,6 +60,7 @@ impl AppService {
         apply_at(&self.repo, cmd, today)
     }
 
+    /// Every non-deleted task in a project, open and checked, after streak recompute. See [`AppService::list_tasks_at`].
     pub fn list_tasks(&self, project_id: &str) -> Result<Vec<Task>, RepoError> {
         self.list_tasks_at(project_id, today())
     }
@@ -93,6 +98,7 @@ impl AppService {
         self.all_tasks_at(today())
     }
 
+    /// [`AppService::all_tasks`] with an explicit `today`.
     pub fn all_tasks_at(&self, today: NaiveDate) -> Result<Vec<Task>, RepoError> {
         let tasks = self.repo.list_all_tasks()?;
         self.recompute_streaks(tasks, today)
@@ -133,6 +139,7 @@ impl AppService {
         self.today_view_at(today())
     }
 
+    /// [`AppService::today_view`] with an explicit `today`.
     pub fn today_view_at(&self, today: NaiveDate) -> Result<Vec<Task>, RepoError> {
         self.dated_view(today, |d| d <= today)
     }
@@ -142,6 +149,7 @@ impl AppService {
         self.upcoming_view_at(today(), days)
     }
 
+    /// [`AppService::upcoming_view`] with an explicit `today`.
     pub fn upcoming_view_at(&self, today: NaiveDate, days: i64) -> Result<Vec<Task>, RepoError> {
         let end = today + chrono::Duration::days(days);
         self.dated_view(today, |d| d >= today && d < end)
@@ -152,6 +160,7 @@ impl AppService {
         self.project_view_at(project_id, today())
     }
 
+    /// [`AppService::project_view`] with an explicit `today`.
     pub fn project_view_at(
         &self,
         project_id: &str,
@@ -175,14 +184,17 @@ impl AppService {
         Ok(tasks)
     }
 
+    /// A project's completed tasks, newest first.
     pub fn completed_in_project(&self, project_id: &str) -> Result<Vec<Task>, RepoError> {
         self.completed(|t| t.project_id.as_str() == project_id)
     }
 
+    /// Completed tasks carrying the label `name` (case-insensitive), newest first.
     pub fn completed_with_label(&self, name: &str) -> Result<Vec<Task>, RepoError> {
         self.completed(|t| t.labels.iter().any(|l| l.eq_ignore_ascii_case(name)))
     }
 
+    /// Tasks completed on today's local calendar day, newest first.
     pub fn completed_today(&self) -> Result<Vec<Task>, RepoError> {
         self.completed_today_at(today())
     }
@@ -208,6 +220,7 @@ impl AppService {
         self.search_at(query, scope, today())
     }
 
+    /// [`AppService::search`] with an explicit `today`.
     pub fn search_at(
         &self,
         query: &str,
@@ -348,6 +361,7 @@ impl AppService {
         self.repo.list_arrangements()
     }
 
+    /// Every saved filter.
     pub fn list_filters(&self) -> Result<Vec<Filter>, RepoError> {
         self.repo.list_filters()
     }
@@ -379,6 +393,7 @@ impl AppService {
         Ok((names, projects, sections))
     }
 
+    /// Open tasks matching each comma group of a filter `query`. Fails with a backend error if the query doesn't parse; see [`AppService::check_filter`].
     pub fn filter_view(&self, query: &str) -> Result<Vec<FilterGroup>, RepoError> {
         self.filter_view_at(query, today())
     }
@@ -423,10 +438,12 @@ impl AppService {
             .collect())
     }
 
+    /// A project's sections.
     pub fn list_sections(&self, project_id: &str) -> Result<Vec<Section>, RepoError> {
         self.repo.list_sections(&Id::from(project_id))
     }
 
+    /// Every label.
     pub fn list_labels(&self) -> Result<Vec<Label>, RepoError> {
         self.repo.list_labels()
     }
@@ -436,6 +453,7 @@ impl AppService {
         self.label_view_at(name, today())
     }
 
+    /// [`AppService::label_view`] with an explicit `today`.
     pub fn label_view_at(&self, name: &str, today: NaiveDate) -> Result<Vec<Task>, RepoError> {
         Ok(self
             .open_tasks(today)?
@@ -453,6 +471,7 @@ impl AppService {
             .unwrap_or_default())
     }
 
+    /// Save this device's notification preferences.
     pub fn set_reminder_settings(&self, settings: &ReminderSettings) -> Result<(), RepoError> {
         let json =
             serde_json::to_string(settings).map_err(|e| RepoError::Backend(e.to_string()))?;
@@ -464,6 +483,7 @@ impl AppService {
         Ok(self.repo.get_setting(DIAG_KEY)?.as_deref() == Some("1"))
     }
 
+    /// Turn diagnostics logging on or off for this device.
     pub fn set_diag_enabled(&self, on: bool) -> Result<(), RepoError> {
         self.repo.set_setting(DIAG_KEY, if on { "1" } else { "0" })
     }
@@ -478,6 +498,7 @@ impl AppService {
             .unwrap_or_default())
     }
 
+    /// Remember the ids of the notifications just handed to the OS. See [`AppService::scheduled_reminder_ids`].
     pub fn set_scheduled_reminder_ids(&self, ids: &[i32]) -> Result<(), RepoError> {
         let json = serde_json::to_string(ids).map_err(|e| RepoError::Backend(e.to_string()))?;
         self.repo.set_setting(SCHEDULED_IDS_KEY, &json)
@@ -488,6 +509,7 @@ impl AppService {
         self.reminder_plan_at(Local::now().naive_local())
     }
 
+    /// [`AppService::reminder_plan`] at an explicit local time.
     pub fn reminder_plan_at(&self, now: NaiveDateTime) -> Result<Vec<PlannedReminder>, RepoError> {
         let tasks = self.open_tasks(now.date())?;
         Ok(reminders::plan(
@@ -503,6 +525,7 @@ impl AppService {
         self.repo.list_reminders()
     }
 
+    /// Every project, the Inbox included.
     pub fn list_projects(&self) -> Result<Vec<Project>, RepoError> {
         self.repo.list_projects()
     }
