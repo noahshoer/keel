@@ -30,6 +30,7 @@ use crate::views::{due_date_of, due_time, occurs_after, occurs_in, occurs_on};
 /// What a query is evaluated against besides the task itself.
 #[derive(Clone, Debug)]
 pub struct FilterContext {
+    /// Today's date, which relative terms count from.
     pub today: NaiveDate,
     /// Project id → name.
     pub projects: HashMap<Id, String>,
@@ -43,6 +44,7 @@ pub struct FilterContext {
 pub struct FilterGroup {
     /// The group's own query text (e.g. "overdue | @home").
     pub query: String,
+    /// The open tasks that matched.
     pub tasks: Vec<Task>,
 }
 
@@ -54,13 +56,18 @@ pub fn group_texts(query: &str) -> Vec<String> {
 /// The names that exist, so a multi-word name reads whole (`/Next Up`).
 #[derive(Clone, Debug, Default)]
 pub struct FilterNames {
+    /// Project names.
     pub projects: Vec<String>,
+    /// Section names.
     pub sections: Vec<String>,
+    /// Label names.
     pub labels: Vec<String>,
 }
 
+/// Why a query could not be read.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FilterError {
+    /// What is wrong, in words for the person.
     pub message: String,
     /// The byte range of the query the error is about, when known.
     pub at: Option<(usize, usize)>,
@@ -84,7 +91,9 @@ fn err<T>(msg: impl Into<String>) -> Result<T, FilterError> {
 /// A date relative to today, or a fixed date.
 #[derive(Debug, Clone, PartialEq)]
 pub enum DateRef {
+    /// This many days from today; negative for the past.
     Offset(i64),
+    /// A fixed date.
     On(NaiveDate),
 }
 
@@ -97,29 +106,48 @@ impl DateRef {
     }
 }
 
+/// One condition on a task. [`parse`] reads queries into terms and [`matches()`] checks a task against them.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Term {
+    /// Every task.
     All,
+    /// Occurs today, a repeating task included.
     Today,
+    /// Occurs tomorrow, a repeating task included.
     Tomorrow,
+    /// Its next date is before today.
     Overdue,
+    /// Has no due date.
     NoDate,
+    /// Has no deadline.
     NoDeadline,
+    /// Repeats.
     Recurring,
+    /// Has no labels.
     NoLabels,
+    /// Is a sub-task.
     Subtask,
+    /// Has this priority.
     Priority(Priority),
     /// Lower-cased names.
     Project(String),
+    /// In the section with this name.
     Section(String),
+    /// Carries the label with this name.
     Label(String),
     /// `search: …`.
     Search(String),
+    /// Its next date is before this date.
     DueBefore(DateRef),
+    /// Occurs after this date.
     DueAfter(DateRef),
+    /// Occurs on this date.
     DueOn(DateRef),
+    /// Its deadline is before this date.
     DeadlineBefore(DateRef),
+    /// Its deadline is after this date.
     DeadlineAfter(DateRef),
+    /// Its deadline is on this date.
     DeadlineOn(DateRef),
     /// today ≤ due < today + n.
     NextDays(i64),
@@ -129,14 +157,20 @@ pub enum Term {
     Repeat(RepeatSpec),
     /// A date with a time ("tomorrow at 5pm"; a time alone is today).
     DueAt(NaiveDate, NaiveTime),
+    /// Keeps a streak.
     Streak,
 }
 
+/// A parsed query: terms joined by `&`, `|` and `!`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
+    /// Both sides match.
     And(Box<Expr>, Box<Expr>),
+    /// Either side matches.
     Or(Box<Expr>, Box<Expr>),
+    /// The inner expression doesn't match.
     Not(Box<Expr>),
+    /// A single term.
     Term(Term),
 }
 
@@ -712,8 +746,11 @@ pub fn parse(query: &str, today: NaiveDate, names: &FilterNames) -> Result<Vec<E
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct FilterReading {
+    /// The query cut into segments for drawing.
     pub segments: Vec<TitleSegment>,
+    /// The first problem in it, in words: a syntax error, else an unknown name.
     pub problem: Option<String>,
+    /// A one-tap rewrite that solves that problem, if there is one.
     pub fix: Option<FilterFix>,
 }
 
@@ -721,7 +758,9 @@ pub struct FilterReading {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct FilterFix {
+    /// The button's label.
     pub label: String,
+    /// The whole query with the fix applied.
     pub query: String,
 }
 
@@ -854,7 +893,9 @@ pub fn read_parsed(
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct BrokenFilter {
+    /// The saved filter's id.
     pub id: Id,
+    /// The first problem in its query.
     pub problem: String,
 }
 
@@ -886,6 +927,7 @@ pub fn broken(
 pub struct FilterHelp {
     /// One recognized term each (the field's segment for it).
     pub examples: Vec<TitleSegment>,
+    /// A line on combining terms.
     pub combine: String,
 }
 
@@ -934,6 +976,7 @@ pub fn help(
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Inserted {
+    /// The new query text.
     pub query: String,
     /// Where the caret goes, in UTF-16 units, right after the term.
     pub caret: usize,

@@ -9,4 +9,8 @@ export type FilterHelp = {
 /**
  * One recognized term each (the field's segment for it).
  */
-examples: Array<TitleSegment>, combine: string, };
+examples: Array<TitleSegment>, 
+/**
+ * A line on combining terms.
+ */
+combine: string, };

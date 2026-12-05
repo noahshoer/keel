@@ -5,4 +5,12 @@ import type { Id } from "./Id";
  * A saved filter whose query doesn't read any more (a name it uses was
  * deleted or renamed), and why.
  */
-export type BrokenFilter = { id: Id, problem: string, };
+export type BrokenFilter = { 
+/**
+ * The saved filter's id.
+ */
+id: Id, 
+/**
+ * The first problem in its query.
+ */
+problem: string, };
