@@ -2,6 +2,7 @@
 name = "keel-core-wasm"
 version = "0.1.0"
 edition = "2021"
+license = "MIT OR Apache-2.0"
 description = "keel-core compiled to wasm for the web UI (web/src/core); built by web/scripts/build-wasm.ts."
 publish = false
 

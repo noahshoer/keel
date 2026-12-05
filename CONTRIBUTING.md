@@ -2,6 +2,10 @@
 
 Thanks for helping. This describes how the project already works. Anything still undecided is listed at the end.
 
+## License
+
+Keel is licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. Unless you explicitly state otherwise, any contribution you intentionally submit is dual licensed the same way, without additional terms.
+
 ## Setup
 
 You need:
@@ -91,7 +95,6 @@ Specs and plans live in `docs/superpowers/`. A user guide and published API docs
 
 ## Decisions still needed
 
-- **License.** None is chosen, so outside contributions have no stated terms.
 - **Outside contributions.** Whether and how pull requests from others are accepted, and any review expectations.
 - **Versioning and releases.** No tags exist yet; the version scheme and release process aren't settled.
 - **Issue and PR templates.** None exist yet.

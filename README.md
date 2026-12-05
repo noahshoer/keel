@@ -62,4 +62,6 @@ Bugs and ideas go in the [issue tracker](https://github.com/noahshoer/keel/issue
 
 ## License
 
-No license has been chosen yet, so all rights are reserved by default.
+Licensed under either of [Apache License 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.
+
+Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion in Keel, as defined in the Apache-2.0 license, is dual licensed as above, without any additional terms or conditions.
