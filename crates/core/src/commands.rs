@@ -1,3 +1,6 @@
+//! Everything that changes the data: an [`Action`] in a [`Command`], applied to
+//! a [`Repository`] by [`apply_at`], idempotent by `uuid`.
+
 use std::collections::HashMap;
 
 use chrono::{Local, NaiveDate, Utc};

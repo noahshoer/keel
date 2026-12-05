@@ -16,6 +16,7 @@ use crate::views;
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(default)]
 pub struct ReminderSettings {
+    /// Whether reminders are on.
     pub enabled: bool,
     /// Minutes before a timed due (0 = at the due time).
     #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -45,8 +46,11 @@ pub struct PlannedReminder {
     pub id: i32,
     /// `None` for the daily summary.
     pub task_id: Option<Id>,
+    /// The local time to deliver it.
     pub at: NaiveDateTime,
+    /// The notification's title.
     pub title: String,
+    /// The notification's text.
     pub body: String,
 }
 

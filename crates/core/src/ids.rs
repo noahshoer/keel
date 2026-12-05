@@ -1,3 +1,5 @@
+//! The identifier type shared by every record: a client-generated ULID.
+
 use std::fmt;
 
 use serde::{Deserialize, Serialize};

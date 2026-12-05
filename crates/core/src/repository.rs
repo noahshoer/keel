@@ -1,3 +1,6 @@
+//! The storage boundary: the [`Repository`] trait and its [`RepoError`].
+//! `keel-storage` implements it; everything else depends only on this.
+
 use std::fmt;
 
 use crate::arrange::PlacedArrangement;

@@ -13,26 +13,39 @@ use crate::recurrence::Recurrence;
 /// A row we understood.
 #[derive(Clone, Debug, PartialEq)]
 pub enum TodoistItem {
-    Section { name: String },
+    /// A section heading.
+    Section {
+        /// Its name.
+        name: String,
+    },
+    /// A task row, with its sub-task level and comments.
     Task(TodoistTask),
 }
 
+/// A task row from the export.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct TodoistTask {
+    /// The title.
     pub content: String,
+    /// The description.
     pub description: String,
     /// Todoist's 1 (p1, highest) … 4 (p4); `None` when empty/invalid.
     pub priority: Option<u8>,
     /// 1 = top level, 2 = sub-task, …
     pub indent: usize,
+    /// The due date as Todoist wrote it, such as `every day` or `2026-10-30`.
     pub date: String,
+    /// The language of `date`.
     pub date_lang: String,
+    /// The deadline as Todoist wrote it.
     pub deadline: String,
+    /// The language of `deadline`.
     pub deadline_lang: String,
     /// `note` rows that followed this task.
     pub comments: Vec<String>,
 }
 
+/// Why a file couldn't be read as a Todoist export.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ImportError {
     /// The file has no `TYPE` / `CONTENT` header.
@@ -56,31 +69,42 @@ impl std::fmt::Display for ImportError {
 /// ops can point at an earlier section or parent task.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ImportOp {
+    /// Create a section.
     Section {
+        /// The section's name.
         name: String,
     },
+    /// Create a task.
     Task {
         /// Op index of the parent task.
         parent: Option<usize>,
         /// Op index of the section.
         section: Option<usize>,
+        /// The title.
         content: String,
+        /// The description.
         description: String,
+        /// The priority, converted to Keel's.
         priority: Priority,
+        /// Label names.
         labels: Vec<String>,
         /// `Due.date` format (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:00`).
         due: Option<String>,
+        /// The repeat, if the due text read as one.
         recurrence: Option<Recurrence>,
         /// `YYYY-MM-DD`.
         deadline: Option<String>,
     },
 }
 
+/// What an import will do: the operations in order, plus what it counted.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct ImportPlan {
+    /// The operations, in the order to run them.
     pub ops: Vec<ImportOp>,
     /// Every label mentioned (first spelling wins, case-insensitive).
     pub labels: Vec<String>,
+    /// How many comments were found.
     pub comments: usize,
     /// Dates or deadlines we couldn't read exactly, kept in the description.
     pub kept_as_text: usize,
@@ -90,12 +114,19 @@ pub struct ImportPlan {
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ImportSummary {
+    /// The project the import created.
     pub project_id: crate::ids::Id,
+    /// Its name.
     pub project_name: String,
+    /// How many tasks it created.
     pub tasks: usize,
+    /// How many sections it created.
     pub sections: usize,
+    /// How many labels were new.
     pub labels_created: usize,
+    /// How many comments were found.
     pub comments: usize,
+    /// How many dates or deadlines could only be kept as text.
     pub kept_as_text: usize,
 }
 

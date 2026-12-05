@@ -5,4 +5,12 @@ import type { Id } from "./Id";
  * What a search is limited to, on top of the query (the page Search was
  * opened from). It holds for every comma group of the query.
  */
-export type SearchScope = { "kind": "project", id: Id, } | { "kind": "label", name: string, };
+export type SearchScope = { "kind": "project", 
+/**
+ * The project's id.
+ */
+id: Id, } | { "kind": "label", 
+/**
+ * The label's name.
+ */
+name: string, };

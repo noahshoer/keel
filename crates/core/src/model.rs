@@ -1,3 +1,6 @@
+//! The records Keel stores: tasks, projects, sections, labels, filters,
+//! reminders and due dates, with the date helpers every module shares.
+
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 

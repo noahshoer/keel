@@ -23,12 +23,19 @@ pub struct SearchResults {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum SearchScope {
     /// Tasks in this project (by id), sections and sub-tasks included.
-    Project { id: Id },
+    Project {
+        /// The project's id.
+        id: Id,
+    },
     /// Tasks carrying this label (by name, case-insensitive).
-    Label { name: String },
+    Label {
+        /// The label's name.
+        name: String,
+    },
 }
 
 impl SearchScope {
+    /// Whether `task` is in scope.
     pub fn contains(&self, task: &Task) -> bool {
         match self {
             SearchScope::Project { id } => task.project_id == *id,

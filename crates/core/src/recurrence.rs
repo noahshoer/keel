@@ -1,3 +1,6 @@
+//! Repeat rules: which dates a rule falls on ([`Recurrence::contains`]), the
+//! next and previous occurrence, and how a rule reads in words.
+
 use chrono::{Datelike, Duration, NaiveDate};
 use serde::{Deserialize, Serialize};
 
