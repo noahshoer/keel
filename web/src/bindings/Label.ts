@@ -4,4 +4,28 @@ import type { Id } from "./Id";
 /**
  * A label.
  */
-export type Label = { id: Id, name: string, color: string, item_order: number, is_favorite: boolean, is_deleted: boolean, };
+export type Label = { 
+/**
+ * The label's id.
+ */
+id: Id, 
+/**
+ * Its name, which tasks refer to it by.
+ */
+name: string, 
+/**
+ * Its color, by name, for example `charcoal`.
+ */
+color: string, 
+/**
+ * Its position in the list of labels.
+ */
+item_order: number, 
+/**
+ * Whether it is a favorite.
+ */
+is_favorite: boolean, 
+/**
+ * Soft-deleted: hidden everywhere, but the row stays.
+ */
+is_deleted: boolean, };

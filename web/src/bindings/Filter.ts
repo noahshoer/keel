@@ -4,4 +4,32 @@ import type { Id } from "./Id";
 /**
  * A saved filter (query over tasks).
  */
-export type Filter = { id: Id, name: string, query: string, color: string, item_order: number, is_favorite: boolean, is_deleted: boolean, };
+export type Filter = { 
+/**
+ * The filter's id.
+ */
+id: Id, 
+/**
+ * Its name.
+ */
+name: string, 
+/**
+ * Its query, in the language of [`crate::filter`].
+ */
+query: string, 
+/**
+ * Its color, by name, for example `charcoal`.
+ */
+color: string, 
+/**
+ * Its position in the list of filters.
+ */
+item_order: number, 
+/**
+ * Whether it is a favorite.
+ */
+is_favorite: boolean, 
+/**
+ * Soft-deleted: hidden everywhere, but the row stays.
+ */
+is_deleted: boolean, };

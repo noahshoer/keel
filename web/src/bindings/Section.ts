@@ -4,4 +4,48 @@ import type { Id } from "./Id";
 /**
  * A section within a project.
  */
-export type Section = { id: Id, project_id: Id, name: string, description: string | null, section_order: number, order_key: string | null, is_collapsed: boolean, is_archived: boolean, is_deleted: boolean, added_at: string, updated_at: string, };
+export type Section = { 
+/**
+ * The section's id.
+ */
+id: Id, 
+/**
+ * The project it belongs to.
+ */
+project_id: Id, 
+/**
+ * Its name.
+ */
+name: string, 
+/**
+ * An optional description.
+ */
+description: string | null, 
+/**
+ * Its position within the project.
+ */
+section_order: number, 
+/**
+ * Reserved for a future ordering scheme; not used yet.
+ */
+order_key: string | null, 
+/**
+ * Whether its tasks are folded away.
+ */
+is_collapsed: boolean, 
+/**
+ * Whether it is archived.
+ */
+is_archived: boolean, 
+/**
+ * Soft-deleted: hidden everywhere, but the row stays.
+ */
+is_deleted: boolean, 
+/**
+ * When it was created.
+ */
+added_at: string, 
+/**
+ * When it last changed.
+ */
+updated_at: string, };

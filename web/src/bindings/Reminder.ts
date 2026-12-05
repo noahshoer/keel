@@ -6,4 +6,28 @@ import type { ReminderType } from "./ReminderType";
 /**
  * A time-based reminder attached to a task. (Location reminders deferred.)
  */
-export type Reminder = { id: Id, task_id: Id, kind: ReminderType, due: Due | null, minute_offset: number | null, is_deleted: boolean, };
+export type Reminder = { 
+/**
+ * The reminder's id.
+ */
+id: Id, 
+/**
+ * The task it belongs to.
+ */
+task_id: Id, 
+/**
+ * Whether it is relative to the due time or at a fixed time.
+ */
+kind: ReminderType, 
+/**
+ * When an absolute reminder fires.
+ */
+due: Due | null, 
+/**
+ * Minutes before the due time, for a relative reminder.
+ */
+minute_offset: number | null, 
+/**
+ * Soft-deleted: hidden everywhere, but the row stays.
+ */
+is_deleted: boolean, };
