@@ -11,39 +11,56 @@ use crate::calendar::{MONTHS_SHORT, WEEKDAYS_SHORT};
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum Recurrence {
+    /// Every day.
     Daily,
+    /// On these weekdays (0 = Monday … 6 = Sunday) of every week.
     Weekly(Vec<u8>),
+    /// On this day of the month, falling on the month's last day when it is shorter.
     MonthlyDay(u8),
     /// Every `n` days, in phase with `anchor`.
     EveryNDays {
+        /// The interval in days.
         n: u32,
+        /// Any occurrence; it fixes the phase of the interval.
         anchor: NaiveDate,
     },
     /// On `days` in every `n`th week, counting from the week (Mon–Sun) that holds `anchor`.
     EveryNWeeks {
+        /// The interval in weeks.
         n: u32,
+        /// The weekdays (0 = Monday … 6 = Sunday) that count in a matching week.
         days: Vec<u8>,
+        /// Any date in a matching week; it fixes the phase.
         anchor: NaiveDate,
     },
     /// The `day`-th (clamped) of every `n`th month, counting from `anchor`'s month.
     EveryNMonths {
+        /// The interval in months.
         n: u32,
+        /// The day of the month, clamped to the month's length.
         day: u8,
+        /// Any date in a matching month; it fixes the phase.
         anchor: NaiveDate,
     },
     /// Once a year; Feb 29 falls on Feb 28 in non-leap years.
     Yearly {
+        /// The month, 1–12.
         month: u8,
+        /// The day of the month.
         day: u8,
     },
+    /// The last day of every month.
     MonthlyLastDay,
     /// The first (`1`) or last (`-1`) Monday–Friday of each month.
     MonthlyWorkday {
+        /// `1` for the first workday of each month, `-1` for the last.
         nth: i8,
     },
     /// The `nth` (1–4, or -1 = last) `weekday` of each month.
     MonthlyNthWeekday {
+        /// `1`–`4`, or `-1` for the last.
         nth: i8,
+        /// The weekday, 0 = Monday … 6 = Sunday.
         weekday: u8,
     },
 }
