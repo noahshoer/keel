@@ -4,4 +4,16 @@ import type { Id } from "./Id";
 /**
  * Which page an arrangement belongs to.
  */
-export type ViewPlace = { "kind": "today" } | { "kind": "upcoming" } | { "kind": "project", id: Id, } | { "kind": "label", id: Id, } | { "kind": "filter", id: Id, };
+export type ViewPlace = { "kind": "today" } | { "kind": "upcoming" } | { "kind": "project", 
+/**
+ * The project's id.
+ */
+id: Id, } | { "kind": "label", 
+/**
+ * The label's id.
+ */
+id: Id, } | { "kind": "filter", 
+/**
+ * The filter's id.
+ */
+id: Id, };

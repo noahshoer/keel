@@ -5,4 +5,16 @@ import type { CardRow } from "./CardRow";
  * A head task and the matched rows grouped under it. `head_matches == false`
  * means the head is context only (no circle; tapping it opens the head task).
  */
-export type Card = { head: CardRow, head_matches: boolean, rows: Array<CardRow>, };
+export type Card = { 
+/**
+ * The task the card is headed by.
+ */
+head: CardRow, 
+/**
+ * Whether the head matches too, rather than only showing for context.
+ */
+head_matches: boolean, 
+/**
+ * The matched rows under the head.
+ */
+rows: Array<CardRow>, };

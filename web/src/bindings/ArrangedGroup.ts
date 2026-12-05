@@ -23,4 +23,8 @@ starts_title: boolean,
 /**
  * The innermost level when there are two or more.
  */
-sub: SubHeading | null, tasks: Array<Task>, };
+sub: SubHeading | null, 
+/**
+ * The tasks under these headings.
+ */
+tasks: Array<Task>, };

@@ -4,7 +4,15 @@ import type { ProjectCount } from "./ProjectCount";
 /**
  * The numbers beside the sidebar's rows: how many tasks each view lists.
  */
-export type SidebarCounts = { today: number, upcoming: number, 
+export type SidebarCounts = { 
+/**
+ * Today's count.
+ */
+today: number, 
+/**
+ * Upcoming's count.
+ */
+upcoming: number, 
 /**
  * The Inbox is a project, so it's here too. A project with none is absent.
  */

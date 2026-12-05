@@ -15,11 +15,17 @@ use crate::views::{due_date_of, due_time, short_date, weekday_long};
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum SortField {
+    /// The task's project.
     Project,
+    /// The task's section.
     Section,
+    /// The task's labels.
     Label,
+    /// The task's priority.
     Priority,
+    /// The task's due date.
     DueDate,
+    /// The task's deadline.
     Deadline,
 }
 
@@ -27,7 +33,9 @@ pub enum SortField {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct OrderLevel {
+    /// The field to order by.
     pub field: SortField,
+    /// Whether the field's normal direction is turned around.
     #[serde(default)]
     pub reversed: bool,
 }
@@ -36,10 +44,13 @@ pub struct OrderLevel {
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Arrangement {
+    /// A filter query limiting what the page shows; empty for none.
     #[serde(default)]
     pub filter: String,
+    /// The fields the page is headed by, outermost first.
     #[serde(default)]
     pub groups: Vec<SortField>,
+    /// The order levels; the first is the main one and later ones break its ties.
     #[serde(default)]
     pub order: Vec<OrderLevel>,
 }
@@ -94,11 +105,25 @@ impl Arrangement {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ViewPlace {
+    /// The Today page.
     Today,
+    /// The Upcoming page.
     Upcoming,
-    Project { id: Id },
-    Label { id: Id },
-    Filter { id: Id },
+    /// A project's page.
+    Project {
+        /// The project's id.
+        id: Id,
+    },
+    /// A label's page.
+    Label {
+        /// The label's id.
+        id: Id,
+    },
+    /// A saved filter's page.
+    Filter {
+        /// The filter's id.
+        id: Id,
+    },
 }
 
 impl ViewPlace {
@@ -119,7 +144,9 @@ impl ViewPlace {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct PlacedArrangement {
+    /// The page.
     pub place: ViewPlace,
+    /// How it is arranged.
     pub arrangement: Arrangement,
 }
 
@@ -151,7 +178,9 @@ fn field_name(f: SortField) -> &'static str {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SortChoice {
+    /// The field.
     pub field: SortField,
+    /// Its name in the menu.
     pub name: String,
     /// What the normal direction is called.
     pub order_label: String,
@@ -232,8 +261,11 @@ pub fn default_order(place: &ViewPlace, sorted: bool) -> String {
 /// What `arrange` reads names and positions from.
 #[derive(Default)]
 pub struct ArrangeNames<'a> {
+    /// Projects, for names and positions.
     pub projects: &'a [Project],
+    /// Sections, for names and positions.
     pub sections: &'a [Section],
+    /// Labels, for names and positions.
     pub labels: &'a [Label],
 }
 
@@ -241,6 +273,7 @@ pub struct ArrangeNames<'a> {
 #[derive(Clone, PartialEq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SubHeading {
+    /// The heading's text.
     pub text: String,
     /// A label heading's color name.
     #[cfg_attr(feature = "ts", ts(optional = nullable))]
@@ -261,6 +294,7 @@ pub struct ArrangedGroup {
     pub starts_title: bool,
     /// The innermost level when there are two or more.
     pub sub: Option<SubHeading>,
+    /// The tasks under these headings.
     pub tasks: Vec<Task>,
 }
 
@@ -268,7 +302,9 @@ pub struct ArrangedGroup {
 #[derive(Clone, PartialEq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Arranged {
+    /// The groups, in order.
     pub groups: Vec<ArrangedGroup>,
+    /// The problem with the page's filter query, if it doesn't read.
     pub filter_problem: Option<String>,
     /// Distinct tasks in `groups`.
     #[cfg_attr(feature = "ts", ts(type = "number"))]

@@ -4,7 +4,15 @@ import type { ArrangedGroup } from "./ArrangedGroup";
 /**
  * A page's tasks, grouped and ordered.
  */
-export type Arranged = { groups: Array<ArrangedGroup>, filter_problem: string | null, 
+export type Arranged = { 
+/**
+ * The groups, in order.
+ */
+groups: Array<ArrangedGroup>, 
+/**
+ * The problem with the page's filter query, if it doesn't read.
+ */
+filter_problem: string | null, 
 /**
  * Distinct tasks in `groups`.
  */

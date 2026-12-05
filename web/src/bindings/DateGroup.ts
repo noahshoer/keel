@@ -12,4 +12,8 @@ title: string | null,
 /**
  * The grey text after the title ("30 Oct · Friday", "Tomorrow · Saturday").
  */
-muted: string, tasks: Array<Task>, };
+muted: string, 
+/**
+ * The tasks in the group.
+ */
+tasks: Array<Task>, };

@@ -3,4 +3,12 @@
 /**
  * A task's labels of one color, for the row's one tag per color.
  */
-export type LabelGroup = { color: string, names: Array<string>, };
+export type LabelGroup = { 
+/**
+ * The color's name.
+ */
+color: string, 
+/**
+ * The label names with this color.
+ */
+names: Array<string>, };

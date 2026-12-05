@@ -5,4 +5,16 @@ import type { SortField } from "./SortField";
 /**
  * A page's filter, heading fields and order levels.
  */
-export type Arrangement = { filter: string, groups: Array<SortField>, order: Array<OrderLevel>, };
+export type Arrangement = { 
+/**
+ * A filter query limiting what the page shows; empty for none.
+ */
+filter: string, 
+/**
+ * The fields the page is headed by, outermost first.
+ */
+groups: Array<SortField>, 
+/**
+ * The order levels; the first is the main one and later ones break its ties.
+ */
+order: Array<OrderLevel>, };

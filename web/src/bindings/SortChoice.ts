@@ -4,7 +4,15 @@ import type { SortField } from "./SortField";
 /**
  * One field's row in the sort menu.
  */
-export type SortChoice = { field: SortField, name: string, 
+export type SortChoice = { 
+/**
+ * The field.
+ */
+field: SortField, 
+/**
+ * Its name in the menu.
+ */
+name: string, 
 /**
  * What the normal direction is called.
  */

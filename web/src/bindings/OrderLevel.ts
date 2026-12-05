@@ -4,4 +4,12 @@ import type { SortField } from "./SortField";
 /**
  * One level of a page's order.
  */
-export type OrderLevel = { field: SortField, reversed: boolean, };
+export type OrderLevel = { 
+/**
+ * The field to order by.
+ */
+field: SortField, 
+/**
+ * Whether the field's normal direction is turned around.
+ */
+reversed: boolean, };
