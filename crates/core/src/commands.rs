@@ -18,6 +18,7 @@ use crate::views;
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ApplyResult {
+    /// Each `temp_id` a command carried, mapped to the id of what it created.
     pub id_mapping: HashMap<String, Id>,
     /// Parents a sub-task's completion completed with it, nearest first.
     #[serde(default)]
@@ -29,9 +30,12 @@ pub struct ApplyResult {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields = nullable))]
 pub struct Command {
+    /// A client-generated unique id. The command log applies each `uuid` once.
     pub uuid: String,
+    /// For creates: a placeholder the caller uses until [`ApplyResult::id_mapping`] gives the real id.
     #[serde(default)]
     pub temp_id: Option<String>,
+    /// What to do.
     pub action: Action,
 }
 
@@ -41,8 +45,10 @@ pub struct Command {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields = nullable))]
 pub struct DueEdit {
+    /// The new date, `YYYY-MM-DD` or a datetime.
     #[serde(default)]
     pub date: Option<String>,
+    /// The new repeat rule.
     #[serde(default)]
     pub recurrence: Option<Recurrence>,
     /// The repeat's last day: `None` keeps the task's end while the rule stays
@@ -51,25 +57,35 @@ pub struct DueEdit {
     pub until: Option<String>,
 }
 
-/// The operations supported so far. (update/move/uncomplete land with their
-/// features.)
+/// Everything that can change the data. Serialized into the command log, so
+/// variants are only ever added and an existing shape never changes; new fields
+/// are `#[serde(default)]`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields = nullable))]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Action {
+    /// Add a task. Only `content` and `project_id` are required.
     TaskAdd {
+        /// The title.
         content: String,
+        /// The project it goes in.
         project_id: Id,
+        /// Free text under the title.
         #[serde(default)]
         description: Option<String>,
+        /// Its priority; none when omitted.
         #[serde(default)]
         priority: Option<Priority>,
+        /// When it is due. With `recurrence` as well, the date is the first occurrence.
         #[serde(default)]
         due: Option<Due>,
+        /// Label names (not ids).
         #[serde(default)]
         labels: Option<Vec<String>>,
+        /// Makes it a sub-task of this task.
         #[serde(default)]
         parent_id: Option<Id>,
+        /// Puts it in this section of the project.
         #[serde(default)]
         section_id: Option<Id>,
         /// Makes the task recurring. With no `due`, the first occurrence is
@@ -82,15 +98,21 @@ pub enum Action {
     },
     /// Patch a task: every field is optional; omitted fields are unchanged.
     TaskUpdate {
+        /// The task to change.
         id: Id,
+        /// A new title.
         #[serde(default)]
         content: Option<String>,
+        /// A new description.
         #[serde(default)]
         description: Option<String>,
+        /// A new priority.
         #[serde(default)]
         priority: Option<Priority>,
+        /// Moves the task and its sub-tasks to this project, clearing their section.
         #[serde(default)]
         project_id: Option<Id>,
+        /// Replaces the task's labels.
         #[serde(default)]
         labels: Option<Vec<String>>,
         /// `None` keeps the due; `Some(DueEdit { date: None, recurrence: None })` clears it.
@@ -105,37 +127,55 @@ pub enum Action {
     },
     /// Move a task (and its whole sub-tree) to a project, optionally a section.
     TaskMove {
+        /// The task to move; its sub-tasks go with it.
         id: Id,
+        /// The project to move it to.
         project_id: Id,
+        /// The section to put it in, if any.
         #[serde(default)]
         section_id: Option<Id>,
     },
+    /// Complete a task. A repeating task moves to its next date instead of closing, crediting its streak. Its sub-tasks complete with it, and a parent set to complete with its sub-tasks may complete in turn (reported in [`ApplyResult::auto_completed`]).
     TaskComplete {
+        /// The task to complete.
         id: Id,
     },
+    /// Add a section at the end of a project.
     SectionAdd {
+        /// The project it goes in.
         project_id: Id,
+        /// Its name, trimmed.
         name: String,
     },
+    /// Rename a section. An empty name does nothing.
     SectionUpdate {
+        /// The section to rename.
         id: Id,
+        /// The new name, trimmed.
         name: String,
     },
     /// Soft-delete a section and the tasks in it.
     SectionDelete {
+        /// The section to delete.
         id: Id,
     },
     /// Reopen a completed task.
     TaskUncomplete {
+        /// The task to reopen.
         id: Id,
     },
+    /// Soft-delete a task and its sub-tasks.
     TaskDelete {
+        /// The task to delete.
         id: Id,
     },
     /// Opt a task in/out of streak tracking and set (or clear) its goal.
     TaskSetStreak {
+        /// The task to change.
         id: Id,
+        /// Whether the task keeps a streak.
         enabled: bool,
+        /// The run length to aim for; `None` clears it.
         #[serde(default)]
         #[cfg_attr(feature = "ts", ts(optional = nullable, type = "number | null"))]
         goal: Option<i64>,
@@ -143,71 +183,99 @@ pub enum Action {
     /// Create a label. Names are unique case-insensitively; re-adding an
     /// existing name maps `temp_id` to the existing label.
     LabelAdd {
+        /// The label's name.
         name: String,
     },
     /// Rename a label (and on every task). Renaming onto an existing label's
     /// name merges the two.
     LabelUpdate {
+        /// The label to rename.
         id: Id,
+        /// The new name.
         name: String,
     },
     /// Set a label's color. An unknown id does nothing.
     LabelSetColor {
+        /// The label to recolor.
         id: Id,
+        /// A color name.
         color: String,
     },
     /// Soft-delete a label and strip its name from every task.
     LabelDelete {
+        /// The label to delete.
         id: Id,
     },
+    /// Add a project.
     ProjectAdd {
+        /// Its name.
         name: String,
     },
     /// Save a filter (name + query; the query is validated by the UI/service).
     FilterAdd {
+        /// Its name.
         name: String,
+        /// Its query.
         query: String,
     },
+    /// Change a filter's name, query or both; omitted fields stay as they are.
     FilterUpdate {
+        /// The filter to change.
         id: Id,
+        /// A new name.
         #[serde(default)]
         name: Option<String>,
+        /// A new query.
         #[serde(default)]
         query: Option<String>,
     },
+    /// Soft-delete a filter.
     FilterDelete {
+        /// The filter to delete.
         id: Id,
     },
     /// Set how a list page is arranged. The default arrangement removes it.
     ViewArrange {
+        /// The page to arrange.
         place: ViewPlace,
+        /// How to arrange it.
         arrangement: Arrangement,
     },
     /// Rename a project. No-op for the Inbox.
     ProjectUpdate {
+        /// The project to rename.
         id: Id,
+        /// The new name.
         name: String,
     },
     /// Soft-delete a project and its tasks. No-op for the Inbox.
     ProjectDelete {
+        /// The project to delete.
         id: Id,
     },
     /// A reminder on a task: `minute_offset` before its due time (relative),
     /// or at a fixed local time `at` = `YYYY-MM-DDTHH:MM` (absolute).
     ReminderAdd {
+        /// The task it belongs to.
         task_id: Id,
+        /// For a relative reminder: minutes before the due time.
         #[serde(default)]
         #[cfg_attr(feature = "ts", ts(optional = nullable, type = "number | null"))]
         minute_offset: Option<i64>,
+        /// For an absolute reminder: the local time, `YYYY-MM-DDTHH:MM`.
         #[serde(default)]
         at: Option<String>,
     },
+    /// Soft-delete a reminder.
     ReminderDelete {
+        /// The reminder to delete.
         id: Id,
     },
     /// Turn on/off completing a task once all its sub-tasks are done.
     TaskSetDoneWithSubtasks {
+        /// The task to change.
         id: Id,
+        /// Whether it completes itself once its sub-tasks are all done.
         enabled: bool,
     },
 }
