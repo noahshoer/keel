@@ -7,7 +7,7 @@ import type { EditorValues, Label, Project, Section } from "../bindings";
 import { localToday } from "../clock";
 import { AddRow } from "../lists/AddRow";
 import { isTouch } from "../shell/device";
-import { closeAndFocus } from "../shell/focus";
+import { closeAndReturn } from "../shell/focus";
 import { PlusIcon } from "../shell/icons";
 import { addFromEditor } from "./save";
 import { TaskEditor } from "./TaskEditor";
@@ -72,7 +72,7 @@ export function AddTask({
       onSubmit={(v) => {
         addFromEditor(v, projects, sections, labels, localToday()).then(onChanged, onChanged);
       }}
-      onCancel={() => closeAndFocus(() => setOpen(false), row)}
+      onCancel={(by) => closeAndReturn(() => setOpen(false), row, by)}
       onChanged={onChanged}
       titleRef={title}
     />

@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use crate::arrange::{Arrangement, PlacedArrangement, ViewPlace};
 use crate::ids::Id;
 use crate::model::{
-    contains_name, parse_ymd, parse_ymd_prefix, ymd, Due, Filter, Label, LastCompletion, Priority,
-    Project, Reminder, Section, Task,
+    contains_name, parse_ymd, parse_ymd_prefix, ymd, DayCompletions, Due, Filter, Label,
+    LastCompletion, Priority, Project, Reminder, Section, Task,
 };
 use crate::recurrence::Recurrence;
 use crate::repository::{RepoError, Repository};
@@ -941,6 +941,11 @@ fn uncomplete_task<R: Repository>(repo: &R, id: &Id, today: NaiveDate) -> Result
         task.streak_best = undo.streak_best;
         task.streak_last_period = undo.streak_last_period;
     }
+    // Reopening a repeating task takes back its newest completion, so the
+    // day's completed list loses it even when the date can't be put back.
+    if !task.checked {
+        task.day_completions = DayCompletions::take_last(task.day_completions.take());
+    }
     task.last_completion = None;
     task.reopens_on = None;
     task.checked = false;
@@ -1034,6 +1039,11 @@ fn complete_occurrence(
         });
     }
     task.last_completion = undo;
+    task.day_completions = Some(DayCompletions::add(
+        task.day_completions.take(),
+        today,
+        Utc::now(),
+    ));
     streak::credit_completion(task, occurrence);
     Some(passed)
 }

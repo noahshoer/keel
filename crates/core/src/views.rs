@@ -1,7 +1,7 @@
 //! Pure date helpers shared by the service views and the UI (Todoist-style
 //! due chips and grouping). `today` is always injected.
 
-use chrono::{Datelike, NaiveDate};
+use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::arrange::{ArrangeNames, PlacedArrangement, ViewPlace};
@@ -719,6 +719,35 @@ pub fn upcoming_tasks(today_tasks: Vec<Task>, window: Vec<Task>, today: NaiveDat
         .filter(|t| due_date_of(t).is_some_and(|d| d < today))
         .collect();
     out.extend(window);
+    out
+}
+
+/// What a day's completed list shows (Today's "Show completed", issue #44):
+/// what was completed on `day`, whatever its due date, newest first. A
+/// checked task counts once, by `completed_at`; a repeating task once per
+/// completion that day (from [`Task::day_completions`]), each copy carrying
+/// that completion's time as `completed_at`. `local_day` turns a completion
+/// time into the person's calendar day.
+pub fn completed_on(
+    tasks: &[Task],
+    day: NaiveDate,
+    local_day: impl Fn(&DateTime<Utc>) -> NaiveDate,
+) -> Vec<Task> {
+    let on = ymd(day);
+    let mut out = Vec::new();
+    for t in tasks.iter().filter(|t| !t.is_deleted) {
+        if t.checked && t.completed_at.as_ref().is_some_and(|c| local_day(c) == day) {
+            out.push(t.clone());
+        }
+        if let Some(d) = t.day_completions.as_ref().filter(|d| d.on == on) {
+            for at in &d.at {
+                let mut copy = t.clone();
+                copy.completed_at = Some(*at);
+                out.push(copy);
+            }
+        }
+    }
+    out.sort_by_key(|t| std::cmp::Reverse(t.completed_at));
     out
 }
 
@@ -2179,5 +2208,111 @@ mod count_page_tests {
         sub.priority = Priority::P1;
         let all = [par, sub, task("other", "a", None, None)];
         assert_eq!(project(&pages.counts(&all, false), "a"), 1);
+    }
+}
+
+#[cfg(test)]
+mod completed_on_tests {
+    use super::completed_on;
+    use crate::ids::Id;
+    use crate::model::{DayCompletions, Due, Task};
+    use chrono::{DateTime, NaiveDate, TimeZone, Utc};
+
+    fn day(d: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 12, d).unwrap()
+    }
+
+    fn at(d: u32, h: u32) -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 12, d, h, 0, 0).unwrap()
+    }
+
+    /// The calendar day of a time, as if the person lived on UTC.
+    fn utc_day(t: &DateTime<Utc>) -> NaiveDate {
+        t.date_naive()
+    }
+
+    fn done(name: &str, due: Option<&str>, when: DateTime<Utc>) -> Task {
+        let mut t = Task::new(name, Id::from("P"));
+        t.due = due.map(|d| Due::new(d, ""));
+        t.checked = true;
+        t.completed_at = Some(when);
+        t
+    }
+
+    fn repeating(name: &str, on: &str, times: Vec<DateTime<Utc>>) -> Task {
+        let mut t = Task::new(name, Id::from("P"));
+        t.due = Some(Due {
+            is_recurring: true,
+            ..Due::new("2026-12-06", "every day")
+        });
+        t.day_completions = Some(DayCompletions {
+            on: on.into(),
+            at: times,
+        });
+        t
+    }
+
+    fn names(tasks: &[Task]) -> Vec<&str> {
+        tasks.iter().map(|t| t.content.as_str()).collect()
+    }
+
+    #[test]
+    fn goes_by_completion_day_not_due_day() {
+        let tasks = [
+            done("overdue", Some("2026-12-01"), at(5, 9)),
+            done("undated", None, at(5, 10)),
+            done("due today, done yesterday", Some("2026-12-05"), at(4, 20)),
+            done("due later", Some("2026-12-20"), at(5, 8)),
+        ];
+        assert_eq!(
+            names(&completed_on(&tasks, day(5), utc_day)),
+            vec!["undated", "overdue", "due later"]
+        );
+    }
+
+    #[test]
+    fn an_open_task_is_not_listed() {
+        let mut t = done("open", None, at(5, 9));
+        t.checked = false;
+        assert!(completed_on(&[t], day(5), utc_day).is_empty());
+    }
+
+    #[test]
+    fn a_repeating_task_shows_once_per_completion_that_day() {
+        let tasks = [
+            repeating("daily", "2026-12-05", vec![at(5, 7), at(5, 12)]),
+            done("one-off", None, at(5, 9)),
+        ];
+        let got = completed_on(&tasks, day(5), utc_day);
+        assert_eq!(names(&got), vec!["daily", "one-off", "daily"]);
+        // Each copy carries its own completion time.
+        assert_eq!(got[0].completed_at, Some(at(5, 12)));
+        assert_eq!(got[2].completed_at, Some(at(5, 7)));
+    }
+
+    #[test]
+    fn a_repeating_task_done_another_day_is_not_listed() {
+        let tasks = [repeating("daily", "2026-12-04", vec![at(4, 7)])];
+        assert!(completed_on(&tasks, day(5), utc_day).is_empty());
+    }
+
+    #[test]
+    fn deleted_tasks_are_not_listed() {
+        let mut t = done("gone", None, at(5, 9));
+        t.is_deleted = true;
+        assert!(completed_on(&[t], day(5), utc_day).is_empty());
+    }
+
+    #[test]
+    fn day_completions_add_and_take_back() {
+        let first = DayCompletions::add(None, day(5), at(5, 7));
+        let second = DayCompletions::add(Some(first.clone()), day(5), at(5, 9));
+        assert_eq!(second.at, vec![at(5, 7), at(5, 9)]);
+        // A new day starts over.
+        let next = DayCompletions::add(Some(second.clone()), day(6), at(6, 7));
+        assert_eq!(next.on, "2026-12-06");
+        assert_eq!(next.at, vec![at(6, 7)]);
+        assert_eq!(DayCompletions::take_last(Some(second)), Some(first.clone()));
+        assert_eq!(DayCompletions::take_last(Some(first)), None);
     }
 }

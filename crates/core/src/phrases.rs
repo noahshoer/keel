@@ -77,8 +77,13 @@ pub(crate) fn month(word: &str) -> Option<u32> {
     })
 }
 
-/// `15`, `15th`, `1st`, `2nd`, `3rd` → 1..=31.
+/// `15`, `15th`, `1st`, `2nd`, `3rd`, `first`, `twenty-first` → 1..=31.
 pub(crate) fn day_number(word: &str) -> Option<u32> {
+    day_digits(word).or_else(|| day_word(word))
+}
+
+/// `15`, `15th`, `1st`, `2nd`, `3rd` → 1..=31.
+fn day_digits(word: &str) -> Option<u32> {
     let digits = word
         .strip_suffix("st")
         .or_else(|| word.strip_suffix("nd"))
@@ -87,6 +92,39 @@ pub(crate) fn day_number(word: &str) -> Option<u32> {
         .unwrap_or(word);
     let n: u32 = digits.parse().ok()?;
     (1..=31).contains(&n).then_some(n)
+}
+
+/// A spelled-out day of the month: "first".."thirty-first" → 1..=31
+/// ("twenty-first" is one word, as it's written).
+fn day_word(word: &str) -> Option<u32> {
+    const ONES: [&str; 9] = [
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
+    ];
+    const TEENS: [&str; 10] = [
+        "tenth",
+        "eleventh",
+        "twelfth",
+        "thirteenth",
+        "fourteenth",
+        "fifteenth",
+        "sixteenth",
+        "seventeenth",
+        "eighteenth",
+        "nineteenth",
+    ];
+    let pos = |list: &[&str], w: &str| list.iter().position(|x| *x == w).map(|i| i as u32);
+    match word.split_once('-') {
+        Some(("twenty", ones)) => pos(&ONES, ones).map(|i| 21 + i),
+        Some(("thirty", "first")) => Some(31),
+        Some(_) => None,
+        None => match word {
+            "twentieth" => Some(20),
+            "thirtieth" => Some(30),
+            _ => pos(&ONES, word)
+                .map(|i| i + 1)
+                .or_else(|| pos(&TEENS, word).map(|i| i + 10)),
+        },
+    }
 }
 
 fn idx(d: NaiveDate) -> u32 {
@@ -154,9 +192,11 @@ pub(crate) fn match_date(t: &[Token], i: usize, today: NaiveDate) -> Option<(usi
     if let Some(d) = parse_ymd(w(0)) {
         return Some((1, d));
     }
-    // "oct 20 [2027]" or "20 oct [2027]".
-    let (m, day, used) = match (month(w(0)), day_number(w(1)), day_number(w(0)), month(w(1))) {
-        (Some(m), Some(day), _, _) => (m, day, 2),
+    // "oct 20 [2027]" or "20 oct [2027]". A spelled-out day only follows its
+    // month ("dec first"), and not "may": "the first may be", "a second
+    // march" and "I may first call" are prose.
+    let (m, day, used) = match (month(w(0)), day_number(w(1)), day_digits(w(0)), month(w(1))) {
+        (Some(m), Some(day), _, _) if w(0) != "may" || day_word(w(1)).is_none() => (m, day, 2),
         (_, _, Some(day), Some(m)) => (m, day, 2),
         // A bare month is its 1st ("dec", "dec 2028"); "may" is too often a verb.
         (Some(m), None, _, _) if w(0) != "may" => (m, 1, 1),

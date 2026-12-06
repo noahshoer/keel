@@ -232,6 +232,41 @@ pub struct Task {
     /// Completes itself once its sub-tasks are all done (issue #11).
     #[serde(default)]
     pub done_with_subtasks: bool,
+    /// A repeating task's completions on the last day it was completed (it
+    /// stays open, so `completed_at` can't say). Each completion adds one; a
+    /// completion on a later day starts the list over (issue #44).
+    #[serde(default)]
+    pub day_completions: Option<DayCompletions>,
+}
+
+/// The completions of a repeating task on one day (see [`Task::day_completions`]).
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct DayCompletions {
+    /// The day (`YYYY-MM-DD`, the person's calendar day).
+    pub on: String,
+    /// When each completion was made, oldest first.
+    pub at: Vec<DateTime<Utc>>,
+}
+
+impl DayCompletions {
+    /// `day_completions` after one more completion at `at` on `today`.
+    pub fn add(previous: Option<DayCompletions>, today: NaiveDate, at: DateTime<Utc>) -> Self {
+        let on = ymd(today);
+        let mut times = previous
+            .filter(|d| d.on == on)
+            .map(|d| d.at)
+            .unwrap_or_default();
+        times.push(at);
+        DayCompletions { on, at: times }
+    }
+
+    /// `day_completions` after taking back the newest completion; `None` once none is left.
+    pub fn take_last(previous: Option<DayCompletions>) -> Option<DayCompletions> {
+        let mut d = previous?;
+        d.at.pop();
+        (!d.at.is_empty()).then_some(d)
+    }
 }
 
 /// What a repeating task's completion changed. It stays active, so this is all
@@ -315,6 +350,7 @@ impl Task {
             last_completion: None,
             reopens_on: None,
             done_with_subtasks: false,
+            day_completions: None,
         }
     }
 }

@@ -26,7 +26,7 @@ afterAll(() => {
 });
 
 let onSubmit = vi.fn<(v: EditorValues) => void>();
-let onCancel = vi.fn<() => void>();
+let onCancel = vi.fn<(by: "key" | "pointer") => void>();
 
 beforeEach(() => {
   onSubmit = vi.fn();
@@ -482,8 +482,10 @@ describe("on touch", () => {
     fireEvent.click(document.querySelector(".pop-backdrop") as Element);
     expect(document.querySelector(".popover")).toBeNull();
     expect(onCancel).not.toHaveBeenCalled();
-    fireEvent.click(document.querySelector(".editor-scrim") as Element);
+    fireEvent.click(document.querySelector(".editor-scrim") as Element, { detail: 1 });
     expect(onCancel).toHaveBeenCalledTimes(1);
+    // A tap, so the "+ Add task" row isn't focused (and ringed) after it (#46).
+    expect(onCancel).toHaveBeenCalledWith("pointer");
   });
 
   it("keeps the title focused when a pill, a picker or the area outside is pressed", () => {
@@ -1009,6 +1011,13 @@ it("orders the pills the same on desktop, and keeps Cancel there", () => {
   expect(document.querySelector("form.editor")?.className).not.toContain("on-keyboard");
 });
 
+it("says whether Cancel was clicked or pressed from the keyboard (#46)", () => {
+  adding();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }), { detail: 1 });
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }), { detail: 0 });
+  expect(onCancel.mock.calls).toEqual([["pointer"], ["key"]]);
+});
+
 it("keeps the usual order on desktop when pills fill, and nothing slides", () => {
   // Each pill sits after the text of those before it, so places change as they fill.
   const animate = stubSlides((el) => {
@@ -1075,6 +1084,7 @@ it("Escape closes the popover first, then cancels", () => {
   expect(onCancel).not.toHaveBeenCalled();
   fireEvent.keyDown(title, { key: "Escape" });
   expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onCancel).toHaveBeenCalledWith("key");
 });
 
 it("a picker open over the card takes Escape, and the card stays", () => {

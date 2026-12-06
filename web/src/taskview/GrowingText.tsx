@@ -5,7 +5,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { Label, TitleSegment } from "../bindings";
 import { log } from "../diag";
-import { highlightEndsAt, markClass, markStyle } from "../editor/titleMarks";
+import { highlightEndsAt, markClass, markStyle, mirrorEnd } from "../editor/titleMarks";
 import { typedText } from "./drafts";
 
 export function GrowingText({
@@ -51,7 +51,7 @@ export function GrowingText({
   return (
     <div className={`tv-grow ${className}`}>
       <div className="tv-grow-mirror" aria-hidden="true">
-        {`${value}​`}
+        {value + mirrorEnd(value)}
       </div>
       {segments !== undefined ? (
         <div className="tv-grow-marks" aria-hidden="true">
@@ -66,7 +66,7 @@ export function GrowingText({
               </mark>
             ),
           )}
-          {"​"}
+          {mirrorEnd(value)}
         </div>
       ) : null}
       <textarea

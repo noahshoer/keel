@@ -38,6 +38,7 @@ import {
 } from "../core";
 import { PickerHost } from "../sheets/pickerHost";
 import { isTouch, prefersReducedMotion } from "../shell/device";
+import { type ClosedBy, closedBy } from "../shell/focus";
 import { ArrowUpIcon, FlagFilledIcon, RepeatSmallIcon } from "../shell/icons";
 import { useLayer } from "../shell/layers";
 import { useAllDayTime } from "./allDayTime";
@@ -54,6 +55,7 @@ import { fillHint, fillOrder, holdOrder, rowOrder, usePillSlide } from "./pillOr
 import { cx, DEADLINE_TITLE, type Pop } from "./pop";
 import { ReminderPicker } from "./ReminderPicker";
 import { StreakPicker } from "./StreakPicker";
+import { mirrorEnd } from "./titleMarks";
 
 /** Stops a press taking focus from the title, except in a field of its own. */
 function keepFocus(e: MouseEvent<HTMLElement>): void {
@@ -126,7 +128,8 @@ export function TaskEditor({
   labels: Label[];
   submitText: string;
   onSubmit: (v: EditorValues) => void;
-  onCancel: () => void;
+  /** Closing without saving, from a key (Escape) or a pointer (Cancel, a tap outside). */
+  onCancel: (by: ClosedBy) => void;
   /** After a label was created from the labels menu. */
   onChanged: () => void;
   /** The title field, for a caller that focuses it inside a tap. */
@@ -232,7 +235,7 @@ export function TaskEditor({
     () => {
       if (asking !== null) leavePrompt();
       else if (open !== null) setPop(null);
-      else onCancel();
+      else onCancel("key");
     },
     cardEl,
   );
@@ -459,7 +462,7 @@ export function TaskEditor({
         />
         <div className="desc-wrap">
           <div className="desc-mirror" aria-hidden="true">
-            {`${values.description}\u200b`}
+            {values.description + mirrorEnd(values.description)}
           </div>
           <textarea
             className="desc"
@@ -493,7 +496,7 @@ export function TaskEditor({
       )}
       {touch ? null : (
         <div className="editor-footer">
-          <button type="button" className="btn btn-cancel" onClick={onCancel}>
+          <button type="button" className="btn btn-cancel" onClick={(e) => onCancel(closedBy(e))}>
             Cancel
           </button>
           <button type="submit" className="btn btn-add" disabled={!view.can_submit}>
@@ -551,7 +554,9 @@ export function TaskEditor({
       <div
         className={open !== null ? "editor-scrim pop-backdrop" : "editor-scrim"}
         // While the save prompt is up, a tap outside goes back to the card, as Escape does.
-        onClick={open !== null ? () => setPop(null) : asking !== null ? leavePrompt : onCancel}
+        onClick={
+          open !== null ? () => setPop(null) : asking !== null ? leavePrompt : () => onCancel("pointer")
+        }
         onWheel={open !== null ? () => setPop(null) : undefined}
         onMouseDown={keepFocus}
       />

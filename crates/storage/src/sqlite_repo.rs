@@ -196,6 +196,10 @@ fn row_to_task(row: &Row<'_>) -> rusqlite::Result<Task> {
         },
         reopens_on: row.get("reopens_on")?,
         done_with_subtasks: row.get::<_, i64>("done_with_subtasks")? != 0,
+        day_completions: match row.get::<_, Option<String>>("day_completions_json")? {
+            Some(json) => serde_json::from_str(&json).map_err(map_json)?,
+            None => None,
+        },
     })
 }
 
@@ -237,7 +241,7 @@ const TASK_COLS: &str = "id, project_id, section_id, parent_id, content, descrip
     due_json, deadline, duration_json, labels_json, child_order, order_key, day_order, \
     is_collapsed, checked, is_deleted, added_at, completed_at, updated_at, \
     streak_enabled, streak_current, streak_best, streak_goal, streak_last_period, last_completion_json, reopens_on, \
-    done_with_subtasks";
+    done_with_subtasks, day_completions_json";
 
 const PROJECT_COLS: &str = "id, name, color, icon, parent_id, child_order, order_key, view_style, \
     is_favorite, is_collapsed, is_archived, is_inbox, is_deleted, added_at, updated_at";
@@ -254,12 +258,19 @@ impl Repository for SqliteRepo {
             .map(serde_json::to_string)
             .transpose()
             .map_err(backend)?;
+        let day_completions_json = t
+            .day_completions
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()
+            .map_err(backend)?;
         conn.execute(
             "INSERT INTO task (id, project_id, section_id, parent_id, content, description, priority, \
                 due_json, deadline, duration_json, labels_json, child_order, order_key, day_order, \
                 is_collapsed, checked, is_deleted, added_at, completed_at, updated_at, \
-                streak_enabled, streak_current, streak_best, streak_goal, streak_last_period, last_completion_json, reopens_on, done_with_subtasks) \
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28) \
+                streak_enabled, streak_current, streak_best, streak_goal, streak_last_period, last_completion_json, reopens_on, done_with_subtasks, \
+                day_completions_json) \
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29) \
              ON CONFLICT(id) DO UPDATE SET \
                 project_id=excluded.project_id, section_id=excluded.section_id, parent_id=excluded.parent_id, \
                 content=excluded.content, description=excluded.description, priority=excluded.priority, \
@@ -271,7 +282,8 @@ impl Repository for SqliteRepo {
                 streak_current=excluded.streak_current, streak_best=excluded.streak_best, \
                 streak_goal=excluded.streak_goal, streak_last_period=excluded.streak_last_period, \
                 last_completion_json=excluded.last_completion_json, reopens_on=excluded.reopens_on, \
-                done_with_subtasks=excluded.done_with_subtasks",
+                done_with_subtasks=excluded.done_with_subtasks, \
+                day_completions_json=excluded.day_completions_json",
             params![
                 t.id.as_str(),
                 t.project_id.as_str(),
@@ -301,6 +313,7 @@ impl Repository for SqliteRepo {
                 last_completion_json,
                 t.reopens_on,
                 t.done_with_subtasks as i64,
+                day_completions_json,
             ],
         )
         .map_err(backend)?;

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Label, SpanKind, TitleSegment } from "../bindings";
-import { markClass, markStyle } from "./titleMarks";
+import { MIRROR_HOLD, markClass, markStyle, mirrorEnd } from "./titleMarks";
 
 function seg(kind: SpanKind, extra: Partial<TitleSegment> = {}): TitleSegment {
   return { text: "x", kind, level: 0, bucket: null, urgent: false, is_new: false, unknown: false, ...extra };
@@ -51,4 +51,19 @@ it("marks a name that doesn't exist yet as new, and an unreadable one as unknown
   expect(markClass(seg("Project", { is_new: true }))).toBe("hl hl-project hl-new");
   expect(markClass(seg("Keyword", { unknown: true }))).toContain("hl-unknown");
   expect(markClass(seg("Label"))).not.toContain("hl-new");
+});
+
+// Issue #45: in WebKit a zero-width space after a trailing space that ends at the
+// line's edge wraps onto a line of its own, while the textarea hangs the space,
+// so the mirror (and the card) kept a second line once the text was back on one.
+it("ends the mirror with nothing after text, so a trailing space adds no line", () => {
+  expect(mirrorEnd("Call mom every monday at ")).toBe("");
+  expect(mirrorEnd("Call mom")).toBe("");
+  expect(mirrorEnd("   ")).toBe("");
+});
+
+it("holds a line where the text has none: empty, or after a final line break", () => {
+  expect(mirrorEnd("")).toBe(MIRROR_HOLD);
+  expect(mirrorEnd("first line\n")).toBe(MIRROR_HOLD);
+  expect(MIRROR_HOLD).toBe("​");
 });
