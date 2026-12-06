@@ -54,6 +54,7 @@ export const makeTask = (t: Partial<Task> & Pick<Task, "id" | "project_id" | "co
   last_completion: null,
   reopens_on: null,
   done_with_subtasks: false,
+  day_completions: null,
   ...t,
 });
 

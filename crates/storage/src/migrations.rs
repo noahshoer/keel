@@ -129,7 +129,9 @@ pub fn run(conn: &Connection) -> rusqlite::Result<()> {
         "#,
     )?;
     // Added after the first release: `task` may already exist without them.
-    for column in ["last_completion_json", "reopens_on"] {
+    // `day_completions_json`: a repeating task's completions on its last
+    // completion day (issue #44); it stays open, so nothing else records them.
+    for column in ["last_completion_json", "reopens_on", "day_completions_json"] {
         let has_column = conn
             .prepare("SELECT 1 FROM pragma_table_info('task') WHERE name = ?1")?
             .exists([column])?;
