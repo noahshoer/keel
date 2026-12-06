@@ -201,12 +201,14 @@ impl AppService {
         self.completed_today_at(today())
     }
 
-    /// Tasks completed on `today`'s local calendar day.
+    /// What was completed on `today`'s local calendar day, whatever its due
+    /// date, newest first; a repeating task once per completion
+    /// (`views::completed_on`).
     pub fn completed_today_at(&self, today: NaiveDate) -> Result<Vec<Task>, RepoError> {
-        self.completed(|t| {
-            t.completed_at
-                .is_some_and(|c| c.with_timezone(&Local).date_naive() == today)
-        })
+        let tasks = self.recompute_streaks(self.repo.list_all_tasks()?, today)?;
+        Ok(views::completed_on(&tasks, today, |c| {
+            c.with_timezone(&Local).date_naive()
+        }))
     }
 
     /// Search over open tasks (title matches first, then due date, then

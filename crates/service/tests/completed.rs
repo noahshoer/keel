@@ -68,3 +68,105 @@ fn completed_today_only_today() {
         .unwrap()
         .is_empty());
 }
+
+// Issue #44: Today's completed list goes by completion date, not due date.
+
+fn due_on(date: chrono::NaiveDate) -> Option<keel_core::model::Due> {
+    Some(keel_core::model::Due::new(
+        date.format("%Y-%m-%d").to_string(),
+        "",
+    ))
+}
+
+fn daily(f: &mut Fx) -> Id {
+    let today = f.today;
+    f.add_task(
+        NewTask::new("daily")
+            .recurrence(keel_core::recurrence::Recurrence::Daily)
+            .due(due_on(today)),
+    )
+}
+
+#[test]
+fn completed_today_lists_overdue_and_undated_tasks_done_today() {
+    let mut f = Fx::new();
+    let today = f.today;
+    let overdue = f.add_task(NewTask::new("overdue").due(due_on(today - Duration::days(3))));
+    let undated = f.add_task(NewTask::new("undated"));
+    let later = f.add_task(NewTask::new("later").due(due_on(today + Duration::days(5))));
+    f.add_task(NewTask::new("due today, open").due(due_on(today)));
+    f.complete_later(&overdue);
+    f.complete_later(&undated);
+    f.complete_later(&later);
+    assert_eq!(
+        names(f.svc.completed_today_at(today).unwrap()),
+        vec!["later", "undated", "overdue"]
+    );
+}
+
+#[test]
+fn completed_today_lists_a_repeating_task_once_per_completion_today() {
+    let mut f = Fx::new();
+    let today = f.today;
+    let daily = daily(&mut f);
+    let one = f.add_task(NewTask::new("one-off"));
+    f.complete_later(&daily);
+    f.complete_later(&one);
+    f.complete_later(&daily);
+    // It stays open, moved past today, and shows once per completion.
+    assert!(!f.get(&daily).checked);
+    assert_eq!(
+        names(f.svc.completed_today_at(today).unwrap()),
+        vec!["daily", "one-off", "daily"]
+    );
+    assert!(f
+        .svc
+        .completed_today_at(today + Duration::days(1))
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn completed_today_lists_an_overdue_repeating_task_done_today() {
+    let mut f = Fx::new();
+    let today = f.today;
+    let late = f.add_task(
+        NewTask::new("weekly, late")
+            .recurrence(keel_core::recurrence::Recurrence::Daily)
+            .due(due_on(today - Duration::days(4))),
+    );
+    f.complete_later(&late);
+    assert_eq!(
+        names(f.svc.completed_today_at(today).unwrap()),
+        vec!["weekly, late"]
+    );
+}
+
+#[test]
+fn reopening_a_repeating_task_takes_back_its_last_completion_today() {
+    let mut f = Fx::new();
+    let today = f.today;
+    let daily = daily(&mut f);
+    f.complete_later(&daily);
+    f.complete_later(&daily);
+    f.run(keel_core::commands::Action::TaskUncomplete { id: daily.clone() });
+    assert_eq!(
+        names(f.svc.completed_today_at(today).unwrap()),
+        vec!["daily"]
+    );
+    f.run(keel_core::commands::Action::TaskUncomplete { id: daily.clone() });
+    assert!(f.svc.completed_today_at(today).unwrap().is_empty());
+}
+
+#[test]
+fn completed_today_survives_reopening_the_store() {
+    let mut f = Fx::new();
+    let today = f.today;
+    let daily = daily(&mut f);
+    f.complete_later(&daily);
+    f.reopen();
+    assert_eq!(
+        names(f.svc.completed_today_at(today).unwrap()),
+        vec!["daily"]
+    );
+}

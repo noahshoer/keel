@@ -610,8 +610,9 @@ export function MainPane({
                   {loaded.completed.length === 0 ? (
                     <p className="view-sub">No completed tasks here yet.</p>
                   ) : null}
+                  {/* Today lists a repeating task once per completion, each with its own time. */}
                   {loaded.completed.map((task) => (
-                    <div key={`done-${task.id}`} className="task-card">
+                    <div key={`done-${task.id}-${task.completed_at}`} className="task-card">
                       <CompletedRow
                         task={task}
                         today={today}
