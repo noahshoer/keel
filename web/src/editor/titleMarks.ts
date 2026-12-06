@@ -45,6 +45,21 @@ export function markStyle(s: TitleSegment, labels: Label[]): CSSProperties | und
   return color === undefined ? undefined : ({ "--hl-color": color } as CSSProperties);
 }
 
+/** A zero-width space: gives a mirror's line its height where the text has none. */
+export const MIRROR_HOLD = "​";
+
+/**
+ * What a textarea's mirror adds after the text so the two are the same height:
+ * a held line where the text has none (an empty field, or after a final line
+ * break), otherwise nothing. Anything after a trailing space is a break
+ * opportunity; where the space ends at the line's edge, WebKit wraps it onto a
+ * line of its own, while the textarea hangs the space, so the field kept a line
+ * it doesn't have (issue #45).
+ */
+export function mirrorEnd(value: string): string {
+  return value === "" || value.endsWith("\n") ? MIRROR_HOLD : "";
+}
+
 /** Whether a highlight ends exactly at `caret` (UTF-16, as the textarea counts). */
 export function highlightEndsAt(segments: TitleSegment[], caret: number): boolean {
   let at = 0;
