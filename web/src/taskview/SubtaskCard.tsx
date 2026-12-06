@@ -12,7 +12,7 @@ import { TaskEditor } from "../editor/TaskEditor";
 import { AddRow } from "../lists/AddRow";
 import { LocationsContext } from "../lists/locations";
 import { SubtaskProgress } from "../lists/SubtaskProgress";
-import { closeAndFocus } from "../shell/focus";
+import { closeAndReturn } from "../shell/focus";
 import { useTaskNav } from "./nav-context";
 import { SubtaskRow } from "./SubtaskRow";
 import { settle } from "./view-rules";
@@ -79,7 +79,7 @@ export function SubtaskCard({
               onSubmit={(v) => {
                 void settle(addFromEditor(v, projects, sections, labels, localToday())).then(onChanged);
               }}
-              onCancel={() => closeAndFocus(() => setAdding(false), row)}
+              onCancel={(by) => closeAndReturn(() => setAdding(false), row, by)}
               onChanged={onChanged}
               titleRef={title}
             />

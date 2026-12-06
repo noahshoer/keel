@@ -11,10 +11,34 @@ export function openAndFocus(open: () => void, field: RefObject<{ focus(): void 
 
 /**
  * Closes a form and hands the focus back to the control that opened it (for
- * Escape and saving; a click elsewhere leaves the focus where it went). The
+ * Escape and saving; a click elsewhere leaves the focus where it went, see
+ * `closeAndReturn`). The
  * same steps as opening: render the close now, then focus.
  */
 export const closeAndFocus = openAndFocus;
+
+/** What closed a form: a key (Escape, or Enter / Space on its Cancel) or a pointer (a click or tap). */
+export type ClosedBy = "key" | "pointer";
+
+/** A click a key made (Enter or Space on a button) has no clicks to count. */
+export const closedBy = (click: { detail: number }): ClosedBy => (click.detail === 0 ? "key" : "pointer");
+
+/**
+ * Closes a form opened from a row like "+ Add task". From the keyboard the
+ * focus goes back to the row (`closeAndFocus`). After a click or tap it goes
+ * nowhere: focused by script from a text field, the row would match
+ * `:focus-visible` and keep the browser's ring, so on the phone it stayed
+ * highlighted after adding tasks (#46).
+ */
+export function closeAndReturn(
+  close: () => void,
+  opener: RefObject<{ focus(): void } | null>,
+  by: ClosedBy,
+): void {
+  // The field that had the focus goes with the form, so it falls to the body.
+  if (by === "key") closeAndFocus(close, opener);
+  else flushSync(close);
+}
 
 /**
  * A dialog's focus: in as it opens (unless a field in it took it, as the
