@@ -54,6 +54,7 @@ import { fillHint, fillOrder, holdOrder, rowOrder, usePillSlide } from "./pillOr
 import { cx, DEADLINE_TITLE, type Pop } from "./pop";
 import { ReminderPicker } from "./ReminderPicker";
 import { StreakPicker } from "./StreakPicker";
+import { mirrorEnd } from "./titleMarks";
 
 /** Stops a press taking focus from the title, except in a field of its own. */
 function keepFocus(e: MouseEvent<HTMLElement>): void {
@@ -459,7 +460,7 @@ export function TaskEditor({
         />
         <div className="desc-wrap">
           <div className="desc-mirror" aria-hidden="true">
-            {`${values.description}\u200b`}
+            {values.description + mirrorEnd(values.description)}
           </div>
           <textarea
             className="desc"

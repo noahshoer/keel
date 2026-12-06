@@ -4,7 +4,7 @@
 // where a highlight ends turns it back into text, as in Todoist.
 import type { RefObject } from "react";
 import type { Label, TitleSegment } from "../bindings";
-import { highlightEndsAt, markClass, markStyle } from "./titleMarks";
+import { highlightEndsAt, markClass, markStyle, mirrorEnd } from "./titleMarks";
 
 export function HighlightedTitle({
   segments,
@@ -59,8 +59,8 @@ export function HighlightedTitle({
             </mark>
           ),
         )}
-        {/* Keeps the last line's height when the value ends in a space. */}
-        {"​"}
+        {/* Holds the line while the title is empty; nothing after text (issue #45). */}
+        {mirrorEnd(value)}
       </div>
       <textarea
         ref={inputRef}
