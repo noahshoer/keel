@@ -1187,6 +1187,100 @@ mod tests {
     }
 
     #[test]
+    fn spelled_out_ordinals_are_days_of_the_month() {
+        let q = p("x every first");
+        assert_eq!(
+            (q.content.as_str(), q.recurrence, q.date),
+            ("x", Some(Recurrence::MonthlyDay(1)), Some(d(2026, 11, 1)))
+        );
+        assert_eq!(
+            p("x every twenty-first").recurrence,
+            Some(Recurrence::MonthlyDay(21))
+        );
+        assert_eq!(
+            p("x every thirty-first of the month").recurrence,
+            Some(Recurrence::MonthlyDay(31))
+        );
+        let q = p("x every month on the second");
+        assert_eq!(
+            (q.content.as_str(), q.recurrence),
+            ("x", Some(Recurrence::MonthlyDay(2)))
+        );
+        // Spelled out reads the same as the digits, wherever those read.
+        for (word, digits) in [
+            (
+                "x every 3 months on the fifteenth",
+                "x every 3 months on the 15th",
+            ),
+            ("x every fifth day", "x every 5th day"),
+            (
+                "x every twelfth day of the month",
+                "x every 12th day of the month",
+            ),
+            ("x every dec first", "x every dec 1st"),
+            ("x every first december", "x every 1st december"),
+            ("x every march on the tenth", "x every march on the 10th"),
+        ] {
+            let (a, b) = (p(word), p(digits));
+            assert_eq!(
+                (a.content, a.recurrence, a.date),
+                (b.content, b.recurrence, b.date),
+                "{word}"
+            );
+        }
+        let q = p("x dec first");
+        assert_eq!((q.content.as_str(), q.date), ("x", Some(d(2026, 12, 1))));
+        assert_eq!(date_of("x december thirty-first"), Some(d(2026, 12, 31)));
+        assert_eq!(date_of("x on nov twentieth"), Some(d(2026, 11, 20)));
+    }
+
+    #[test]
+    fn spelled_out_ordinals_keep_their_other_meanings() {
+        assert_eq!(
+            p("x every first monday").recurrence,
+            Some(Recurrence::MonthlyNthWeekday { nth: 1, weekday: 0 })
+        );
+        assert_eq!(
+            p("x every month on the second tuesday").recurrence,
+            Some(Recurrence::MonthlyNthWeekday { nth: 2, weekday: 1 })
+        );
+        assert_eq!(
+            p("x every last friday").recurrence,
+            Some(Recurrence::MonthlyNthWeekday {
+                nth: -1,
+                weekday: 4
+            })
+        );
+        assert_eq!(
+            p("x every first workday").recurrence,
+            Some(Recurrence::MonthlyWorkday { nth: 1 })
+        );
+        // "every 5th monday" is not a thing, spelled out or not.
+        let q = p("x every fifth monday");
+        assert_eq!(
+            (q.content.as_str(), q.recurrence),
+            ("x every fifth monday", None)
+        );
+        // Outside a repeat, a spelled-out day only counts after its month, and
+        // never after "may": these are prose.
+        for title in [
+            "the first may be late",
+            "I may first call Bob",
+            "read the second chapter",
+            "twenty-first birthday",
+        ] {
+            let q = p(title);
+            assert_eq!((q.content.as_str(), q.date), (title, None), "{title}");
+        }
+        // A bare month is still its 1st; the word before it stays text.
+        let q = p("plan a second march");
+        assert_eq!(
+            (q.content.as_str(), q.date),
+            ("plan a second", Some(d(2027, 3, 1)))
+        );
+    }
+
+    #[test]
     fn nth_day_and_week_of_the_month() {
         let q = p("x every 2nd day of the month");
         assert_eq!(
