@@ -1,7 +1,8 @@
 // The row that adds something at the end of a list: "Add task", "Add section",
 // "Add sub-task". One look everywhere (HIG step 6: a blank next row, a dotted
 // circle lined up with the circles above it), one real button. Closing its form
-// from the keyboard focuses it again (`closeAndFocus` in shell/focus.ts).
+// from the keyboard focuses it again; a click or tap leaves it at rest
+// (`closeAndReturn` in shell/focus.ts).
 import type { ComponentProps } from "react";
 import { cx } from "../editor/pop";
 import { PlusIcon } from "../shell/icons";
