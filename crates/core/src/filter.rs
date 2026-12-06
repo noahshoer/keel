@@ -1829,6 +1829,43 @@ mod tests {
     }
 
     #[test]
+    fn spelled_out_ordinals_are_days_of_the_month() {
+        assert_eq!(
+            one("dec first"),
+            term(Term::DueOn(DateRef::On(d(2026, 12, 1))))
+        );
+        assert_eq!(
+            one("november thirtieth"),
+            term(Term::DueOn(DateRef::On(d(2026, 11, 30))))
+        );
+        assert_eq!(
+            one("every first"),
+            term(Term::Repeat(RepeatSpec::Rule(Recurrence::MonthlyDay(1))))
+        );
+        assert_eq!(
+            one("every month on the twenty-first"),
+            term(Term::Repeat(RepeatSpec::Rule(Recurrence::MonthlyDay(21))))
+        );
+        assert_eq!(one("every second"), one("every 2nd"));
+        // "first monday" is still the nth weekday.
+        assert_eq!(
+            one("every first monday"),
+            term(Term::Repeat(RepeatSpec::Rule(
+                Recurrence::MonthlyNthWeekday { nth: 1, weekday: 0 }
+            )))
+        );
+        assert_eq!(
+            one("every fifth monday"),
+            term(Term::Text("every fifth monday".into()))
+        );
+        // "may first" is prose, not May 1st.
+        assert_ne!(
+            one("may first"),
+            term(Term::DueOn(DateRef::On(d(2027, 5, 1))))
+        );
+    }
+
+    #[test]
     fn date_and_time() {
         let five = NaiveTime::from_hms_opt(17, 0, 0).unwrap();
         assert_eq!(
