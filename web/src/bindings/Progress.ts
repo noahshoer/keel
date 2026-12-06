@@ -3,4 +3,12 @@
 /**
  * Sub-task completion counts for one parent.
  */
-export type Progress = { done: number, total: number, };
+export type Progress = { 
+/**
+ * How many counted sub-tasks are done.
+ */
+done: number, 
+/**
+ * How many sub-tasks count.
+ */
+total: number, };

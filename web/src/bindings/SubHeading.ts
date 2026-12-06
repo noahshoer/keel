@@ -3,7 +3,11 @@
 /**
  * The innermost heading of a group, drawn under its title line.
  */
-export type SubHeading = { text: string, 
+export type SubHeading = { 
+/**
+ * The heading's text.
+ */
+text: string, 
 /**
  * A label heading's color name.
  */

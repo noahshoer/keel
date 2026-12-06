@@ -3,7 +3,11 @@
 /**
  * One day in the grid.
  */
-export type DayCell = { date: string, 
+export type DayCell = { 
+/**
+ * The date.
+ */
+date: string, 
 /**
  * Day of the month.
  */
@@ -11,7 +15,19 @@ day: number,
 /**
  * Part of the shown month (not a leading/trailing day).
  */
-inMonth: boolean, today: boolean, past: boolean, selected: boolean, 
+inMonth: boolean, 
+/**
+ * It is today.
+ */
+today: boolean, 
+/**
+ * It is before today.
+ */
+past: boolean, 
+/**
+ * It is the selected date.
+ */
+selected: boolean, 
 /**
  * The task repeats on this day (today or later).
  */

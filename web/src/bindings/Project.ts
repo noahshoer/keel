@@ -5,4 +5,64 @@ import type { ViewStyle } from "./ViewStyle";
 /**
  * A project (list of tasks).
  */
-export type Project = { id: Id, name: string, color: string, icon: string | null, parent_id: Id | null, child_order: number, order_key: string | null, view_style: ViewStyle, is_favorite: boolean, is_collapsed: boolean, is_archived: boolean, is_inbox: boolean, is_deleted: boolean, added_at: string, updated_at: string, };
+export type Project = { 
+/**
+ * The project's id.
+ */
+id: Id, 
+/**
+ * Its name.
+ */
+name: string, 
+/**
+ * Its color, by name, for example `charcoal`.
+ */
+color: string, 
+/**
+ * An icon name, if it has one.
+ */
+icon: string | null, 
+/**
+ * Its parent project, for a nested one.
+ */
+parent_id: Id | null, 
+/**
+ * Its manual position among its siblings.
+ */
+child_order: number, 
+/**
+ * Reserved for a future ordering scheme; not used yet.
+ */
+order_key: string | null, 
+/**
+ * How it draws its tasks.
+ */
+view_style: ViewStyle, 
+/**
+ * Whether it is a favorite.
+ */
+is_favorite: boolean, 
+/**
+ * Whether its children are folded away.
+ */
+is_collapsed: boolean, 
+/**
+ * Whether it is archived.
+ */
+is_archived: boolean, 
+/**
+ * Whether it is the Inbox, the project every install is seeded with.
+ */
+is_inbox: boolean, 
+/**
+ * Soft-deleted: hidden everywhere, but the row stays.
+ */
+is_deleted: boolean, 
+/**
+ * When it was created.
+ */
+added_at: string, 
+/**
+ * When it last changed.
+ */
+updated_at: string, };

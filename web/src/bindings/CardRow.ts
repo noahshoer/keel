@@ -5,4 +5,12 @@ import type { Task } from "./Task";
 /**
  * One task in a card, with its sub-task counts.
  */
-export type CardRow = { task: Task, progress: Progress | null, };
+export type CardRow = { 
+/**
+ * The task.
+ */
+task: Task, 
+/**
+ * Its sub-task counts, when it has counted sub-tasks.
+ */
+progress: Progress | null, };

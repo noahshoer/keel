@@ -12,4 +12,16 @@ id: number,
 /**
  * `None` for the daily summary.
  */
-task_id: Id | null, at: string, title: string, body: string, };
+task_id: Id | null, 
+/**
+ * The local time to deliver it.
+ */
+at: string, 
+/**
+ * The notification's title.
+ */
+title: string, 
+/**
+ * The notification's text.
+ */
+body: string, };

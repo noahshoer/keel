@@ -8,4 +8,8 @@ export type FilterGroup = {
 /**
  * The group's own query text (e.g. "overdue | @home").
  */
-query: string, tasks: Array<Task>, };
+query: string, 
+/**
+ * The open tasks that matched.
+ */
+tasks: Array<Task>, };

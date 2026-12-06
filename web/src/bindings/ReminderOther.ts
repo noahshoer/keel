@@ -8,4 +8,8 @@ export type ReminderOther = {
 /**
  * Its place in the drafts.
  */
-index: number, label: string, };
+index: number, 
+/**
+ * The choice's name, for example `10 min before`.
+ */
+label: string, };

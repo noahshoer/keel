@@ -3,4 +3,12 @@
 /**
  * A suggested rewrite: the button's label and the whole corrected query.
  */
-export type FilterFix = { label: string, query: string, };
+export type FilterFix = { 
+/**
+ * The button's label.
+ */
+label: string, 
+/**
+ * The whole query with the fix applied.
+ */
+query: string, };

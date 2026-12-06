@@ -5,4 +5,16 @@ import type { Action } from "./Action";
  * A single mutation. Carries a client `uuid` (idempotency) and, for creates,
  * a `temp_id` that later commands/UI can resolve via `ApplyResult`.
  */
-export type Command = { uuid: string, temp_id?: string | null, action: Action, };
+export type Command = { 
+/**
+ * A client-generated unique id. The command log applies each `uuid` once.
+ */
+uuid: string, 
+/**
+ * For creates: a placeholder the caller uses until [`ApplyResult::id_mapping`] gives the real id.
+ */
+temp_id?: string | null, 
+/**
+ * What to do.
+ */
+action: Action, };

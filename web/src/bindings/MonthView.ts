@@ -4,7 +4,15 @@ import type { DayCell } from "./DayCell";
 /**
  * A month as the picker draws it.
  */
-export type MonthView = { year: number, month: number, 
+export type MonthView = { 
+/**
+ * The year shown.
+ */
+year: number, 
+/**
+ * The month shown, 1–12.
+ */
+month: number, 
 /**
  * "October 2026".
  */

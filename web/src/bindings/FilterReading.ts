@@ -6,4 +6,16 @@ import type { TitleSegment } from "./TitleSegment";
  * What the filter editors draw: the query cut into segments, the first
  * problem (a syntax error, else an unknown name) and a one-tap fix.
  */
-export type FilterReading = { segments: Array<TitleSegment>, problem: string | null, fix: FilterFix | null, };
+export type FilterReading = { 
+/**
+ * The query cut into segments for drawing.
+ */
+segments: Array<TitleSegment>, 
+/**
+ * The first problem in it, in words: a syntax error, else an unknown name.
+ */
+problem: string | null, 
+/**
+ * A one-tap rewrite that solves that problem, if there is one.
+ */
+fix: FilterFix | null, };

@@ -4,4 +4,12 @@ import type { Id } from "./Id";
 /**
  * One project's row count in the sidebar.
  */
-export type ProjectCount = { project_id: Id, count: number, };
+export type ProjectCount = { 
+/**
+ * The project.
+ */
+project_id: Id, 
+/**
+ * Its count.
+ */
+count: number, };

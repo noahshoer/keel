@@ -5,7 +5,15 @@ import type { Task } from "./Task";
 /**
  * A direct sub-task in the view.
  */
-export type SubtaskLine = { task: Task, progress: Progress | null, 
+export type SubtaskLine = { 
+/**
+ * The sub-task.
+ */
+task: Task, 
+/**
+ * Its own sub-task counts, if it has counted sub-tasks.
+ */
+progress: Progress | null, 
 /**
  * See [`views::is_done`].
  */

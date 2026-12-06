@@ -23,7 +23,9 @@ use crate::views::{self, DueBucket};
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct EditorValues {
+    /// The title as typed, quick-add phrases included.
     pub content: String,
+    /// The description.
     pub description: String,
     /// `YYYY-MM-DD` or empty.
     pub date: String,
@@ -33,13 +35,17 @@ pub struct EditorValues {
     pub priority: String,
     /// none | daily | weekdays | weekly | monthly | keep (an existing custom rule).
     pub repeat: String,
+    /// The project it goes in.
     pub project_id: Id,
+    /// Its section, if any.
     pub section_id: Option<Id>,
+    /// The label names picked for it.
     pub labels: Vec<String>,
     /// Only used when adding a sub-task.
     pub parent_id: Option<Id>,
     /// `YYYY-MM-DD` or empty.
     pub deadline: String,
+    /// Its reminders, saved and new.
     pub reminders: Vec<ReminderDraft>,
     /// Byte ranges of `content` turned back into plain text (backspace
     /// right after a highlight); quick add leaves them alone.
@@ -67,6 +73,7 @@ pub struct EditorValues {
 }
 
 impl EditorValues {
+    /// Values for a new task in this project and section, with `date` and `labels` filled in from the page the editor was opened on. Everything else is empty.
     pub fn blank(
         project_id: Id,
         section_id: Option<Id>,
@@ -95,6 +102,7 @@ impl EditorValues {
         }
     }
 
+    /// The values for editing `t`.
     pub fn from_task(t: &Task) -> Self {
         let rule = t.due.as_ref().and_then(|d| d.recurrence.clone());
         EditorValues {
@@ -139,6 +147,7 @@ impl EditorValues {
         }
     }
 
+    /// The [`Priority`] that the `priority` string stands for.
     pub fn priority(&self) -> Priority {
         match self.priority.as_str() {
             "1" => Priority::P1,
@@ -173,6 +182,7 @@ impl EditorValues {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReminderDraft {
+    /// Its id once saved; `None` for a new one.
     pub id: Option<Id>,
     /// Minutes before the due time (relative).
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
@@ -182,6 +192,7 @@ pub struct ReminderDraft {
 }
 
 impl ReminderDraft {
+    /// A draft of a saved reminder.
     pub fn from_reminder(r: &Reminder) -> Self {
         let relative = r.kind == ReminderType::Relative;
         ReminderDraft {
@@ -227,6 +238,7 @@ pub const DAY_REMINDER_PRESETS: [i64; 4] = [0, 1440, 2880, 10080];
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ReminderChoice {
+    /// Minutes before the due time.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub minutes: i64,
     /// "10 min before", "On the day".
@@ -244,6 +256,7 @@ pub struct ReminderChoice {
 pub struct ReminderOther {
     /// Its place in the drafts.
     pub index: usize,
+    /// The choice's name, for example `10 min before`.
     pub label: String,
 }
 
@@ -251,11 +264,13 @@ pub struct ReminderOther {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ReminderChoices {
+    /// The relative choices to show.
     pub choices: Vec<ReminderChoice>,
     /// Whether the choices can be picked (there's something to count back from).
     pub usable: bool,
     /// A line under the choices saying what they count back from, or why they can't be used.
     pub note: Option<String>,
+    /// The task's reminders that are not one of the choices.
     pub others: Vec<ReminderOther>,
 }
 
@@ -375,34 +390,53 @@ pub fn custom_reminder_at(text: &str, today: NaiveDate) -> Option<String> {
     rename_all_fields = "camelCase"
 )]
 pub enum Pick {
+    /// A date and time from the Date picker.
     Date {
+        /// `YYYY-MM-DD`, or empty to clear the date.
         date: String,
+        /// `HH:MM`, or empty for no time.
         time: String,
     },
+    /// A priority from the Priority picker.
     Priority {
+        /// `1` to `4`, as in [`EditorValues::priority`].
         value: String,
     },
+    /// The labels ticked in the Labels picker.
     Labels {
+        /// Their names.
         names: Vec<String>,
     },
+    /// The Reminders picker's reminders.
     Reminders {
+        /// All of the task's reminders after the pick.
         drafts: Vec<ReminderDraft>,
     },
+    /// A deadline from the Deadline picker.
     Deadline {
+        /// `YYYY-MM-DD`, or empty to clear it.
         date: String,
     },
+    /// A choice from the Repeat menu.
     Repeat {
+        /// One of the values in [`EditorValues::repeat`].
         value: String,
     },
     /// A repeat typed into the Repeat menu ("every 3 tuesdays").
     RepeatText {
+        /// The text of the rule.
         text: String,
     },
+    /// A project, and optionally a section, from the location menu.
     Location {
+        /// The project.
         project_id: Id,
+        /// The section, if any.
         section_id: Option<Id>,
     },
+    /// The Streak pill's switch.
     Streak {
+        /// Whether to track a streak.
         on: bool,
         /// Its goal, from the pill's popover. Ignored unless above zero.
         #[cfg_attr(feature = "ts", ts(type = "number | null"))]
@@ -414,17 +448,24 @@ pub enum Pick {
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct TaskPatch {
+    /// A new title.
     pub content: Option<String>,
+    /// A new description.
     pub description: Option<String>,
+    /// A new priority.
     pub priority: Option<Priority>,
+    /// A new project.
     pub project_id: Option<Id>,
+    /// New labels.
     pub labels: Option<Vec<String>>,
+    /// A new due date.
     pub due: Option<DueEdit>,
     /// `Some("")` clears the deadline.
     pub deadline: Option<String>,
 }
 
 impl TaskPatch {
+    /// Whether the patch changes nothing.
     pub fn is_empty(&self) -> bool {
         self.content.is_none()
             && self.description.is_none()
@@ -454,14 +495,21 @@ impl TaskPatch {
 /// Fields from the add-task editor.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NewTask {
+    /// The title.
     pub content: String,
+    /// The description.
     pub description: String,
+    /// The project it goes in.
     pub project_id: Id,
     /// `YYYY-MM-DD`, or empty for no date.
     pub date: String,
+    /// Its priority.
     pub priority: Priority,
+    /// How it repeats, if it does.
     pub recurrence: Option<Recurrence>,
+    /// Label names.
     pub labels: Vec<String>,
+    /// Its section, if any.
     pub section_id: Option<Id>,
     /// Set when adding a sub-task.
     pub parent_id: Option<Id>,
@@ -562,6 +610,7 @@ pub fn moves_occurrence(
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct RepeatReading {
+    /// The rule the text reads as.
     pub rule: Recurrence,
     /// "Every 3 weeks on Tue until Dec 31".
     pub text: String,
@@ -686,8 +735,11 @@ pub fn location_text(
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum LocationKind {
+    /// The Inbox.
     Inbox,
+    /// A project.
     Project,
+    /// A section.
     Section,
 }
 
@@ -697,7 +749,9 @@ pub enum LocationKind {
 pub struct LocationChoice {
     /// `project` or `project|section` ([`location_pick`] reads it).
     pub value: String,
+    /// What the menu shows, for example `Work / Planning`.
     pub label: String,
+    /// Which icon it gets.
     pub kind: LocationKind,
 }
 
@@ -1128,6 +1182,7 @@ pub fn quick_dates(today: NaiveDate) -> Vec<(&'static str, String, NaiveDate)> {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct TitleSegment {
+    /// The segment's text.
     pub text: String,
     /// The phrase's kind; `None` for plain text.
     pub kind: Option<SpanKind>,
@@ -1233,6 +1288,7 @@ fn shown_values(v: &EditorValues, qa: &QuickAdd) -> EditorValues {
 pub struct EditorView {
     /// The title has a name to save (see [`has_name`]).
     pub can_submit: bool,
+    /// The title, in order, as plain and recognized segments.
     pub segments: Vec<TitleSegment>,
     /// The values with what the title says applied: what the pills show.
     pub shown: EditorValues,
@@ -1251,19 +1307,28 @@ pub struct EditorView {
     pub all_day_time: Option<String>,
     /// The location menu's selected value.
     pub location: String,
+    /// The location chip's text.
     pub location_text: String,
+    /// The location menu's entries.
     pub locations: Vec<LocationChoice>,
+    /// The priority chip's text.
     pub priority_text: String,
+    /// The labels chip's text.
     pub labels_text: String,
+    /// The Repeat menu's choices, as (value, label) pairs.
     pub repeat_options: Vec<(String, String)>,
     /// The menu's checked row: "typed" for a repeat typed in the title, or
     /// the chosen option.
     pub repeat_selected: String,
+    /// The repeat chip's text.
     pub repeat_chip_text: String,
+    /// The date chip's text, with its due bucket (which sets its color) when there is a date.
     pub date_chip: (String, Option<DueBucket>),
+    /// The deadline chip's text.
     pub deadline_text: String,
     /// `None` without a deadline.
     pub deadline_urgent: Option<bool>,
+    /// The reminders chip's text.
     pub reminders_text: String,
     /// The typed `#project` that names no project yet.
     pub new_project: Option<String>,
@@ -1431,10 +1496,13 @@ fn typed_new_labels(qa: &QuickAdd, v: &EditorValues, labels: &[Label]) -> Vec<St
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct NewNames {
+    /// New project names, in title order.
     pub projects: Vec<String>,
+    /// New label names, in title order.
     pub labels: Vec<String>,
 }
 
+/// The names `v`'s title mentions that don't exist yet.
 pub fn new_names(
     v: &EditorValues,
     projects: &[Project],
@@ -1625,15 +1693,20 @@ pub struct AddPlan {
     /// The new project to create first (the task then moves into it, see
     /// [`task_with_project`]).
     pub project: Option<String>,
+    /// Label names to create first.
     pub labels: Vec<String>,
+    /// The task to add.
     pub task: Action,
+    /// Reminders to add once the task has its id.
     pub reminders: Vec<ReminderDraft>,
     /// Track a streak, once the task has its id. Never without a repeat.
     pub streak: bool,
+    /// The goal for that streak, if any.
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub streak_goal: Option<i64>,
 }
 
+/// What saving `v` as a new task sends.
 pub fn add_plan(
     v: &EditorValues,
     projects: &[Project],
@@ -1673,11 +1746,16 @@ pub fn add_plan(
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct EditPlan {
+    /// The move to another project or section, if the location changed.
     pub moved: Option<Action>,
+    /// Reminder additions and deletions.
     pub reminders: Vec<Action>,
+    /// The changed fields, if any.
     pub update: Option<Action>,
 }
 
+/// What saving the edit from `before` to `after` sends for task `id`.
+/// `existing` is the task's current custom repeat rule, if it has one.
 pub fn edit_plan(
     id: &Id,
     before: &EditorValues,

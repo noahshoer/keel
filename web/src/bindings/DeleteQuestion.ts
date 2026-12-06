@@ -3,4 +3,12 @@
 /**
  * The question Delete asks first: a bold line and what follows from it.
  */
-export type DeleteQuestion = { title: string, detail: string, };
+export type DeleteQuestion = { 
+/**
+ * The bold line, for example the name of what is being deleted.
+ */
+title: string, 
+/**
+ * What goes with it, from the tasks it has.
+ */
+detail: string, };

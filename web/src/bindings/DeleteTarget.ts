@@ -4,4 +4,28 @@ import type { Id } from "./Id";
 /**
  * What is being deleted.
  */
-export type DeleteTarget = { "kind": "project", id: Id, name: string, } | { "kind": "label", name: string, } | { "kind": "filter", name: string, } | { "kind": "section", id: Id, name: string, };
+export type DeleteTarget = { "kind": "project", 
+/**
+ * The project's id.
+ */
+id: Id, 
+/**
+ * Its name.
+ */
+name: string, } | { "kind": "label", 
+/**
+ * Its name.
+ */
+name: string, } | { "kind": "filter", 
+/**
+ * Its name.
+ */
+name: string, } | { "kind": "section", 
+/**
+ * The section's id.
+ */
+id: Id, 
+/**
+ * Its name.
+ */
+name: string, };

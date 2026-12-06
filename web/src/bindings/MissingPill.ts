@@ -4,4 +4,12 @@ import type { Missing } from "./Missing";
 /**
  * A missing field's pill: what it adds and the text it shows.
  */
-export type MissingPill = { missing: Missing, label: string, };
+export type MissingPill = { 
+/**
+ * What the pill adds.
+ */
+missing: Missing, 
+/**
+ * The pill's text.
+ */
+label: string, };

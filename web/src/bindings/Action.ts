@@ -8,10 +8,43 @@ import type { Recurrence } from "./Recurrence";
 import type { ViewPlace } from "./ViewPlace";
 
 /**
- * The operations supported so far. (update/move/uncomplete land with their
- * features.)
+ * Everything that can change the data. Serialized into the command log, so
+ * variants are only ever added and an existing shape never changes; new fields
+ * are `#[serde(default)]`.
  */
-export type Action = { "type": "task_add", content: string, project_id: Id, description?: string | null, priority?: Priority | null, due?: Due | null, labels?: Array<string> | null, parent_id?: Id | null, section_id?: Id | null, 
+export type Action = { "type": "task_add", 
+/**
+ * The title.
+ */
+content: string, 
+/**
+ * The project it goes in.
+ */
+project_id: Id, 
+/**
+ * Free text under the title.
+ */
+description?: string | null, 
+/**
+ * Its priority; none when omitted.
+ */
+priority?: Priority | null, 
+/**
+ * When it is due. With `recurrence` as well, the date is the first occurrence.
+ */
+due?: Due | null, 
+/**
+ * Label names (not ids).
+ */
+labels?: Array<string> | null, 
+/**
+ * Makes it a sub-task of this task.
+ */
+parent_id?: Id | null, 
+/**
+ * Puts it in this section of the project.
+ */
+section_id?: Id | null, 
 /**
  * Makes the task recurring. With no `due`, the first occurrence is
  * the first scheduled day on or after today.
@@ -20,7 +53,31 @@ recurrence?: Recurrence | null,
 /**
  * "Must be done by" date (`YYYY-MM-DD`), separate from the due.
  */
-deadline?: string | null, } | { "type": "task_update", id: Id, content?: string | null, description?: string | null, priority?: Priority | null, project_id?: Id | null, labels?: Array<string> | null, 
+deadline?: string | null, } | { "type": "task_update", 
+/**
+ * The task to change.
+ */
+id: Id, 
+/**
+ * A new title.
+ */
+content?: string | null, 
+/**
+ * A new description.
+ */
+description?: string | null, 
+/**
+ * A new priority.
+ */
+priority?: Priority | null, 
+/**
+ * Moves the task and its sub-tasks to this project, clearing their section.
+ */
+project_id?: Id | null, 
+/**
+ * Replaces the task's labels.
+ */
+labels?: Array<string> | null, 
 /**
  * `None` keeps the due; `Some(DueEdit { date: None, recurrence: None })` clears it.
  */
@@ -32,4 +89,156 @@ is_collapsed?: boolean | null,
 /**
  * `None` keeps the deadline; `Some("")` clears it.
  */
-deadline?: string | null, } | { "type": "task_move", id: Id, project_id: Id, section_id?: Id | null, } | { "type": "task_complete", id: Id, } | { "type": "section_add", project_id: Id, name: string, } | { "type": "section_update", id: Id, name: string, } | { "type": "section_delete", id: Id, } | { "type": "task_uncomplete", id: Id, } | { "type": "task_delete", id: Id, } | { "type": "task_set_streak", id: Id, enabled: boolean, goal?: number | null, } | { "type": "label_add", name: string, } | { "type": "label_update", id: Id, name: string, } | { "type": "label_set_color", id: Id, color: string, } | { "type": "label_delete", id: Id, } | { "type": "project_add", name: string, } | { "type": "filter_add", name: string, query: string, } | { "type": "filter_update", id: Id, name?: string | null, query?: string | null, } | { "type": "filter_delete", id: Id, } | { "type": "view_arrange", place: ViewPlace, arrangement: Arrangement, } | { "type": "project_update", id: Id, name: string, } | { "type": "project_delete", id: Id, } | { "type": "reminder_add", task_id: Id, minute_offset?: number | null, at?: string | null, } | { "type": "reminder_delete", id: Id, } | { "type": "task_set_done_with_subtasks", id: Id, enabled: boolean, };
+deadline?: string | null, } | { "type": "task_move", 
+/**
+ * The task to move; its sub-tasks go with it.
+ */
+id: Id, 
+/**
+ * The project to move it to.
+ */
+project_id: Id, 
+/**
+ * The section to put it in, if any.
+ */
+section_id?: Id | null, } | { "type": "task_complete", 
+/**
+ * The task to complete.
+ */
+id: Id, } | { "type": "section_add", 
+/**
+ * The project it goes in.
+ */
+project_id: Id, 
+/**
+ * Its name, trimmed.
+ */
+name: string, } | { "type": "section_update", 
+/**
+ * The section to rename.
+ */
+id: Id, 
+/**
+ * The new name, trimmed.
+ */
+name: string, } | { "type": "section_delete", 
+/**
+ * The section to delete.
+ */
+id: Id, } | { "type": "task_uncomplete", 
+/**
+ * The task to reopen.
+ */
+id: Id, } | { "type": "task_delete", 
+/**
+ * The task to delete.
+ */
+id: Id, } | { "type": "task_set_streak", 
+/**
+ * The task to change.
+ */
+id: Id, 
+/**
+ * Whether the task keeps a streak.
+ */
+enabled: boolean, 
+/**
+ * The run length to aim for; `None` clears it.
+ */
+goal?: number | null, } | { "type": "label_add", 
+/**
+ * The label's name.
+ */
+name: string, } | { "type": "label_update", 
+/**
+ * The label to rename.
+ */
+id: Id, 
+/**
+ * The new name.
+ */
+name: string, } | { "type": "label_set_color", 
+/**
+ * The label to recolor.
+ */
+id: Id, 
+/**
+ * A color name.
+ */
+color: string, } | { "type": "label_delete", 
+/**
+ * The label to delete.
+ */
+id: Id, } | { "type": "project_add", 
+/**
+ * Its name.
+ */
+name: string, } | { "type": "filter_add", 
+/**
+ * Its name.
+ */
+name: string, 
+/**
+ * Its query.
+ */
+query: string, } | { "type": "filter_update", 
+/**
+ * The filter to change.
+ */
+id: Id, 
+/**
+ * A new name.
+ */
+name?: string | null, 
+/**
+ * A new query.
+ */
+query?: string | null, } | { "type": "filter_delete", 
+/**
+ * The filter to delete.
+ */
+id: Id, } | { "type": "view_arrange", 
+/**
+ * The page to arrange.
+ */
+place: ViewPlace, 
+/**
+ * How to arrange it.
+ */
+arrangement: Arrangement, } | { "type": "project_update", 
+/**
+ * The project to rename.
+ */
+id: Id, 
+/**
+ * The new name.
+ */
+name: string, } | { "type": "project_delete", 
+/**
+ * The project to delete.
+ */
+id: Id, } | { "type": "reminder_add", 
+/**
+ * The task it belongs to.
+ */
+task_id: Id, 
+/**
+ * For a relative reminder: minutes before the due time.
+ */
+minute_offset?: number | null, 
+/**
+ * For an absolute reminder: the local time, `YYYY-MM-DDTHH:MM`.
+ */
+at?: string | null, } | { "type": "reminder_delete", 
+/**
+ * The reminder to delete.
+ */
+id: Id, } | { "type": "task_set_done_with_subtasks", 
+/**
+ * The task to change.
+ */
+id: Id, 
+/**
+ * Whether it completes itself once its sub-tasks are all done.
+ */
+enabled: boolean, };

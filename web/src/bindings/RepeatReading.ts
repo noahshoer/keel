@@ -4,7 +4,11 @@ import type { Recurrence } from "./Recurrence";
 /**
  * What the Repeat menu's field reads, live.
  */
-export type RepeatReading = { rule: Recurrence, 
+export type RepeatReading = { 
+/**
+ * The rule the text reads as.
+ */
+rule: Recurrence, 
 /**
  * "Every 3 weeks on Tue until Dec 31".
  */

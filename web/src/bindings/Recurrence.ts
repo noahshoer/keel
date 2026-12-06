@@ -7,4 +7,56 @@
  * Variants are only ever added, so rules stored in older `Due` JSON still
  * deserialize.
  */
-export type Recurrence = "Daily" | { "Weekly": Array<number> } | { "MonthlyDay": number } | { "EveryNDays": { n: number, anchor: string, } } | { "EveryNWeeks": { n: number, days: Array<number>, anchor: string, } } | { "EveryNMonths": { n: number, day: number, anchor: string, } } | { "Yearly": { month: number, day: number, } } | "MonthlyLastDay" | { "MonthlyWorkday": { nth: number, } } | { "MonthlyNthWeekday": { nth: number, weekday: number, } };
+export type Recurrence = "Daily" | { "Weekly": Array<number> } | { "MonthlyDay": number } | { "EveryNDays": { 
+/**
+ * The interval in days.
+ */
+n: number, 
+/**
+ * Any occurrence; it fixes the phase of the interval.
+ */
+anchor: string, } } | { "EveryNWeeks": { 
+/**
+ * The interval in weeks.
+ */
+n: number, 
+/**
+ * The weekdays (0 = Monday … 6 = Sunday) that count in a matching week.
+ */
+days: Array<number>, 
+/**
+ * Any date in a matching week; it fixes the phase.
+ */
+anchor: string, } } | { "EveryNMonths": { 
+/**
+ * The interval in months.
+ */
+n: number, 
+/**
+ * The day of the month, clamped to the month's length.
+ */
+day: number, 
+/**
+ * Any date in a matching month; it fixes the phase.
+ */
+anchor: string, } } | { "Yearly": { 
+/**
+ * The month, 1–12.
+ */
+month: number, 
+/**
+ * The day of the month.
+ */
+day: number, } } | "MonthlyLastDay" | { "MonthlyWorkday": { 
+/**
+ * `1` for the first workday of each month, `-1` for the last.
+ */
+nth: number, } } | { "MonthlyNthWeekday": { 
+/**
+ * `1`–`4`, or `-1` for the last.
+ */
+nth: number, 
+/**
+ * The weekday, 0 = Monday … 6 = Sunday.
+ */
+weekday: number, } };

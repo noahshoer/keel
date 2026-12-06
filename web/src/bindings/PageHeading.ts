@@ -5,4 +5,36 @@ import type { SubHeading } from "./SubHeading";
 /**
  * What a group of a page draws above its cards.
  */
-export type PageHeading = { "kind": "plain" } | { "kind": "day", title: string | null, muted: string, } | { "kind": "section", id: Id, } | { "kind": "query", query: string, titled: boolean, } | { "kind": "arranged", title: string | null, starts_title: boolean, sub: SubHeading | null, };
+export type PageHeading = { "kind": "plain" } | { "kind": "day", 
+/**
+ * The group's title; `None` for Today's own day when nothing is overdue.
+ */
+title: string | null, 
+/**
+ * The grey text after the title.
+ */
+muted: string, } | { "kind": "section", 
+/**
+ * The section's id.
+ */
+id: Id, } | { "kind": "query", 
+/**
+ * The group's query text.
+ */
+query: string, 
+/**
+ * Whether the title line shows.
+ */
+titled: boolean, } | { "kind": "arranged", 
+/**
+ * The group's title, if it has one.
+ */
+title: string | null, 
+/**
+ * Whether it begins a new title line.
+ */
+starts_title: boolean, 
+/**
+ * The innermost heading, when there are two or more levels.
+ */
+sub: SubHeading | null, };

@@ -6,7 +6,51 @@ import type { ReminderDraft } from "./ReminderDraft";
  * A value chosen in a picker, in [`EditorValues`]' formats. (TypeScript
  * calls it `EditorPick`: `Pick` is a built-in type there.)
  */
-export type EditorPick = { "type": "date", date: string, time: string, } | { "type": "priority", value: string, } | { "type": "labels", names: Array<string>, } | { "type": "reminders", drafts: Array<ReminderDraft>, } | { "type": "deadline", date: string, } | { "type": "repeat", value: string, } | { "type": "repeatText", text: string, } | { "type": "location", projectId: Id, sectionId: Id | null, } | { "type": "streak", on: boolean, 
+export type EditorPick = { "type": "date", 
+/**
+ * `YYYY-MM-DD`, or empty to clear the date.
+ */
+date: string, 
+/**
+ * `HH:MM`, or empty for no time.
+ */
+time: string, } | { "type": "priority", 
+/**
+ * `1` to `4`, as in [`EditorValues::priority`].
+ */
+value: string, } | { "type": "labels", 
+/**
+ * Their names.
+ */
+names: Array<string>, } | { "type": "reminders", 
+/**
+ * All of the task's reminders after the pick.
+ */
+drafts: Array<ReminderDraft>, } | { "type": "deadline", 
+/**
+ * `YYYY-MM-DD`, or empty to clear it.
+ */
+date: string, } | { "type": "repeat", 
+/**
+ * One of the values in [`EditorValues::repeat`].
+ */
+value: string, } | { "type": "repeatText", 
+/**
+ * The text of the rule.
+ */
+text: string, } | { "type": "location", 
+/**
+ * The project.
+ */
+projectId: Id, 
+/**
+ * The section, if any.
+ */
+sectionId: Id | null, } | { "type": "streak", 
+/**
+ * Whether to track a streak.
+ */
+on: boolean, 
 /**
  * Its goal, from the pill's popover. Ignored unless above zero.
  */

@@ -12,7 +12,11 @@ export type EditorView = {
 /**
  * The title has a name to save (see [`has_name`]).
  */
-can_submit: boolean, segments: Array<TitleSegment>, 
+can_submit: boolean, 
+/**
+ * The title, in order, as plain and recognized segments.
+ */
+segments: Array<TitleSegment>, 
 /**
  * The values with what the title says applied: what the pills show.
  */
@@ -43,16 +47,52 @@ all_day_time: string | null,
 /**
  * The location menu's selected value.
  */
-location: string, location_text: string, locations: Array<LocationChoice>, priority_text: string, labels_text: string, repeat_options: Array<[string, string]>, 
+location: string, 
+/**
+ * The location chip's text.
+ */
+location_text: string, 
+/**
+ * The location menu's entries.
+ */
+locations: Array<LocationChoice>, 
+/**
+ * The priority chip's text.
+ */
+priority_text: string, 
+/**
+ * The labels chip's text.
+ */
+labels_text: string, 
+/**
+ * The Repeat menu's choices, as (value, label) pairs.
+ */
+repeat_options: Array<[string, string]>, 
 /**
  * The menu's checked row: "typed" for a repeat typed in the title, or
  * the chosen option.
  */
-repeat_selected: string, repeat_chip_text: string, date_chip: [string, DueBucket | null], deadline_text: string, 
+repeat_selected: string, 
+/**
+ * The repeat chip's text.
+ */
+repeat_chip_text: string, 
+/**
+ * The date chip's text, with its due bucket (which sets its color) when there is a date.
+ */
+date_chip: [string, DueBucket | null], 
+/**
+ * The deadline chip's text.
+ */
+deadline_text: string, 
 /**
  * `None` without a deadline.
  */
-deadline_urgent: boolean | null, reminders_text: string, 
+deadline_urgent: boolean | null, 
+/**
+ * The reminders chip's text.
+ */
+reminders_text: string, 
 /**
  * The typed `#project` that names no project yet.
  */

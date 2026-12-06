@@ -5,7 +5,27 @@ import type { Recurrence } from "./Recurrence";
  * A scheduled due date/time. `date` holds a Todoist-style date or datetime
  * string; `timezone` is `None` for a floating due.
  */
-export type Due = { date: string, timezone: string | null, string: string, lang: string, is_recurring: boolean, 
+export type Due = { 
+/**
+ * The date, `YYYY-MM-DD`, or a datetime, `YYYY-MM-DDTHH:MM:SS`.
+ */
+date: string, 
+/**
+ * The time zone of a datetime; `None` for a floating one that means the same wall-clock time anywhere.
+ */
+timezone: string | null, 
+/**
+ * How the due was written or described, for example `every day`.
+ */
+string: string, 
+/**
+ * The language of `string`; always `en`.
+ */
+lang: string, 
+/**
+ * Whether it repeats. Always equal to `recurrence.is_some()`.
+ */
+is_recurring: boolean, 
 /**
  * Structured recurrence rule (NL parsing lands in a later plan).
  * Invariant: `is_recurring == recurrence.is_some()`.

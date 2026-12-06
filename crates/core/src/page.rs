@@ -21,13 +21,18 @@ use crate::views::{
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PageKind {
+    /// Today.
     Today,
+    /// Upcoming.
     Upcoming,
     /// A project's page; the Inbox is one too.
     Project {
+        /// The project's id.
         id: Id,
     },
+    /// A label's page.
     Label,
+    /// A saved filter's page.
     Filter,
 }
 
@@ -54,6 +59,7 @@ pub fn page_mode(kind: &PageKind, filtered: bool, show_subtasks: bool) -> CardMo
 #[derive(Clone, Debug, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct PageInput {
+    /// What kind of page.
     pub kind: PageKind,
     /// The page's tasks, as its view lists them.
     pub tasks: Vec<Task>,
@@ -61,6 +67,7 @@ pub struct PageInput {
     pub filter_groups: Vec<FilterGroup>,
     /// The page's arrangement: what's saved, or a filter being typed over it.
     pub arrangement: Option<Arrangement>,
+    /// Whether sub-tasks are listed under their parents.
     pub show_subtasks: bool,
 }
 
@@ -74,17 +81,30 @@ pub enum PageHeading {
     /// One of Today's or Upcoming's date groups (Today's own day has no
     /// title unless something is overdue).
     Day {
+        /// The group's title; `None` for Today's own day when nothing is overdue.
         title: Option<String>,
+        /// The grey text after the title.
         muted: String,
     },
     /// A project section.
-    Section { id: Id },
+    Section {
+        /// The section's id.
+        id: Id,
+    },
     /// A filter page's comma group, titled when the filter has several.
-    Query { query: String, titled: bool },
+    Query {
+        /// The group's query text.
+        query: String,
+        /// Whether the title line shows.
+        titled: bool,
+    },
     /// One of the arrangement's groups (see `ArrangedGroup`).
     Arranged {
+        /// The group's title, if it has one.
         title: Option<String>,
+        /// Whether it begins a new title line.
         starts_title: bool,
+        /// The innermost heading, when there are two or more levels.
         sub: Option<SubHeading>,
     },
 }
@@ -95,7 +115,9 @@ pub enum PageHeading {
 pub struct PageGroup {
     /// Unique on the page.
     pub key: String,
+    /// What is drawn above the cards.
     pub heading: PageHeading,
+    /// The cards.
     pub cards: Vec<Card>,
     /// The number its heading shows: a section's cards, a title line's cards
     /// across the groups under it, a comma group's tasks; otherwise its cards.
@@ -108,7 +130,9 @@ pub struct PageGroup {
 #[derive(Clone, PartialEq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct PageCards {
+    /// How its cards are grouped.
     pub mode: CardMode,
+    /// Its groups, in order.
     pub groups: Vec<PageGroup>,
     /// Why the arrangement's filter doesn't read (the page shows every task).
     pub filter_problem: Option<String>,

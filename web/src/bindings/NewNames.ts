@@ -4,4 +4,12 @@
  * What the save prompt lists: names typed with `#` / `@` that nothing has
  * yet. Empty when nothing is new.
  */
-export type NewNames = { projects: Array<string>, labels: Array<string>, };
+export type NewNames = { 
+/**
+ * New project names, in title order.
+ */
+projects: Array<string>, 
+/**
+ * New label names, in title order.
+ */
+labels: Array<string>, };

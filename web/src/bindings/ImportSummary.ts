@@ -4,4 +4,32 @@ import type { Id } from "./Id";
 /**
  * What an import created (shown to the user).
  */
-export type ImportSummary = { project_id: Id, project_name: string, tasks: number, sections: number, labels_created: number, comments: number, kept_as_text: number, };
+export type ImportSummary = { 
+/**
+ * The project the import created.
+ */
+project_id: Id, 
+/**
+ * Its name.
+ */
+project_name: string, 
+/**
+ * How many tasks it created.
+ */
+tasks: number, 
+/**
+ * How many sections it created.
+ */
+sections: number, 
+/**
+ * How many labels were new.
+ */
+labels_created: number, 
+/**
+ * How many comments were found.
+ */
+comments: number, 
+/**
+ * How many dates or deadlines could only be kept as text.
+ */
+kept_as_text: number, };

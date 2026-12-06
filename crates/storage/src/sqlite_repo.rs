@@ -36,6 +36,7 @@ fn opt_id(s: Option<String>) -> Option<Id> {
 }
 
 impl SqliteRepo {
+    /// Open the database at `path`, creating it if needed and bringing its schema up to date (see [`crate::migrations`]).
     pub fn open(path: &str) -> Result<Self, RepoError> {
         let conn = Connection::open(path).map_err(backend)?;
         migrations::run(&conn).map_err(backend)?;
@@ -98,6 +99,7 @@ impl SqliteRepo {
         }
     }
 
+    /// Save a device-local setting, replacing any earlier value for `key`. See [`SqliteRepo::get_setting`].
     pub fn set_setting(&self, key: &str, value: &str) -> Result<(), RepoError> {
         let conn = self.conn.lock().map_err(backend)?;
         conn.execute(

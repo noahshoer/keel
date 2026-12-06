@@ -3,7 +3,11 @@
 /**
  * A query after a term was put in at a caret.
  */
-export type Inserted = { query: string, 
+export type Inserted = { 
+/**
+ * The new query text.
+ */
+query: string, 
 /**
  * Where the caret goes, in UTF-16 units, right after the term.
  */

@@ -3,7 +3,11 @@
 /**
  * Device-local notification preferences.
  */
-export type ReminderSettings = { enabled: boolean, 
+export type ReminderSettings = { 
+/**
+ * Whether reminders are on.
+ */
+enabled: boolean, 
 /**
  * Minutes before a timed due (0 = at the due time).
  */

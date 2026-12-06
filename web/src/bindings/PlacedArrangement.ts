@@ -5,4 +5,12 @@ import type { ViewPlace } from "./ViewPlace";
 /**
  * An arrangement with the page it belongs to.
  */
-export type PlacedArrangement = { place: ViewPlace, arrangement: Arrangement, };
+export type PlacedArrangement = { 
+/**
+ * The page.
+ */
+place: ViewPlace, 
+/**
+ * How it is arranged.
+ */
+arrangement: Arrangement, };

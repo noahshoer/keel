@@ -61,7 +61,8 @@ cd web && pnpm build         # the app crate won't compile without web/dist
 cd web && pnpm check         # wasm build, tsc, Biome, Vitest, dependency vetting
 cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
-cargo test
+cargo test                   # includes the doc examples
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p keel-core -p keel-storage -p keel-service
 scripts/check-bindings.sh    # if you added or changed a Tauri command
 ```
 
@@ -91,7 +92,11 @@ User-visible changes (features, behaviour changes, fixes, security) add a line u
 
 ## Documentation
 
-Specs and plans live in `docs/superpowers/`. A user guide and published API docs are planned in [#1](https://github.com/noahshoer/keel/issues/1); until then, update the README or the relevant doc when a change makes it wrong. Preview instructions will be added here when the docs site exists.
+Every public item in `keel-core`, `keel-storage` and `keel-service` needs a doc comment (`#![warn(missing_docs)]`, and CI builds the docs with warnings denied). Preview the Rust docs with `cargo doc --no-deps --open -p keel-core -p keel-storage -p keel-service`.
+
+Doc comments on types that are exported to TypeScript are copied into `web/src/bindings`, so run `scripts/check-bindings.sh` and commit the result when you change them.
+
+Specs and plans live in `docs/superpowers/`. A user guide and the published API site are planned in [#1](https://github.com/noahshoer/keel/issues/1); until then, update the README or the relevant doc when a change makes it wrong.
 
 ## Decisions still needed
 

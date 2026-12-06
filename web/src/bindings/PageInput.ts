@@ -7,7 +7,11 @@ import type { Task } from "./Task";
 /**
  * What a page is drawn from.
  */
-export type PageInput = { kind: PageKind, 
+export type PageInput = { 
+/**
+ * What kind of page.
+ */
+kind: PageKind, 
 /**
  * The page's tasks, as its view lists them.
  */
@@ -19,4 +23,8 @@ filter_groups: Array<FilterGroup>,
 /**
  * The page's arrangement: what's saved, or a filter being typed over it.
  */
-arrangement: Arrangement | null, show_subtasks: boolean, };
+arrangement: Arrangement | null, 
+/**
+ * Whether sub-tasks are listed under their parents.
+ */
+show_subtasks: boolean, };

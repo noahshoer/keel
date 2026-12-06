@@ -1,3 +1,5 @@
+//! The identifier type shared by every record: a client-generated ULID.
+
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -14,6 +16,7 @@ impl Id {
         Id(Ulid::new().to_string())
     }
 
+    /// The id as a string slice.
     pub fn as_str(&self) -> &str {
         &self.0
     }

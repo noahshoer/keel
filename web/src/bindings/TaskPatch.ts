@@ -6,7 +6,31 @@ import type { Priority } from "./Priority";
 /**
  * Only the fields that changed; `None` leaves a field as it is.
  */
-export type TaskPatch = { content: string | null, description: string | null, priority: Priority | null, project_id: Id | null, labels: Array<string> | null, due: DueEdit | null, 
+export type TaskPatch = { 
+/**
+ * A new title.
+ */
+content: string | null, 
+/**
+ * A new description.
+ */
+description: string | null, 
+/**
+ * A new priority.
+ */
+priority: Priority | null, 
+/**
+ * A new project.
+ */
+project_id: Id | null, 
+/**
+ * New labels.
+ */
+labels: Array<string> | null, 
+/**
+ * A new due date.
+ */
+due: DueEdit | null, 
 /**
  * `Some("")` clears the deadline.
  */

@@ -12,17 +12,39 @@ use crate::model::{contains_name, Label, Section, Task};
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum DeleteTarget {
-    Project { id: Id, name: String },
-    Label { name: String },
-    Filter { name: String },
-    Section { id: Id, name: String },
+    /// A project and its tasks.
+    Project {
+        /// The project's id.
+        id: Id,
+        /// Its name.
+        name: String,
+    },
+    /// A label, which is taken off the tasks that carry it.
+    Label {
+        /// Its name.
+        name: String,
+    },
+    /// A saved filter.
+    Filter {
+        /// Its name.
+        name: String,
+    },
+    /// A section, with its tasks.
+    Section {
+        /// The section's id.
+        id: Id,
+        /// Its name.
+        name: String,
+    },
 }
 
 /// The question Delete asks first: a bold line and what follows from it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct DeleteQuestion {
+    /// The bold line, for example the name of what is being deleted.
     pub title: String,
+    /// What goes with it, from the tasks it has.
     pub detail: String,
 }
 

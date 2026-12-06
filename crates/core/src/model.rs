@@ -1,3 +1,6 @@
+//! The records Keel stores: tasks, projects, sections, labels, filters,
+//! reminders and due dates, with the date helpers every module shares.
+
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -8,10 +11,14 @@ use crate::recurrence::Recurrence;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum Priority {
+    /// No priority.
     #[default]
     None,
+    /// Low (`P3`).
     P3,
+    /// Medium (`P2`).
     P2,
+    /// Highest (`P1`).
     P1,
 }
 
@@ -41,8 +48,11 @@ impl Priority {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum ViewStyle {
+    /// A plain list.
     List,
+    /// Columns. Not drawn by the app yet.
     Board,
+    /// A calendar. Not drawn by the app yet.
     Calendar,
 }
 
@@ -51,10 +61,15 @@ pub enum ViewStyle {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Due {
+    /// The date, `YYYY-MM-DD`, or a datetime, `YYYY-MM-DDTHH:MM:SS`.
     pub date: String,
+    /// The time zone of a datetime; `None` for a floating one that means the same wall-clock time anywhere.
     pub timezone: Option<String>,
+    /// How the due was written or described, for example `every day`.
     pub string: String,
+    /// The language of `string`; always `en`.
     pub lang: String,
+    /// Whether it repeats. Always equal to `recurrence.is_some()`.
     pub is_recurring: bool,
     /// Structured recurrence rule (NL parsing lands in a later plan).
     /// Invariant: `is_recurring == recurrence.is_some()`.
@@ -126,18 +141,24 @@ pub fn ymd(d: NaiveDate) -> String {
     d.format("%Y-%m-%d").to_string()
 }
 
+/// The unit of a [`Duration`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum DurationUnit {
+    /// Minutes.
     Minute,
+    /// Days.
     Day,
 }
 
+/// How long a task takes. Stored and sent, not yet used by the lists or the editor.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Duration {
+    /// How many `unit`s.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub amount: i64,
+    /// The unit `amount` counts.
     pub unit: DurationUnit,
 }
 
@@ -145,36 +166,61 @@ pub struct Duration {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Task {
+    /// The task's id.
     pub id: Id,
+    /// The project it belongs to.
     pub project_id: Id,
+    /// Its section within the project, if any.
     pub section_id: Option<Id>,
+    /// Its parent task, for a sub-task.
     pub parent_id: Option<Id>,
+    /// The title.
     pub content: String,
+    /// Free text under the title; empty when there is none.
     pub description: String,
+    /// Its priority.
     pub priority: Priority,
+    /// When it is due, and how it repeats.
     pub due: Option<Due>,
+    /// Its deadline, `YYYY-MM-DD`, kept apart from the due date.
     pub deadline: Option<String>,
+    /// How long it takes, if set.
     pub duration: Option<Duration>,
+    /// The names of its labels (not ids), compared ignoring case; see [`contains_name`].
     pub labels: Vec<String>,
+    /// Its manual position among its siblings.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub child_order: i64,
+    /// Reserved for a future ordering scheme; not used yet.
     pub order_key: Option<String>,
+    /// Reserved; not used yet.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub day_order: i64,
+    /// Whether its sub-tasks are folded away.
     pub is_collapsed: bool,
+    /// Whether it is completed.
     pub checked: bool,
+    /// Soft-deleted: hidden everywhere, but the row stays.
     pub is_deleted: bool,
+    /// When it was created.
     pub added_at: DateTime<Utc>,
+    /// When it was completed; `None` while it is open.
     pub completed_at: Option<DateTime<Utc>>,
+    /// When it last changed.
     pub updated_at: DateTime<Utc>,
     // Streak fields (see design §7). Dormant unless streak_enabled.
+    /// Whether it keeps a streak.
     pub streak_enabled: bool,
+    /// The current run of completed occurrences.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub streak_current: i64,
+    /// The longest run so far.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub streak_best: i64,
+    /// The run length to aim for, if the user set one.
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub streak_goal: Option<i64>,
+    /// The date (`YYYY-MM-DD`) of the last occurrence credited to the streak.
     pub streak_last_period: Option<String>,
     /// What undoing the last completion of a repeating task puts back.
     #[serde(default)]
@@ -195,11 +241,15 @@ pub struct Task {
 pub struct LastCompletion {
     /// The date it moved to. Once the due date is anything else, it can't be undone.
     pub moved_to: String,
+    /// The due date before the completion (`YYYY-MM-DD`).
     pub date: String,
+    /// The streak's current run before the completion.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub streak_current: i64,
+    /// The streak's best run before the completion.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub streak_best: i64,
+    /// The streak's last credited date before the completion.
     pub streak_last_period: Option<String>,
     /// The occurrence the due stood in for, when it had been moved.
     #[serde(default)]
@@ -273,25 +323,41 @@ impl Task {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Project {
+    /// The project's id.
     pub id: Id,
+    /// Its name.
     pub name: String,
+    /// Its color, by name, for example `charcoal`.
     pub color: String,
+    /// An icon name, if it has one.
     pub icon: Option<String>,
+    /// Its parent project, for a nested one.
     pub parent_id: Option<Id>,
+    /// Its manual position among its siblings.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub child_order: i64,
+    /// Reserved for a future ordering scheme; not used yet.
     pub order_key: Option<String>,
+    /// How it draws its tasks.
     pub view_style: ViewStyle,
+    /// Whether it is a favorite.
     pub is_favorite: bool,
+    /// Whether its children are folded away.
     pub is_collapsed: bool,
+    /// Whether it is archived.
     pub is_archived: bool,
+    /// Whether it is the Inbox, the project every install is seeded with.
     pub is_inbox: bool,
+    /// Soft-deleted: hidden everywhere, but the row stays.
     pub is_deleted: bool,
+    /// When it was created.
     pub added_at: DateTime<Utc>,
+    /// When it last changed.
     pub updated_at: DateTime<Utc>,
 }
 
 impl Project {
+    /// A new list project named `name`, charcoal, not the Inbox.
     pub fn new(name: impl Into<String>) -> Project {
         let now = Utc::now();
         Project {
@@ -325,17 +391,28 @@ impl Project {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Section {
+    /// The section's id.
     pub id: Id,
+    /// The project it belongs to.
     pub project_id: Id,
+    /// Its name.
     pub name: String,
+    /// An optional description.
     pub description: Option<String>,
+    /// Its position within the project.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub section_order: i64,
+    /// Reserved for a future ordering scheme; not used yet.
     pub order_key: Option<String>,
+    /// Whether its tasks are folded away.
     pub is_collapsed: bool,
+    /// Whether it is archived.
     pub is_archived: bool,
+    /// Soft-deleted: hidden everywhere, but the row stays.
     pub is_deleted: bool,
+    /// When it was created.
     pub added_at: DateTime<Utc>,
+    /// When it last changed.
     pub updated_at: DateTime<Utc>,
 }
 
@@ -343,16 +420,23 @@ pub struct Section {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Label {
+    /// The label's id.
     pub id: Id,
+    /// Its name, which tasks refer to it by.
     pub name: String,
+    /// Its color, by name, for example `charcoal`.
     pub color: String,
+    /// Its position in the list of labels.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub item_order: i64,
+    /// Whether it is a favorite.
     pub is_favorite: bool,
+    /// Soft-deleted: hidden everywhere, but the row stays.
     pub is_deleted: bool,
 }
 
 impl Section {
+    /// A new section of `project_id` named `name`, at position `section_order`.
     pub fn new(project_id: Id, name: impl Into<String>, section_order: i64) -> Section {
         let now = Utc::now();
         Section {
@@ -372,6 +456,7 @@ impl Section {
 }
 
 impl Filter {
+    /// A new filter named `name` over `query`, charcoal, at position `item_order`.
     pub fn new(name: impl Into<String>, query: impl Into<String>, item_order: i64) -> Filter {
         Filter {
             id: Id::new(),
@@ -386,6 +471,7 @@ impl Filter {
 }
 
 impl Label {
+    /// A new label named `name`, charcoal.
     pub fn new(name: impl Into<String>) -> Label {
         Label {
             id: Id::new(),
@@ -402,20 +488,30 @@ impl Label {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Filter {
+    /// The filter's id.
     pub id: Id,
+    /// Its name.
     pub name: String,
+    /// Its query, in the language of [`crate::filter`].
     pub query: String,
+    /// Its color, by name, for example `charcoal`.
     pub color: String,
+    /// Its position in the list of filters.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub item_order: i64,
+    /// Whether it is a favorite.
     pub is_favorite: bool,
+    /// Soft-deleted: hidden everywhere, but the row stays.
     pub is_deleted: bool,
 }
 
+/// How a reminder says when it fires.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum ReminderType {
+    /// A number of minutes before the task's due time.
     Relative,
+    /// A fixed date and time.
     Absolute,
 }
 
@@ -423,12 +519,18 @@ pub enum ReminderType {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Reminder {
+    /// The reminder's id.
     pub id: Id,
+    /// The task it belongs to.
     pub task_id: Id,
+    /// Whether it is relative to the due time or at a fixed time.
     pub kind: ReminderType,
+    /// When an absolute reminder fires.
     pub due: Option<Due>,
+    /// Minutes before the due time, for a relative reminder.
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub minute_offset: Option<i64>,
+    /// Soft-deleted: hidden everywhere, but the row stays.
     pub is_deleted: bool,
 }
 

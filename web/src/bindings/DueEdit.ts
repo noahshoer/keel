@@ -6,7 +6,15 @@ import type { Recurrence } from "./Recurrence";
  * `recurrence`, the first occurrence on/after today is used; both `None`
  * clears the due.
  */
-export type DueEdit = { date?: string | null, recurrence?: Recurrence | null, 
+export type DueEdit = { 
+/**
+ * The new date, `YYYY-MM-DD` or a datetime.
+ */
+date?: string | null, 
+/**
+ * The new repeat rule.
+ */
+recurrence?: Recurrence | null, 
 /**
  * The repeat's last day: `None` keeps the task's end while the rule stays
  * the same, `Some("")` clears it.

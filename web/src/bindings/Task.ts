@@ -8,7 +8,107 @@ import type { Priority } from "./Priority";
 /**
  * A task (item).
  */
-export type Task = { id: Id, project_id: Id, section_id: Id | null, parent_id: Id | null, content: string, description: string, priority: Priority, due: Due | null, deadline: string | null, duration: Duration | null, labels: Array<string>, child_order: number, order_key: string | null, day_order: number, is_collapsed: boolean, checked: boolean, is_deleted: boolean, added_at: string, completed_at: string | null, updated_at: string, streak_enabled: boolean, streak_current: number, streak_best: number, streak_goal: number | null, streak_last_period: string | null, 
+export type Task = { 
+/**
+ * The task's id.
+ */
+id: Id, 
+/**
+ * The project it belongs to.
+ */
+project_id: Id, 
+/**
+ * Its section within the project, if any.
+ */
+section_id: Id | null, 
+/**
+ * Its parent task, for a sub-task.
+ */
+parent_id: Id | null, 
+/**
+ * The title.
+ */
+content: string, 
+/**
+ * Free text under the title; empty when there is none.
+ */
+description: string, 
+/**
+ * Its priority.
+ */
+priority: Priority, 
+/**
+ * When it is due, and how it repeats.
+ */
+due: Due | null, 
+/**
+ * Its deadline, `YYYY-MM-DD`, kept apart from the due date.
+ */
+deadline: string | null, 
+/**
+ * How long it takes, if set.
+ */
+duration: Duration | null, 
+/**
+ * The names of its labels (not ids), compared ignoring case; see [`contains_name`].
+ */
+labels: Array<string>, 
+/**
+ * Its manual position among its siblings.
+ */
+child_order: number, 
+/**
+ * Reserved for a future ordering scheme; not used yet.
+ */
+order_key: string | null, 
+/**
+ * Reserved; not used yet.
+ */
+day_order: number, 
+/**
+ * Whether its sub-tasks are folded away.
+ */
+is_collapsed: boolean, 
+/**
+ * Whether it is completed.
+ */
+checked: boolean, 
+/**
+ * Soft-deleted: hidden everywhere, but the row stays.
+ */
+is_deleted: boolean, 
+/**
+ * When it was created.
+ */
+added_at: string, 
+/**
+ * When it was completed; `None` while it is open.
+ */
+completed_at: string | null, 
+/**
+ * When it last changed.
+ */
+updated_at: string, 
+/**
+ * Whether it keeps a streak.
+ */
+streak_enabled: boolean, 
+/**
+ * The current run of completed occurrences.
+ */
+streak_current: number, 
+/**
+ * The longest run so far.
+ */
+streak_best: number, 
+/**
+ * The run length to aim for, if the user set one.
+ */
+streak_goal: number | null, 
+/**
+ * The date (`YYYY-MM-DD`) of the last occurrence credited to the streak.
+ */
+streak_last_period: string | null, 
 /**
  * What undoing the last completion of a repeating task puts back.
  */

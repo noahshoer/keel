@@ -15,14 +15,19 @@ use crate::streak;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum DueBucket {
+    /// Before today.
     Overdue,
+    /// Today.
     Today,
+    /// Tomorrow.
     Tomorrow,
     /// 2–6 days ahead.
     ThisWeek,
+    /// A week or more away.
     Later,
 }
 
+/// The bucket `due` falls in on `today`, which sets the due chip's color.
 pub fn due_bucket(due: NaiveDate, today: NaiveDate) -> DueBucket {
     match (due - today).num_days() {
         n if n < 0 => DueBucket::Overdue,
@@ -33,8 +38,6 @@ pub fn due_bucket(due: NaiveDate, today: NaiveDate) -> DueBucket {
     }
 }
 
-/// Todoist-style chip text: Today / Tomorrow / Yesterday / weekday / "3 Nov"
-/// (with the year when it differs from today's).
 /// "Moved from Wed 21 Oct" while `day` stands in for the occurrence `from`
 /// (off the repeat's own days).
 pub fn moved_text(
@@ -56,6 +59,8 @@ pub fn moved_note(task: &Task) -> Option<String> {
     )
 }
 
+/// Todoist-style chip text: Today / Tomorrow / Yesterday / weekday / "3 Nov"
+/// (with the year when it differs from today's).
 pub fn due_label(due: NaiveDate, today: NaiveDate) -> String {
     match (due - today).num_days() {
         0 => "Today".to_string(),
@@ -77,7 +82,9 @@ pub fn due_label(due: NaiveDate, today: NaiveDate) -> String {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Progress {
+    /// How many counted sub-tasks are done.
     pub done: usize,
+    /// How many sub-tasks count.
     pub total: usize,
 }
 
@@ -128,7 +135,7 @@ fn repeating_done(t: &Task, today: NaiveDate) -> bool {
         && streak::undoable_completion(t, today).is_some()
 }
 
-/// Whether a task shows as completed (see [`repeating_done`]).
+/// Whether a task shows as completed (a repeating task counts as done until its next date).
 pub fn is_done(t: &Task, today: NaiveDate) -> bool {
     t.checked || repeating_done(t, today)
 }
@@ -202,7 +209,9 @@ pub fn children<'a>(parent: &Id, all: &'a [Task]) -> Vec<&'a Task> {
 #[derive(Clone, PartialEq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct CardRow {
+    /// The task.
     pub task: Task,
+    /// Its sub-task counts, when it has counted sub-tasks.
     pub progress: Option<Progress>,
 }
 
@@ -210,7 +219,9 @@ pub struct CardRow {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ProjectCount {
+    /// The project.
     pub project_id: Id,
+    /// Its count.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub count: usize,
 }
@@ -219,8 +230,10 @@ pub struct ProjectCount {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SidebarCounts {
+    /// Today's count.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub today: usize,
+    /// Upcoming's count.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub upcoming: usize,
     /// The Inbox is a project, so it's here too. A project with none is absent.
@@ -231,7 +244,9 @@ pub struct SidebarCounts {
 /// filter and headings read, and every page's saved arrangement.
 #[derive(Default)]
 pub struct CountPages<'a> {
+    /// The names pages read.
     pub names: ArrangeNames<'a>,
+    /// Every page's saved arrangement.
     pub arrangements: &'a [PlacedArrangement],
 }
 
@@ -316,7 +331,9 @@ pub fn sidebar_counts(
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct LabelChoice {
+    /// The label.
     pub label: Label,
+    /// Whether it is chosen.
     pub on: bool,
 }
 
@@ -343,7 +360,9 @@ pub fn label_choices(labels: &[Label], selected: &[String], query: &str) -> Vec<
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct LabelGroup {
+    /// The color's name.
     pub color: String,
+    /// The label names with this color.
     pub names: Vec<String>,
 }
 
@@ -375,8 +394,11 @@ pub fn label_groups(task_labels: &[String], labels: &[Label]) -> Vec<LabelGroup>
 #[derive(Clone, PartialEq, Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Card {
+    /// The task the card is headed by.
     pub head: CardRow,
+    /// Whether the head matches too, rather than only showing for context.
     pub head_matches: bool,
+    /// The matched rows under the head.
     pub rows: Vec<CardRow>,
 }
 
@@ -604,6 +626,7 @@ pub struct DateGroup {
     pub title: Option<String>,
     /// The grey text after the title ("30 Oct · Friday", "Tomorrow · Saturday").
     pub muted: String,
+    /// The tasks in the group.
     pub tasks: Vec<Task>,
 }
 

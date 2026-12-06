@@ -7,6 +7,7 @@ use serde::Serialize;
 
 use crate::recurrence::Recurrence;
 
+/// The month names, January first.
 pub const MONTHS: [&str; 12] = [
     "January",
     "February",
@@ -46,13 +47,17 @@ pub(crate) const WEEKDAYS_LONG: [&str; 7] = [
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct DayCell {
+    /// The date.
     pub date: NaiveDate,
     /// Day of the month.
     pub day: u32,
     /// Part of the shown month (not a leading/trailing day).
     pub in_month: bool,
+    /// It is today.
     pub today: bool,
+    /// It is before today.
     pub past: bool,
+    /// It is the selected date.
     pub selected: bool,
     /// The task repeats on this day (today or later).
     pub repeat: bool,
@@ -63,7 +68,9 @@ pub struct DayCell {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MonthView {
+    /// The year shown.
     pub year: i32,
+    /// The month shown, 1–12.
     pub month: u32,
     /// "October 2026".
     pub title: String,
@@ -125,8 +132,11 @@ pub fn month_view(
 
 /// "Start week on" values, as Settings saves them on the device.
 pub const WEEK_START_MONDAY: &str = "monday";
+/// Weeks start on Sunday.
 pub const WEEK_START_SUNDAY: &str = "sunday";
+/// Weeks start on Saturday.
 pub const WEEK_START_SATURDAY: &str = "saturday";
+/// Weeks start where the device's region does.
 pub const WEEK_START_REGION: &str = "region";
 
 /// The calendar's first column. `saved` is the device's "Start week on" choice

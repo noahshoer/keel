@@ -240,6 +240,7 @@ pub(crate) fn match_time(t: &[Token], i: usize) -> Option<(usize, NaiveTime)> {
 /// A repeat that may need the task's date to anchor on.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RepeatSpec {
+    /// A rule that needs no date to anchor on.
     Rule(Recurrence),
     /// "every week" — weekday of the date.
     Weekly,

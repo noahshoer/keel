@@ -4,4 +4,12 @@ import type { Label } from "./Label";
 /**
  * A row of the labels picker.
  */
-export type LabelChoice = { label: Label, on: boolean, };
+export type LabelChoice = { 
+/**
+ * The label.
+ */
+label: Label, 
+/**
+ * Whether it is chosen.
+ */
+on: boolean, };
