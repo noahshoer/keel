@@ -90,6 +90,7 @@ export {
   taskDetail,
   taskWithProject,
   timeLabel,
+  titleSuggestions,
   toggleLabel,
   typedTime,
   unhighlightAt,

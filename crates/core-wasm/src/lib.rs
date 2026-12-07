@@ -624,6 +624,31 @@ pub fn unhighlight_at(
     output(&changed.then_some(v))
 }
 
+/// `suggest::suggest`: the names offered for the word at the caret (UTF-16
+/// units), or `null` for no list.
+#[wasm_bindgen(js_name = titleSuggestions, unchecked_return_type = "import('../../bindings').Suggestions | null")]
+pub fn title_suggestions(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').EditorValues")] values: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+    today: &str,
+    caret: usize,
+) -> Result<JsValue, JsError> {
+    let v: EditorValues = input("values", values)?;
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    output(&keel_core::suggest::suggest(
+        &v,
+        &projects,
+        &sections,
+        &labels,
+        date(today)?,
+        caret,
+    ))
+}
+
 /// `filter::read`: a filter query cut into segments, with its problem and fix.
 #[wasm_bindgen(js_name = filterReading, unchecked_return_type = "import('../../bindings').FilterReading")]
 pub fn filter_reading(

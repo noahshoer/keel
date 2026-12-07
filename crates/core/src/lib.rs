@@ -62,5 +62,6 @@ pub mod repository;
 pub mod search;
 pub mod settings;
 pub mod streak;
+pub mod suggest;
 pub mod task_view;
 pub mod views;

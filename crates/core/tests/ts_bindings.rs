@@ -33,6 +33,7 @@ use keel_core::recurrence::Recurrence;
 use keel_core::reminders::{PlannedReminder, ReminderSettings};
 use keel_core::search::{SearchResults, SearchScope};
 use keel_core::settings::{MenuKind, ReminderMenus, SettingChoice, SettingMenu};
+use keel_core::suggest::{Suggestion, Suggestions};
 use keel_core::task_view::{Field, FieldLayout, Missing, MissingPill, ParentChoice, TaskDetail};
 use keel_core::views::{
     Card, CardMode, CardRow, DateGroup, DateGroupMode, DueBucket, LabelChoice, LabelGroup,
@@ -146,6 +147,8 @@ fn bindings_cover_ipc_types() {
         EditPlan,
         RepeatReading,
         NewNames,
+        Suggestion,
+        Suggestions,
         FilterReading,
         FilterFix,
         FilterHelp,
