@@ -200,6 +200,22 @@ describe("the Repeat menu's next dates", () => {
     expect(dates()[0]).toBe("Fri 30 Oct");
   });
 
+  it("fades the strip on a side where days run past it, like the add card's pills", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(320);
+    render(<RepeatMenuHost onSubmit={vi.fn()} current={DAILY} />);
+    open();
+    const fade = document.querySelector(".repeat-dates-fade") as HTMLElement;
+    expect(fade.className).toContain("pills-run-on");
+    expect(fade.className).not.toContain("pills-run-back");
+    const list = fade.querySelector(".repeat-dates-list") as HTMLElement;
+    list.scrollLeft = 120;
+    fireEvent.scroll(list);
+    expect(fade.className).toContain("pills-run-back");
+    expect(fade.className).not.toContain("pills-run-on");
+    vi.restoreAllMocks();
+  });
+
   it("says so when the repeat has no days left", () => {
     render(
       <RepeatMenuHost onSubmit={vi.fn()} current={{ rule: "Daily", from: null, until: "2026-10-01" }} />,

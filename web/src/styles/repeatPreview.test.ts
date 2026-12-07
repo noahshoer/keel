@@ -23,4 +23,12 @@ describe("the Repeat menu's calendar", () => {
     expect(css).toMatch(/\.popover\.menu:has\(\.repeat-dates, \.repeat-preview\) \{ width: 304px;/);
     expect(css).not.toMatch(/(^|[\s,}])\.menu:has\(\.repeat/);
   });
+
+  it("draws the calendar button at 44pt, a full tap target", () => {
+    expect(css).toMatch(/\.repeat-dates-cal \{[^}]*width: 44px; height: 44px;/);
+  });
+
+  it("fades the next days into the menu's background", () => {
+    expect(css).toMatch(/\.repeat-dates-fade \{[^}]*--pill-fade: var\(--bg\)/);
+  });
 });

@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 import type { Repeats } from "../bindings";
 import { repeatNextDays, repeatText } from "../core";
 import { CalendarSmallIcon, ChevronLeftIcon } from "../shell/icons";
+import { usePillFade } from "./pillFade";
 import { RepeatCalendar } from "./RepeatCalendar";
 import { RepeatField, type TypedRepeat } from "./RepeatField";
 import { previewRepeats } from "./repeatPreview";
@@ -23,15 +24,19 @@ function RepeatDates({
   onCalendar: () => void;
 }) {
   const days = repeatNextDays(repeats, today, NEXT_DAYS);
+  // Fades on a side where days run past, as the add card's pills do.
+  const row = usePillFade(days.join());
   return (
     <div className="repeat-dates">
-      <div className="repeat-dates-list">
-        {days.length === 0 ? <span className="repeat-dates-none">No days left</span> : null}
-        {days.map((day) => (
-          <span key={day} className="repeat-date">
-            {day}
-          </span>
-        ))}
+      <div className={`repeat-dates-fade ${row.fadeClass}`}>
+        <div className="repeat-dates-list" ref={row.ref} onScroll={row.onScroll}>
+          {days.length === 0 ? <span className="repeat-dates-none">No days left</span> : null}
+          {days.map((day) => (
+            <span key={day} className="repeat-date">
+              {day}
+            </span>
+          ))}
+        </div>
       </div>
       <button
         type="button"
