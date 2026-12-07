@@ -23,6 +23,11 @@ for (const text of [
   "Plan every week day trip",
   "Water every 2 week days",
   "Log work day notes",
+  // First and last weekday are working days of the month; other counts stay text.
+  "Report every first weekday",
+  "Report every last week day",
+  "Report every month on the first weekday",
+  "Report every second weekday",
 ]) {
   set(title(), text);
   await sleep(500);

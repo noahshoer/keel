@@ -465,7 +465,17 @@ pub(crate) fn match_repeat(t: &[Token], i: usize) -> Option<(usize, RepeatSpec)>
     }
     let (words, widths) = join_day_pairs(&t[i..]);
     let (n, spec) = match_joined_repeat(&words, 0)?;
+    // "every 2nd weekday" is not the 2nd of the month: a number that stopped
+    // right before "weekday" or "workday" has no rule, so it all stays text.
+    let next = words.get(n).is_some_and(|x| is_workday_word(&x.norm));
+    if next && day_number(&words[n - 1].norm).is_some() {
+        return None;
+    }
     Some((widths[..n].iter().sum(), spec))
+}
+
+fn is_workday_word(word: &str) -> bool {
+    matches!(word, "weekday" | "weekdays" | "workday" | "workdays")
 }
 
 /// [`match_repeat`] once "week day" and "work day" are one word each.
@@ -483,7 +493,7 @@ fn match_joined_repeat(t: &[Token], i: usize) -> Option<(usize, RepeatSpec)> {
     }
     match w(1) {
         "day" => return Some((2, RepeatSpec::Rule(Recurrence::Daily))),
-        "weekday" | "weekdays" | "workday" | "workdays" => return Some((2, weekdays())),
+        word if is_workday_word(word) => return Some((2, weekdays())),
         "week" => return Some((2, RepeatSpec::Weekly)),
         "year" => return Some((2, RepeatSpec::Yearly(None))),
         "weekend" | "weekends" => {
@@ -507,6 +517,15 @@ fn match_joined_repeat(t: &[Token], i: usize) -> Option<(usize, RepeatSpec)> {
                             weekday: wd as u8,
                         }),
                     ));
+                }
+                // "every month on the first weekday"
+                if let Some(k @ (1 | -1)) = nth(w(rest)) {
+                    if is_workday_word(w(rest + 1)) {
+                        return Some((
+                            rest + 2,
+                            RepeatSpec::Rule(Recurrence::MonthlyWorkday { nth: k }),
+                        ));
+                    }
                 }
                 if w(rest) == "last" && w(rest + 1) == "day" {
                     return Some((rest + 2, RepeatSpec::Rule(Recurrence::MonthlyLastDay)));
@@ -646,14 +665,14 @@ fn match_joined_repeat(t: &[Token], i: usize) -> Option<(usize, RepeatSpec)> {
         return Some(spec);
     }
 
-    // "every last day [of the month]", "every first/last workday".
+    // "every last day [of the month]", "every first/last workday" (or weekday).
     if w(1) == "last" && w(2) == "day" {
         return Some((
             3 + of_month(t, i + 3),
             RepeatSpec::Rule(Recurrence::MonthlyLastDay),
         ));
     }
-    if let (Some(k), "workday") = (nth(w(1)), w(2)) {
+    if let Some(k) = nth(w(1)).filter(|_| is_workday_word(w(2))) {
         if k == 1 || k == -1 {
             return Some((
                 3 + of_month(t, i + 3),
