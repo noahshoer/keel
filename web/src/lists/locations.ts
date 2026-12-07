@@ -1,8 +1,14 @@
-// The projects and sections a task can be moved to (the Move to… list): given by
-// the page, since a row only knows where its own task is.
+// The places a task can be moved to: projects and sections (the Move to… list)
+// and the other tasks (Make sub-task of…). Given by the page, since a row only
+// knows its own task.
 import { createContext } from "react";
-import type { Project, Section } from "../bindings";
+import type { Project, Section, Task } from "../bindings";
 
-export type Locations = { projects: Project[]; sections: Section[] };
+export type Locations = {
+  projects: Project[];
+  sections: Section[];
+  /** Every task, checked ones included. */
+  all: Task[];
+};
 
-export const LocationsContext = createContext<Locations>({ projects: [], sections: [] });
+export const LocationsContext = createContext<Locations>({ projects: [], sections: [], all: [] });

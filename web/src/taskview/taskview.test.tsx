@@ -478,13 +478,17 @@ it("Delete task in ••• deletes, and the view closes after the reload", asy
   fireEvent.click(top().querySelector(".tv-more") as HTMLElement);
   const items = [...top().querySelectorAll(".popover.menu .menu-item")];
   // Not repeating: no Streak.
-  expect(items.map((i) => i.textContent)).toEqual(["Done with sub-tasks", "Delete task"]);
-  expect(items[1]?.className).toBe("menu-item danger");
+  expect(items.map((i) => i.textContent)).toEqual([
+    "Done with sub-tasks",
+    "Make sub-task of…",
+    "Delete task",
+  ]);
+  expect(items[2]?.className).toBe("menu-item danger");
   // The destructive item is last, after a divider; the toggle says it's off.
-  expect(items[1]?.previousElementSibling?.className).toBe("menu-divider");
+  expect(items[2]?.previousElementSibling?.className).toBe("menu-divider");
   expect(items[0]?.getAttribute("role")).toBe("menuitemcheckbox");
   expect(items[0]?.getAttribute("aria-checked")).toBe("false");
-  fireEvent.click(items[1] as HTMLElement);
+  fireEvent.click(items[2] as HTMLElement);
   await waitFor(() => expect(stack()).toBe(""));
   expect((await allTasks()).some((t) => t.id === "t-trip")).toBe(false);
 });
@@ -924,7 +928,7 @@ it("a right click on a sub-task row opens the row menu with Move to…, and movi
     await show(["t-trip"]);
     const sent = spyActions();
     fireEvent.contextMenu(subRow("Print the tickets").querySelector(".tv-sub-body") as HTMLElement);
-    expect(menuItems()).toEqual(["Add sub-task", "Move to…", "Delete"]);
+    expect(menuItems()).toEqual(["Add sub-task", "Move to…", "Make sub-task of…", "Delete"]);
     expect(subRow("Print the tickets").hasAttribute("data-lifted")).toBe(true);
     fireEvent.click(screen.getByText("Move to…"));
     fireEvent.click(within(document.querySelector(".move-picker") as HTMLElement).getByText("Home"));
@@ -936,6 +940,17 @@ it("a right click on a sub-task row opens the row menu with Move to…, and movi
   } finally {
     off();
   }
+});
+
+it("the ••• menu's Make sub-task of… moves the open task under another", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByRole("button", { name: "Task options" }));
+  fireEvent.click(screen.getByText("Make sub-task of…"));
+  const nester = document.querySelector(".nest-picker") as HTMLElement;
+  fireEvent.click(within(nester).getByText("Do laundry"));
+  await waitFor(async () => expect((await task("t-trip"))?.parent_id).toBe("t-laundry"));
+  expect((await task("t-tickets"))?.parent_id).toBe("t-trip");
+  expect(stack()).toBe("t-trip");
 });
 
 it("a long press on a sub-task row opens the menu", async () => {

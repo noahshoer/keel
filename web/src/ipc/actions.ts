@@ -26,6 +26,9 @@ export const deleteTask = (id: Id) => send({ type: "task_delete", id });
 /** Moves a task (and its sub-tasks) to a project, into a section or out of any. */
 export const moveTask = (id: Id, projectId: Id, sectionId: Id | null) =>
   send({ type: "task_move", id, project_id: projectId, section_id: sectionId });
+/** Puts a task (and its sub-tasks) under another task; `null` returns it to the top level. */
+export const setParent = (id: Id, parentId: Id | null) =>
+  send({ type: "task_set_parent", id, parent_id: parentId });
 export const setStreak = (id: Id, enabled: boolean, goal: number | null) =>
   send({ type: "task_set_streak", id, enabled, goal });
 /** Turns on/off a task completing itself once its sub-tasks are all done. */

@@ -33,7 +33,7 @@ use keel_core::recurrence::Recurrence;
 use keel_core::reminders::{PlannedReminder, ReminderSettings};
 use keel_core::search::{SearchResults, SearchScope};
 use keel_core::settings::{MenuKind, ReminderMenus, SettingChoice, SettingMenu};
-use keel_core::task_view::{Field, FieldLayout, Missing, MissingPill, TaskDetail};
+use keel_core::task_view::{Field, FieldLayout, Missing, MissingPill, ParentChoice, TaskDetail};
 use keel_core::views::{
     Card, CardMode, CardRow, DateGroup, DateGroupMode, DueBucket, LabelChoice, LabelGroup,
     Progress, ProjectCount, SidebarCounts,
@@ -157,6 +157,7 @@ fn bindings_cover_ipc_types() {
         MissingPill,
         FieldLayout,
         TaskDetail,
+        ParentChoice,
         // settings (the wasm boundary)
         SettingChoice,
         SettingMenu,
