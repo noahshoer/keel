@@ -141,7 +141,7 @@ export function DateHost({
         time={time}
         text="Date"
         bucket={bucket}
-        rule={null}
+        repeats={null}
         today={TODAY}
         open={open}
         setOpen={setOpen}
@@ -163,7 +163,7 @@ export function RepeatDateHost() {
       time=""
       text="Date"
       bucket={null}
-      rule={null}
+      repeats={null}
       today={TODAY}
       open={open}
       setOpen={setOpen}
@@ -522,7 +522,7 @@ describe("DatePicker", () => {
         time=""
         text="Today"
         bucket="Today"
-        rule="Daily"
+        repeats={{ rule: "Daily", from: "2026-10-30", until: null }}
         today={TODAY}
         open="date"
         setOpen={() => {}}
@@ -838,7 +838,7 @@ export function FacedDateHost({ onChange }: { onChange: (d: string, t: string) =
       time=""
       text="Today"
       bucket="Today"
-      rule="Daily"
+      repeats={{ rule: "Daily", from: "2026-10-30", until: null }}
       today={TODAY}
       open={open}
       setOpen={setOpen}

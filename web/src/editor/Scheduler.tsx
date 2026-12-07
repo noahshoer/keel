@@ -2,7 +2,7 @@
 // wheels) with Time and Repeat rows, then the repeat options. A deadline is the
 // grid alone. keel-core builds the grid and reads typed times; this draws them.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Recurrence } from "../bindings";
+import type { Repeats } from "../bindings";
 import { dueBucket, monthNames, monthView, quickDates, timeLabel, typedTime, yearChoices } from "../core";
 import { BUCKET_CLASS } from "../lists/chips";
 import { isTouch } from "../shell/device";
@@ -47,7 +47,7 @@ export function Scheduler({
   time,
   withTime = true,
   emptyText = "No date",
-  rule,
+  repeats,
   repeat,
   today,
   onPick,
@@ -63,8 +63,8 @@ export function Scheduler({
   withTime?: boolean;
   /** The choice that clears it. */
   emptyText?: string;
-  /** The repeat rule whose days are ringed. */
-  rule: Recurrence | null;
+  /** The repeat's days, ringed. */
+  repeats: Repeats | null;
   /** Adds the Repeat row and its options. */
   repeat?: RepeatChoice | undefined;
   today: string;
@@ -129,7 +129,7 @@ export function Scheduler({
   }, [step, touch]);
 
   const [y, mo] = month;
-  const view = monthView(y, mo, start, today, selected, rule);
+  const view = monthView(y, mo, start, today, selected, repeats);
 
   const commitTime = (): boolean => {
     if (!timeText.trim()) {
@@ -208,7 +208,7 @@ export function Scheduler({
             <span className="menu-label">Pick a date and time</span>
           </button>
           {/* A repeat always has a date. */}
-          {rule === null ? (
+          {repeats === null ? (
             <button
               type="button"
               className="menu-item"
@@ -312,7 +312,7 @@ export function Scheduler({
                 start={start}
                 today={today}
                 selected={selected}
-                rule={rule}
+                repeats={repeats}
                 bucketFill={withTime}
                 compact={compact}
                 onDay={(date) => {

@@ -96,7 +96,7 @@ export function FieldControl({
           time={v.time}
           text={text}
           bucket={bucket}
-          rule={view.repeat_rule}
+          repeats={view.repeat_days}
           repeat={{
             items: repeatItems,
             selected: view.repeat_selected,

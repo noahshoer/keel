@@ -286,7 +286,7 @@ export function TaskEditor({
         time={view.shown.time}
         text={view.date_chip[0]}
         bucket={view.date_chip[1]}
-        rule={view.repeat_rule}
+        repeats={view.repeat_days}
         repeat={{
           items: repeatItems,
           selected: view.repeat_selected,
