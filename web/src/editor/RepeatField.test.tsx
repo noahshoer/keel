@@ -3,6 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import type { Repeats } from "../bindings";
 import { readRepeat } from "../core";
 import { loadCoreForTests } from "../test/wasm";
 import { DatePicker } from "./DatePicker";
@@ -16,16 +17,26 @@ beforeAll(() => {
   loadCoreForTests();
 });
 
-const typedRepeat = (onSubmit: (text: string) => void): TypedRepeat => ({
-  read: (text) => readRepeat(text, "", TODAY)?.text ?? null,
+const typedRepeat = (onSubmit: (text: string) => void, current: Repeats | null = null): TypedRepeat => ({
+  read: (text) => readRepeat(text, "", TODAY),
   onSubmit,
+  current,
+  today: TODAY,
 });
+
+const DAILY: Repeats = { rule: "Daily", from: TODAY, until: null };
 
 const field = () => screen.getByRole("textbox", { name: "Type a repeat" }) as HTMLInputElement;
 const type = (text: string) => fireEvent.change(field(), { target: { value: text } });
 const reading = () => document.querySelector(".menu-reading") as HTMLButtonElement | null;
 
-export function RepeatMenuHost({ onSubmit }: { onSubmit: (text: string) => void }) {
+export function RepeatMenuHost({
+  onSubmit,
+  current = null,
+}: {
+  onSubmit: (text: string) => void;
+  current?: Repeats | null;
+}) {
   const [open, setOpen] = useState<Pop>(null);
   return (
     <Menu
@@ -41,7 +52,7 @@ export function RepeatMenuHost({ onSubmit }: { onSubmit: (text: string) => void 
       open={open}
       setOpen={setOpen}
       onSelect={() => {}}
-      typed={typedRepeat(onSubmit)}
+      typed={typedRepeat(onSubmit, current)}
     />
   );
 }
@@ -155,7 +166,51 @@ describe("a Menu with a typed field", () => {
   });
 });
 
+describe("the Repeat menu's calendar", () => {
+  const preview = () => document.querySelector(".repeat-preview");
+  const marked = () => document.querySelectorAll(".repeat-preview .cal-day.repeat-day").length;
+  const open = () => fireEvent.click(screen.getByTitle("Repeat"));
+
+  it("shows the task's repeat days under the choices", () => {
+    render(<RepeatMenuHost onSubmit={vi.fn()} current={DAILY} />);
+    open();
+    const menu = document.querySelector(".popover.menu") as HTMLElement;
+    expect(menu.lastElementChild?.classList.contains("repeat-preview")).toBe(true);
+    expect(marked()).toBeGreaterThan(0);
+    expect(preview()?.querySelectorAll("button.cal-day")).toHaveLength(0);
+  });
+
+  it("has none without a repeat until one is typed", () => {
+    render(<RepeatMenuHost onSubmit={vi.fn()} />);
+    open();
+    expect(preview()).toBeNull();
+    type("every monday");
+    expect(preview()).not.toBeNull();
+    type("every blorp");
+    expect(preview()).toBeNull();
+  });
+
+  it("follows the typed repeat, and goes back to the task's once the field is cleared", () => {
+    render(<RepeatMenuHost onSubmit={vi.fn()} current={DAILY} />);
+    open();
+    const daily = marked();
+    type("every monday");
+    expect(marked()).toBeLessThan(daily);
+    type("");
+    expect(marked()).toBe(daily);
+  });
+});
+
 describe("the date card's Repeat step", () => {
+  it("shows the calendar under its choices", () => {
+    render(<TypedDateHost onSubmit={vi.fn()} />);
+    fireEvent.click(screen.getByTitle("Date"));
+    fireEvent.click(screen.getByText("Pick a date and time"));
+    fireEvent.click(screen.getByRole("button", { name: /^Repeat/ }));
+    type("every monday");
+    expect(document.querySelector(".sched-quick .repeat-preview")).not.toBeNull();
+  });
+
   it("has the field too, and goes back to the card once it's set", () => {
     const onSubmit = vi.fn();
     render(<TypedDateHost onSubmit={onSubmit} />);

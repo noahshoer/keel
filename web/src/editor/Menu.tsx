@@ -1,10 +1,11 @@
 // A chip that opens a list of choices; the current one is checked
 // (crates/ui/src/pickers.rs `Menu`): priority, repeat, project / section.
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { SheetCloser } from "../sheets/Sheet";
 import { CheckCircleIcon, ChevronDownSmallIcon } from "../shell/icons";
 import { PickerFrame } from "./PickerFrame";
 import { cx, type Face, type Pop, type PopProps } from "./pop";
+import { RepeatPreview } from "./RepeatCalendar";
 import { RepeatField, type TypedRepeat } from "./RepeatField";
 
 export type MenuItem = {
@@ -38,9 +39,10 @@ function MenuList({
   typed?: TypedRepeat | undefined;
   onTyped: () => void;
 }) {
+  const [text, setText] = useState("");
   return (
     <PickerFrame title={title} className="menu" onClose={onClose} closer={closer}>
-      {typed !== undefined ? <RepeatField typed={typed} onDone={onTyped} /> : null}
+      {typed !== undefined ? <RepeatField typed={typed} onDone={onTyped} onText={setText} /> : null}
       {items.map((item) => {
         const checked = item.value === selected;
         return (
@@ -67,6 +69,7 @@ function MenuList({
           </button>
         );
       })}
+      {typed !== undefined ? <RepeatPreview typed={typed} text={text} /> : null}
     </PickerFrame>
   );
 }

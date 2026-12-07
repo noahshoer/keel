@@ -3,17 +3,30 @@
 // reads, live; Enter or a tap on it sets the repeat. Not focused on open, so
 // on the phone the keyboard waits for a tap on the field.
 import { useState } from "react";
+import type { RepeatReading, Repeats } from "../bindings";
 import { RepeatSmallIcon } from "../shell/icons";
 
 export type TypedRepeat = {
-  /** What the text reads as ("Every 3 weeks on Tue"), or null when it isn't a repeat. */
-  read: (text: string) => string | null;
+  /** What keel-core reads the text as, or null when it isn't a repeat. */
+  read: (text: string) => RepeatReading | null;
   onSubmit: (text: string) => void;
+  /** The task's own repeat days, for the calendar while nothing typed reads. */
+  current: Repeats | null;
+  today: string;
 };
 
-export function RepeatField({ typed, onDone }: { typed: TypedRepeat; onDone: () => void }) {
+export function RepeatField({
+  typed,
+  onDone,
+  onText,
+}: {
+  typed: TypedRepeat;
+  onDone: () => void;
+  /** Each change of the text, for the calendar under the choices. */
+  onText?: (text: string) => void;
+}) {
   const [text, setText] = useState("");
-  const reading = text.trim() === "" ? null : typed.read(text);
+  const reading = text.trim() === "" ? null : (typed.read(text)?.text ?? null);
   const submit = () => {
     if (reading === null) return;
     typed.onSubmit(text);
@@ -36,7 +49,10 @@ export function RepeatField({ typed, onDone }: { typed: TypedRepeat; onDone: () 
           spellCheck={false}
           enterKeyHint="done"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            onText?.(e.target.value);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();

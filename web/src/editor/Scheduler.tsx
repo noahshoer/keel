@@ -19,6 +19,7 @@ import { afterKeyboardMove, unrollWithCard } from "./keyboardAnchor";
 import type { MenuItem } from "./Menu";
 import { PickerFrame } from "./PickerFrame";
 import { cx } from "./pop";
+import { RepeatPreview } from "./RepeatCalendar";
 import { RepeatField, type TypedRepeat } from "./RepeatField";
 import { TimeWheel } from "./TimeWheel";
 import { calendarWeekStart } from "./weekStart";
@@ -81,6 +82,8 @@ export function Scheduler({
   const closer = useRef<(() => void) | null>(null);
   const closeAfterPick = () => (closer.current ?? close)();
   const [step, setStep] = useState<"quick" | "card" | "repeat">(withTime ? "quick" : "card");
+  // The Repeat step's typed text, for its calendar.
+  const [repeatText, setRepeatText] = useState("");
   // The quick choices fading out while the calendar waits for the keyboard to set off.
   const [leaving, setLeaving] = useState(false);
   const [month, setMonth] = useState<[number, number]>(() => yearMonth(selected ?? today));
@@ -230,7 +233,7 @@ export function Scheduler({
             <span className="menu-label">Back to date</span>
           </button>
           {repeat.typed !== undefined ? (
-            <RepeatField typed={repeat.typed} onDone={() => setStep("card")} />
+            <RepeatField typed={repeat.typed} onDone={() => setStep("card")} onText={setRepeatText} />
           ) : null}
           {repeat.items.map((item) => (
             <button
@@ -250,6 +253,7 @@ export function Scheduler({
               ) : null}
             </button>
           ))}
+          {repeat.typed !== undefined ? <RepeatPreview typed={repeat.typed} text={repeatText} /> : null}
         </div>
       ) : null}
       {step === "card" ? (
@@ -383,7 +387,14 @@ export function Scheduler({
             </button>
           ) : null}
           {withTime && repeat !== undefined ? (
-            <button type="button" className="menu-item sched-row" onClick={() => setStep("repeat")}>
+            <button
+              type="button"
+              className="menu-item sched-row"
+              onClick={() => {
+                setRepeatText("");
+                setStep("repeat");
+              }}
+            >
               <span className="menu-label">Repeat</span>
               <span className="menu-hint">{repeat.text}</span>
             </button>
