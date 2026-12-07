@@ -1202,6 +1202,45 @@ mod tests {
     }
 
     #[test]
+    fn first_and_last_weekday_are_workdays_of_the_month() {
+        for (phrase, nth) in [
+            ("every first weekday", 1),
+            ("every 1st week day", 1),
+            ("every last weekdays", -1),
+            ("every first workdays", 1),
+            ("every last week day of the month", -1),
+            ("every month on the first weekday", 1),
+            ("every month on the last work day", -1),
+        ] {
+            let q = p(&format!("report {phrase}"));
+            assert_eq!(
+                q.recurrence,
+                Some(Recurrence::MonthlyWorkday { nth }),
+                "{phrase}"
+            );
+            assert_eq!(q.content, "report", "{phrase}");
+        }
+        // Only the first and last exist: any other count stays text as a whole,
+        // never a day of the month with "weekday" left in the title.
+        for text in [
+            "x every second weekday",
+            "x every 2nd workday",
+            "x every 15th week day",
+            "x every month on the second weekday",
+            "x every 3 months on the 1st workday",
+            "x every march on the 3rd weekday",
+        ] {
+            let q = p(text);
+            assert_eq!(q.recurrence, None, "{text}");
+            assert_eq!(q.content, text);
+        }
+        assert_eq!(
+            p("x every 15th").recurrence,
+            Some(Recurrence::MonthlyDay(15))
+        );
+    }
+
+    #[test]
     fn word_numbers_and_ordinal_intervals() {
         assert_eq!(
             p("x every three days").recurrence,
