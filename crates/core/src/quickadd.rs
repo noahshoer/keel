@@ -1158,6 +1158,50 @@ mod tests {
     }
 
     #[test]
+    fn two_word_weekday_and_workday() {
+        // Each pair reads exactly as its one-word form, text around it kept.
+        for (two, one) in [
+            ("every week day", "every weekday"),
+            ("every week days", "every weekdays"),
+            ("every work day", "every workday"),
+            ("every Work Days", "every workdays"),
+            ("every first work day", "every first workday"),
+            (
+                "every last work day of the month",
+                "every last workday of the month",
+            ),
+        ] {
+            let (a, b) = (
+                p(&format!("standup {two} at 9am")),
+                p(&format!("standup {one} at 9am")),
+            );
+            assert!(a.recurrence.is_some(), "{two}");
+            assert_eq!(a.recurrence, b.recurrence, "{two}");
+            assert_eq!(a.date, b.date, "{two}");
+            assert_eq!(a.content, "standup", "{two}");
+        }
+        let q = p("plan every week day trip");
+        assert_eq!(q.content, "plan trip");
+        // What stays text with one word stays text with two.
+        for text in [
+            "x every 2 week days",
+            "x every other week day",
+            "x every 2 work days friday",
+        ] {
+            let q = p(text);
+            assert_eq!(q.recurrence, None, "{text}");
+            assert_eq!(q.date, None, "{text}");
+            assert_eq!(q.content, text);
+        }
+        // Punctuation ends the phrase, and "week" / "work" alone are as before.
+        let q = p("x every week, day trip");
+        assert_eq!(q.recurrence, Some(Recurrence::Weekly(vec![0])));
+        assert_eq!(q.content, "x day trip");
+        assert_eq!(p("log work day notes").content, "log work day notes");
+        assert_eq!(p("x every week").content, "x");
+    }
+
+    #[test]
     fn word_numbers_and_ordinal_intervals() {
         assert_eq!(
             p("x every three days").recurrence,

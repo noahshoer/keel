@@ -423,7 +423,53 @@ fn of_month(t: &[Token], j: usize) -> usize {
     }
 }
 
+/// "weekday(s)" / "workday(s)" written as two words at `k`, as the one word.
+/// Punctuation after the first word keeps them apart ("every week, day trip").
+fn day_pair(t: &[Token], k: usize) -> Option<&'static str> {
+    let first = t.get(k)?.raw.to_lowercase();
+    Some(match (first.as_str(), t.get(k + 1)?.norm.as_str()) {
+        ("week", "day") => "weekday",
+        ("week", "days") => "weekdays",
+        ("work", "day") => "workday",
+        ("work", "days") => "workdays",
+        _ => return None,
+    })
+}
+
+/// `t` with each [`day_pair`] as one token, and how many words each token is.
+fn join_day_pairs(t: &[Token]) -> (Vec<Token>, Vec<usize>) {
+    let mut words = Vec::new();
+    let mut widths = Vec::new();
+    let mut k = 0;
+    while let Some(tok) = t.get(k) {
+        let (norm, end, width) = match day_pair(t, k) {
+            Some(one) => (one.to_string(), t[k + 1].end, 2),
+            None => (tok.norm.clone(), tok.end, 1),
+        };
+        words.push(Token {
+            raw: tok.raw.clone(),
+            norm,
+            start: tok.start,
+            end,
+        });
+        widths.push(width);
+        k += width;
+    }
+    (words, widths)
+}
+
+/// A repeat phrase starting at `i`: (words consumed, repeat).
 pub(crate) fn match_repeat(t: &[Token], i: usize) -> Option<(usize, RepeatSpec)> {
+    if t.get(i)?.norm != "every" {
+        return match_joined_repeat(t, i);
+    }
+    let (words, widths) = join_day_pairs(&t[i..]);
+    let (n, spec) = match_joined_repeat(&words, 0)?;
+    Some((widths[..n].iter().sum(), spec))
+}
+
+/// [`match_repeat`] once "week day" and "work day" are one word each.
+fn match_joined_repeat(t: &[Token], i: usize) -> Option<(usize, RepeatSpec)> {
     let w = |k: usize| t.get(i + k).map(|x| x.norm.as_str()).unwrap_or("");
     let weekdays = || RepeatSpec::Rule(Recurrence::Weekly(vec![0, 1, 2, 3, 4]));
     match w(0) {
@@ -787,10 +833,12 @@ pub(crate) fn unread_every(t: &[Token], i: usize) -> usize {
     if t.get(i).is_none_or(|w| w.norm != "every") {
         return 0;
     }
-    1 + t[i + 1..]
+    let (words, widths) = join_day_pairs(&t[i..]);
+    let n = 1 + words[1..]
         .iter()
         .take_while(|w| repeat_word(&w.norm))
-        .count()
+        .count();
+    widths[..n].iter().sum()
 }
 
 /// The rule a repeat phrase means when the task starts on `start`.
