@@ -10,8 +10,9 @@ import { calendarWeekStart } from "./weekStart";
 
 const yearMonth = (date: string): [number, number] => [Number(date.slice(0, 4)), Number(date.slice(5, 7))];
 
-export function RepeatCalendar({ repeats, today }: { repeats: Repeats; today: string }) {
-  const first = repeats.from ?? today;
+/** With no repeat (`null`) it is a plain month from today. */
+export function RepeatCalendar({ repeats, today }: { repeats: Repeats | null; today: string }) {
+  const first = repeats?.from ?? today;
   const [month, setMonth] = useState<[number, number]>(() => yearMonth(first));
   const [years] = useState(() => yearChoices(today, yearMonth(first)[0]));
   const [start] = useState(calendarWeekStart);

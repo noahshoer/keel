@@ -181,14 +181,27 @@ describe("the Repeat menu's next dates", () => {
     expect(document.querySelector(".repeat-preview")).toBeNull();
   });
 
-  it("has none without a repeat until one is typed", () => {
+  it("shows the strip and the calendar button before there's a repeat", () => {
     render(<RepeatMenuHost onSubmit={vi.fn()} />);
     open();
-    expect(document.querySelector(".repeat-dates")).toBeNull();
+    expect(dates()).toEqual([]);
+    expect(document.querySelector(".repeat-dates")?.textContent).toContain("No repeat yet");
+    expect(calendarButton()).not.toBeNull();
     type("every monday");
     expect(dates()).toEqual(["Mon 2 Nov", "Mon 9 Nov", "Mon 16 Nov", "Mon 23 Nov"]);
     type("every blorp");
-    expect(document.querySelector(".repeat-dates")).toBeNull();
+    expect(dates()).toEqual([]);
+    expect(document.querySelector(".repeat-dates")?.textContent).toContain("No repeat yet");
+  });
+
+  it("opens a plain month before there's a repeat", () => {
+    render(<RepeatMenuHost onSubmit={vi.fn()} />);
+    open();
+    fireEvent.click(calendarButton() as HTMLElement);
+    expect(document.querySelector(".repeat-preview")).not.toBeNull();
+    expect(document.querySelectorAll(".repeat-preview .cal-day.repeat-day")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /No repeat yet/ }));
+    expect(screen.getByText("Every day")).not.toBeNull();
   });
 
   it("follows the typed repeat, and goes back to the task's once the field is cleared", () => {

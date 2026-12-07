@@ -26,8 +26,9 @@ repeat" field and above the choices:
   opened on its first coming month. Back brings the field and choices back with
   the typed text kept. In the date card the step hides "Back to date".
 
-Both show the typed repeat while the field reads as one, else the task's own; with
-neither, neither shows.
+Both show the typed repeat while the field reads as one, else the task's own.
+Before there's either, both still show (Noah, 2026-12-07): the strip says "No
+repeat yet" and the calendar is the plain month, its Back reading the same.
 
 ## Approaches
 
