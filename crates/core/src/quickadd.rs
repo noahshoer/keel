@@ -163,9 +163,13 @@ fn unused_words(tokens: &[Token], used: &[bool]) -> String {
         .join(" ")
 }
 
-/// Moves `plain` ranges through an edit from `old` to `new`: ranges before
-/// or after the changed stretch stay with their text; a range the edit
-/// touches is dropped, so the phrase is read again.
+/// Moves `plain` ranges through an edit from `old` to `new`.
+///
+/// Ranges before or after the changed stretch stay with their text. An edit
+/// that only deletes keeps what's left of a range it cuts into, so
+/// backspacing a kept phrase a letter at a time never reads the fragment
+/// ("tod", "fri") as a new phrase. A range is dropped, and its phrase read
+/// again, when text is typed into it or straight onto either end of it.
 pub fn shift_plain(old: &str, new: &str, plain: &[(usize, usize)]) -> Vec<(usize, usize)> {
     let mut prefix = old
         .bytes()
@@ -187,12 +191,37 @@ pub fn shift_plain(old: &str, new: &str, plain: &[(usize, usize)]) -> Vec<(usize
         suffix -= 1;
     }
     let (old_end, delta) = (old.len() - suffix, new.len() as isize - old.len() as isize);
+    let typed = &new[prefix..new.len() - suffix];
+    if typed.is_empty() {
+        // Only a deletion of old[prefix..old_end]: squeeze it out of every range.
+        let cut = old_end - prefix;
+        let squeeze = |x: usize| {
+            if x <= prefix {
+                x
+            } else if x <= old_end {
+                prefix
+            } else {
+                x - cut
+            }
+        };
+        return plain
+            .iter()
+            .map(|&(a, b)| (squeeze(a), squeeze(b)))
+            .filter(|(a, b)| a < b)
+            .collect();
+    }
+    // Text typed straight against a word makes it part of that word.
+    let glued_after = typed.chars().next().is_some_and(|c| !c.is_whitespace());
+    let glued_before = typed
+        .chars()
+        .next_back()
+        .is_some_and(|c| !c.is_whitespace());
     plain
         .iter()
         .filter_map(|&(a, b)| {
-            if b <= prefix {
+            if b < prefix || (b == prefix && !glued_after) {
                 Some((a, b))
-            } else if a >= old_end {
+            } else if a > old_end || (a == old_end && !glued_before) {
                 Some(((a as isize + delta) as usize, (b as isize + delta) as usize))
             } else {
                 None
@@ -1814,9 +1843,51 @@ mod tests {
             shift_plain("x today", "abc x today", &[(2, 7)]),
             vec![(6, 11)]
         );
-        // Editing inside it: it's forgotten (read again).
-        assert_eq!(shift_plain("x today", "x toda", &[(2, 7)]), vec![]);
+        // Typing into it: it's forgotten (read again).
         assert_eq!(shift_plain("x today", "x tOday", &[(2, 7)]), vec![]);
+        assert_eq!(shift_plain("x today", "x todaay", &[(2, 7)]), vec![]);
+        // Typing straight onto its end (no space) makes it a new word.
+        assert_eq!(shift_plain("x toda", "x today", &[(2, 6)]), vec![]);
+        // Typing straight onto its start likewise.
+        assert_eq!(shift_plain("x today", "x6today", &[(2, 7)]), vec![]);
+    }
+
+    #[test]
+    fn deleting_from_a_kept_range_shrinks_it() {
+        // Backspacing a letter at a time keeps what's left plain.
+        assert_eq!(shift_plain("x today", "x toda", &[(2, 7)]), vec![(2, 6)]);
+        assert_eq!(shift_plain("x toda", "x tod", &[(2, 6)]), vec![(2, 5)]);
+        // From the middle too.
+        assert_eq!(shift_plain("x today", "x tday", &[(2, 7)]), vec![(2, 6)]);
+        // Ranges after the deletion move back; ranges before it stay.
+        assert_eq!(
+            shift_plain("a today fri", "a toda fri", &[(2, 7), (8, 11)]),
+            vec![(2, 6), (7, 10)]
+        );
+        // The last letter takes the range with it.
+        assert_eq!(shift_plain("x t", "x ", &[(2, 3)]), vec![]);
+        // A deletion that reaches past the range's edge keeps what's left.
+        assert_eq!(shift_plain("x today", "xoday", &[(2, 7)]), vec![(1, 5)]);
+        // Deleting the whole word, space included, leaves nothing.
+        assert_eq!(shift_plain("x today", "x", &[(2, 7)]), vec![]);
+    }
+
+    #[test]
+    fn backspacing_a_kept_phrase_never_reads_the_fragment() {
+        let mut text = String::from("x friday");
+        let mut plain = vec![(2, 8)];
+        let mut history = Vec::new();
+        while text.len() > 2 {
+            let new = text[..text.len() - 1].to_string();
+            plain = shift_plain(&text, &new, &plain);
+            let qa = parse_keeping(&new, d(2026, 10, 19), &[], &[], &plain);
+            history.push((new.clone(), qa.date));
+            text = new;
+        }
+        assert!(
+            history.iter().all(|(_, date)| date.is_none()),
+            "{history:?}"
+        );
     }
 
     #[test]

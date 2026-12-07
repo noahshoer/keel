@@ -2783,6 +2783,35 @@ mod tests {
     }
 
     #[test]
+    fn backspacing_a_phrase_keeps_the_fragment_plain_until_retyped() {
+        let mut v = typed("Call mom friday");
+        assert!(unhighlight(
+            &mut v,
+            &[],
+            &[],
+            day19(),
+            "Call mom friday".len()
+        ));
+        // Each backspace after the first leaves a fragment ("frida", "fri").
+        for text in [
+            "Call mom frida",
+            "Call mom frid",
+            "Call mom fri",
+            "Call mom fr",
+        ] {
+            v = with_title(&v, text.into());
+            let (after, _) = apply_title(&v, None, &[], &[], day19()).unwrap();
+            assert_eq!((after.content.as_str(), after.date.as_str()), (text, ""));
+        }
+        // Gone entirely, then typed again: the phrase reads as a phrase.
+        v = with_title(&v, "Call mom ".into());
+        assert!(v.plain.is_empty());
+        v = with_title(&v, "Call mom friday".into());
+        let (after, _) = apply_title(&v, None, &[], &[], day19()).unwrap();
+        assert_eq!(after.date, "2026-10-23");
+    }
+
+    #[test]
     fn phrases_already_in_a_stored_title_stay_text_until_retyped() {
         let v = with_stored_plain(&typed("Review Friday report"), &[], &[], day19());
         let (after, _) = apply_title(&v, None, &[], &[], day19()).unwrap();
