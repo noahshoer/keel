@@ -8,23 +8,32 @@ It is **not** a history: no completions, no misses, no streak marks.
 
 ## What
 
-The Repeat menu (the Repeat pill in the add card and the task view, and the date
-card's Repeat step, which shows the same list) gets a small month grid under its
-choices. Days the repeat lands on are filled; today is marked as elsewhere.
+Revised 2026-12-07 after trying the first build on the phone: a calendar under
+the choices sat below the fold, since with the keyboard up the menu gets about
+340pt. Noah picked layout D with C's step from the comparison canvas
+(https://claude.ai/artifact/6Ads1drH2tMj7B3DAnQba7).
 
-- It previews the rule being picked: while the "Type a repeat" field reads as a
-  repeat, the grid shows that typed rule; otherwise it shows the task's current
-  repeat. With neither (no repeat yet, nothing typed), the grid is hidden.
-- It is the same scrolling calendar as the date and deadline pickers
-  (`CalendarMonths`, months stacked in one scroller), opened on the month of the
-  first occurrence. No ‹ / › arrows (Noah, 2026-12-07). Days are not tappable.
-- It sizes like the deadline's compact calendar (`.scheduler-compact` days), so it
-  fits on the phone with the keyboard up.
+The Repeat menu (the Repeat pill in the add card and the task view, and the date
+card's Repeat step, which shows the same list) has, right under the "Type a
+repeat" field and above the choices:
+
+- **The next days**: a strip of the next four days the repeat lands on ("Tue 8
+  Dec"), scrolling sideways when they don't fit, or "No days left" once it has
+  ended. A day far off in another year adds its year.
+- **A calendar button** that swaps the field and the choices for the month: a
+  "‹ Every 3 weeks on Tue" row (Back) over the same scrolling calendar as the date
+  and deadline pickers (`CalendarMonths`), only drawn, the repeat's days filled,
+  opened on its first coming month. Back brings the field and choices back with
+  the typed text kept. In the date card the step hides "Back to date".
+
+Both show the typed repeat while the field reads as one, else the task's own; with
+neither, neither shows.
 
 ## Approaches
 
-- **A. Compact month under the Repeat menu (picked).** Shows the dates right where
-  the repeat is chosen, typed ones included. Costs menu height.
+- A. Compact month under the Repeat menu (first build). Below the fold on the phone.
+- **D + C. Next days under the field, the month one tap away (picked).** Always in
+  view, one line tall; the month is a step like the date card's Repeat step.
 - B. Only strengthen the date card's existing dashed rings. Smallest, but you still
   pick a repeat without seeing dates.
 - C. A "Preview" row opening a full calendar step. Out of the way, but an extra tap.

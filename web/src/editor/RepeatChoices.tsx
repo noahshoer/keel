@@ -1,0 +1,86 @@
+// The Repeat menu's body when it has a typed field (issue #49): the field, the
+// next days the repeat lands on, then the choices. The calendar button swaps
+// the choices for the month (RepeatCalendar); Back brings them back as they
+// were. keel-core reads the text and gives the days.
+import { type ReactNode, useState } from "react";
+import type { Repeats } from "../bindings";
+import { repeatNextDays, repeatText } from "../core";
+import { CalendarSmallIcon, ChevronLeftIcon } from "../shell/icons";
+import { RepeatCalendar } from "./RepeatCalendar";
+import { RepeatField, type TypedRepeat } from "./RepeatField";
+import { previewRepeats } from "./repeatPreview";
+
+/** How many coming days the strip lists. */
+const NEXT_DAYS = 4;
+
+function RepeatDates({
+  repeats,
+  today,
+  onCalendar,
+}: {
+  repeats: Repeats;
+  today: string;
+  onCalendar: () => void;
+}) {
+  const days = repeatNextDays(repeats, today, NEXT_DAYS);
+  return (
+    <div className="repeat-dates">
+      <div className="repeat-dates-list">
+        {days.length === 0 ? <span className="repeat-dates-none">No days left</span> : null}
+        {days.map((day) => (
+          <span key={day} className="repeat-date">
+            {day}
+          </span>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="icon-btn repeat-dates-cal"
+        aria-label="Show on calendar"
+        onClick={onCalendar}
+      >
+        <CalendarSmallIcon />
+      </button>
+    </div>
+  );
+}
+
+export function RepeatChoices({
+  typed,
+  onDone,
+  head,
+  children,
+}: {
+  typed: TypedRepeat;
+  /** A typed repeat was set. */
+  onDone: () => void;
+  /** Above the field, hidden with the calendar (the date card's "Back to date"). */
+  head?: ReactNode;
+  /** The choices. */
+  children: ReactNode;
+}) {
+  const [text, setText] = useState("");
+  const [calendar, setCalendar] = useState(false);
+  const repeats = previewRepeats(text, typed.read, typed.current);
+  if (calendar && repeats !== null) {
+    return (
+      <>
+        <button type="button" className="menu-item repeat-cal-back" onClick={() => setCalendar(false)}>
+          <ChevronLeftIcon />
+          <span className="menu-label">{repeatText(repeats.rule)}</span>
+        </button>
+        <RepeatCalendar key={repeats.from ?? ""} repeats={repeats} today={typed.today} />
+      </>
+    );
+  }
+  return (
+    <>
+      {head}
+      <RepeatField typed={typed} onDone={onDone} onText={setText} initialText={text} />
+      {repeats !== null ? (
+        <RepeatDates repeats={repeats} today={typed.today} onCalendar={() => setCalendar(true)} />
+      ) : null}
+      {children}
+    </>
+  );
+}

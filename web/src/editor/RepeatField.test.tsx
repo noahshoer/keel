@@ -166,49 +166,76 @@ describe("a Menu with a typed field", () => {
   });
 });
 
-describe("the Repeat menu's calendar", () => {
-  const preview = () => document.querySelector(".repeat-preview");
-  const marked = () => document.querySelectorAll(".repeat-preview .cal-day.repeat-day").length;
+describe("the Repeat menu's next dates", () => {
+  const dates = () => [...document.querySelectorAll(".repeat-date")].map((d) => d.textContent);
+  const calendarButton = () => screen.queryByRole("button", { name: "Show on calendar" });
   const open = () => fireEvent.click(screen.getByTitle("Repeat"));
 
-  it("shows the task's repeat days under the choices", () => {
+  it("lists the task's next days under the field, before the choices", () => {
     render(<RepeatMenuHost onSubmit={vi.fn()} current={DAILY} />);
     open();
+    expect(dates()).toEqual(["Fri 30 Oct", "Sat 31 Oct", "Sun 1 Nov", "Mon 2 Nov"]);
     const menu = document.querySelector(".popover.menu") as HTMLElement;
-    expect(menu.lastElementChild?.classList.contains("repeat-preview")).toBe(true);
-    expect(marked()).toBeGreaterThan(0);
-    expect(preview()?.querySelectorAll("button.cal-day")).toHaveLength(0);
+    const strip = menu.querySelector(".repeat-dates") as HTMLElement;
+    expect(strip.previousElementSibling?.classList.contains("menu-typed")).toBe(true);
+    expect(document.querySelector(".repeat-preview")).toBeNull();
   });
 
   it("has none without a repeat until one is typed", () => {
     render(<RepeatMenuHost onSubmit={vi.fn()} />);
     open();
-    expect(preview()).toBeNull();
+    expect(document.querySelector(".repeat-dates")).toBeNull();
     type("every monday");
-    expect(preview()).not.toBeNull();
+    expect(dates()).toEqual(["Mon 2 Nov", "Mon 9 Nov", "Mon 16 Nov", "Mon 23 Nov"]);
     type("every blorp");
-    expect(preview()).toBeNull();
+    expect(document.querySelector(".repeat-dates")).toBeNull();
   });
 
   it("follows the typed repeat, and goes back to the task's once the field is cleared", () => {
     render(<RepeatMenuHost onSubmit={vi.fn()} current={DAILY} />);
     open();
-    const daily = marked();
     type("every monday");
-    expect(marked()).toBeLessThan(daily);
+    expect(dates()[0]).toBe("Mon 2 Nov");
     type("");
-    expect(marked()).toBe(daily);
+    expect(dates()[0]).toBe("Fri 30 Oct");
+  });
+
+  it("says so when the repeat has no days left", () => {
+    render(
+      <RepeatMenuHost onSubmit={vi.fn()} current={{ rule: "Daily", from: null, until: "2026-10-01" }} />,
+    );
+    open();
+    expect(dates()).toEqual([]);
+    expect(document.querySelector(".repeat-dates")?.textContent).toContain("No days left");
+  });
+
+  it("opens the calendar in place of the choices, and Back brings them back as they were", () => {
+    render(<RepeatMenuHost onSubmit={vi.fn()} current={DAILY} />);
+    open();
+    type("every monday");
+    fireEvent.click(calendarButton() as HTMLElement);
+    expect(document.querySelector(".repeat-preview")).not.toBeNull();
+    expect(screen.queryByText("Every day")).toBeNull();
+    expect(document.querySelectorAll(".repeat-preview .cal-day.repeat-day").length).toBeGreaterThan(0);
+    const back = screen.getByRole("button", { name: /Every Mon/ });
+    fireEvent.click(back);
+    expect(document.querySelector(".repeat-preview")).toBeNull();
+    expect(field().value).toBe("every monday");
+    expect(screen.getByText("Every day")).not.toBeNull();
   });
 });
 
 describe("the date card's Repeat step", () => {
-  it("shows the calendar under its choices", () => {
+  it("has the next dates and the calendar step too", () => {
     render(<TypedDateHost onSubmit={vi.fn()} />);
     fireEvent.click(screen.getByTitle("Date"));
     fireEvent.click(screen.getByText("Pick a date and time"));
     fireEvent.click(screen.getByRole("button", { name: /^Repeat/ }));
     type("every monday");
+    expect(document.querySelector(".sched-quick .repeat-dates")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show on calendar" }));
     expect(document.querySelector(".sched-quick .repeat-preview")).not.toBeNull();
+    expect(screen.queryByText("Back to date")).toBeNull();
   });
 
   it("has the field too, and goes back to the card once it's set", () => {

@@ -19,8 +19,8 @@ import { afterKeyboardMove, unrollWithCard } from "./keyboardAnchor";
 import type { MenuItem } from "./Menu";
 import { PickerFrame } from "./PickerFrame";
 import { cx } from "./pop";
-import { RepeatPreview } from "./RepeatCalendar";
-import { RepeatField, type TypedRepeat } from "./RepeatField";
+import { RepeatChoices } from "./RepeatChoices";
+import type { TypedRepeat } from "./RepeatField";
 import { TimeWheel } from "./TimeWheel";
 import { calendarWeekStart } from "./weekStart";
 import { installMonthWheel, installYearWheel } from "./wheel";
@@ -82,8 +82,6 @@ export function Scheduler({
   const closer = useRef<(() => void) | null>(null);
   const closeAfterPick = () => (closer.current ?? close)();
   const [step, setStep] = useState<"quick" | "card" | "repeat">(withTime ? "quick" : "card");
-  // The Repeat step's typed text, for its calendar.
-  const [repeatText, setRepeatText] = useState("");
   // The quick choices fading out while the calendar waits for the keyboard to set off.
   const [leaving, setLeaving] = useState(false);
   const [month, setMonth] = useState<[number, number]>(() => yearMonth(selected ?? today));
@@ -226,36 +224,48 @@ export function Scheduler({
           ) : null}
         </div>
       ) : null}
-      {step === "repeat" && repeat !== undefined ? (
-        <div className="sched-quick">
-          <button type="button" className="menu-item sched-back" onClick={() => setStep("card")}>
-            <ChevronLeftIcon />
-            <span className="menu-label">Back to date</span>
-          </button>
-          {repeat.typed !== undefined ? (
-            <RepeatField typed={repeat.typed} onDone={() => setStep("card")} onText={setRepeatText} />
-          ) : null}
-          {repeat.items.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              className={cx("menu-item", item.value === repeat.selected && "checked")}
-              onClick={() => {
-                repeat.onSelect(item.value);
-                setStep("card");
-              }}
-            >
-              <span className="menu-label">{item.label}</span>
-              {item.value === repeat.selected ? (
-                <span className="menu-check">
-                  <CheckCircleIcon />
-                </span>
-              ) : null}
-            </button>
-          ))}
-          {repeat.typed !== undefined ? <RepeatPreview typed={repeat.typed} text={repeatText} /> : null}
-        </div>
-      ) : null}
+      {step === "repeat" && repeat !== undefined
+        ? (() => {
+            const back = (
+              <button type="button" className="menu-item sched-back" onClick={() => setStep("card")}>
+                <ChevronLeftIcon />
+                <span className="menu-label">Back to date</span>
+              </button>
+            );
+            const choices = repeat.items.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                className={cx("menu-item", item.value === repeat.selected && "checked")}
+                onClick={() => {
+                  repeat.onSelect(item.value);
+                  setStep("card");
+                }}
+              >
+                <span className="menu-label">{item.label}</span>
+                {item.value === repeat.selected ? (
+                  <span className="menu-check">
+                    <CheckCircleIcon />
+                  </span>
+                ) : null}
+              </button>
+            ));
+            return (
+              <div className="sched-quick">
+                {repeat.typed !== undefined ? (
+                  <RepeatChoices typed={repeat.typed} onDone={() => setStep("card")} head={back}>
+                    {choices}
+                  </RepeatChoices>
+                ) : (
+                  <>
+                    {back}
+                    {choices}
+                  </>
+                )}
+              </div>
+            );
+          })()
+        : null}
       {step === "card" ? (
         <>
           <div className="sched-head">
@@ -387,14 +397,7 @@ export function Scheduler({
             </button>
           ) : null}
           {withTime && repeat !== undefined ? (
-            <button
-              type="button"
-              className="menu-item sched-row"
-              onClick={() => {
-                setRepeatText("");
-                setStep("repeat");
-              }}
-            >
+            <button type="button" className="menu-item sched-row" onClick={() => setStep("repeat")}>
               <span className="menu-label">Repeat</span>
               <span className="menu-hint">{repeat.text}</span>
             </button>

@@ -87,6 +87,38 @@ impl Repeats {
             && self.until.is_none_or(|until| date <= until)
             && self.rule.contains(date)
     }
+
+    /// The next `count` days it lands on, from today, as "Tue 8 Dec": the Repeat
+    /// menu's strip. A day more than 90 days off in another year adds its year
+    /// ("Tue 1 Jun 2027"). Fewer once it ends.
+    pub fn next_days(&self, today: NaiveDate, count: usize) -> Vec<String> {
+        let start = self.from.map_or(today, |from| from.max(today));
+        let mut days = Vec::with_capacity(count);
+        let mut day = start;
+        if !self.marks(day, today) {
+            day = self.rule.next_after(day);
+        }
+        while days.len() < count && self.marks(day, today) {
+            days.push(day_label(day, today));
+            day = self.rule.next_after(day);
+        }
+        days
+    }
+}
+
+/// "Tue 8 Dec", with the year when it is far off in another one.
+fn day_label(day: NaiveDate, today: NaiveDate) -> String {
+    let label = format!(
+        "{} {} {}",
+        WEEKDAYS_SHORT[day.weekday().num_days_from_monday() as usize],
+        day.day(),
+        MONTHS_SHORT[day.month0() as usize]
+    );
+    if day.year() != today.year() && (day - today).num_days() > 90 {
+        format!("{label} {}", day.year())
+    } else {
+        label
+    }
 }
 
 /// A month as the picker draws it.
@@ -341,6 +373,51 @@ mod tests {
         let mondays = every(Recurrence::Weekly(vec![0]), None, None);
         assert!(mondays.marks(d(2026, 10, 26), today));
         assert!(!mondays.marks(d(2026, 10, 27), today));
+    }
+
+    #[test]
+    fn next_days_are_the_repeats_coming_dates_from_today() {
+        let today = d(2026, 12, 7);
+        let r = every(Recurrence::Weekly(vec![1]), Some(d(2026, 12, 1)), None);
+        assert_eq!(
+            r.next_days(today, 3),
+            ["Tue 8 Dec", "Tue 15 Dec", "Tue 22 Dec"],
+            "from today, not from the overdue first day"
+        );
+    }
+
+    #[test]
+    fn next_days_count_today_and_start_at_a_later_first_day() {
+        let today = d(2026, 12, 7);
+        let daily = every(Recurrence::Daily, None, None);
+        assert_eq!(daily.next_days(today, 2), ["Mon 7 Dec", "Tue 8 Dec"]);
+        let later = every(Recurrence::Daily, Some(d(2026, 12, 20)), None);
+        assert_eq!(later.next_days(today, 1), ["Sun 20 Dec"]);
+    }
+
+    #[test]
+    fn next_days_stop_at_the_end() {
+        let today = d(2026, 12, 7);
+        let r = every(Recurrence::Daily, None, Some(d(2026, 12, 8)));
+        assert_eq!(r.next_days(today, 4), ["Mon 7 Dec", "Tue 8 Dec"]);
+        let over = every(Recurrence::Daily, None, Some(d(2026, 12, 6)));
+        assert!(over.next_days(today, 4).is_empty());
+    }
+
+    #[test]
+    fn next_days_name_the_year_only_when_far_off() {
+        let today = d(2026, 12, 7);
+        let r = every(Recurrence::Weekly(vec![1]), Some(d(2027, 1, 19)), None);
+        assert_eq!(r.next_days(today, 1), ["Tue 19 Jan"], "next month: no year");
+        let yearly = every(
+            Recurrence::Yearly { month: 6, day: 1 },
+            Some(d(2027, 6, 1)),
+            None,
+        );
+        assert_eq!(
+            yearly.next_days(today, 2),
+            ["Tue 1 Jun 2027", "Thu 1 Jun 2028"]
+        );
     }
 
     #[test]

@@ -20,7 +20,7 @@ describe("the Repeat menu's calendar", () => {
   });
 
   it("widens only the placed popover, so the phone's sheet stays full width", () => {
-    expect(css).toMatch(/\.popover\.menu:has\(\.repeat-preview\) \{ width: 304px;/);
-    expect(css).not.toMatch(/(^|[\s,}])\.menu:has\(\.repeat-preview\)/);
+    expect(css).toMatch(/\.popover\.menu:has\(\.repeat-dates, \.repeat-preview\) \{ width: 304px;/);
+    expect(css).not.toMatch(/(^|[\s,}])\.menu:has\(\.repeat/);
   });
 });

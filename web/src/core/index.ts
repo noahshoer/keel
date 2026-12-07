@@ -81,6 +81,7 @@ export {
   reminderDraftOf,
   reminderLabels,
   reminderMenus,
+  repeatNextDays,
   repeatText,
   sidebarCounts,
   sortChoices,

@@ -748,7 +748,16 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .cal-day.selected { background: var(--accent); color: var(--on-fill); font-weight: 600; opacity: 1; }
 /* The Repeat menu's calendar (RepeatCalendar): only drawn, the repeat's days filled. */
 /* As wide as the date card, so the 36px days fit; it scrolls only when the window is shorter than it. */
-.popover.menu:has(.repeat-preview) { width: 304px; max-height: calc(100dvh - 16px); }
+.popover.menu:has(.repeat-dates, .repeat-preview) { width: 304px; max-height: calc(100dvh - 16px); }
+/* The repeat's next days under the typed field (RepeatChoices), and the button to its month. */
+.repeat-dates { display: flex; align-items: center; gap: 6px; padding: 2px 0 4px; }
+.repeat-dates-list { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.repeat-dates-list::-webkit-scrollbar { display: none; }
+.repeat-date { flex: none; display: inline-flex; align-items: center; height: 30px; padding: 0 10px; border-radius: var(--r-full);
+  background: var(--active-tint); color: var(--accent-text); font-size: calc(13rem / 17); font-weight: 600; white-space: nowrap; }
+.repeat-dates-none { display: inline-flex; align-items: center; height: 30px; padding: 0 4px; color: var(--muted); font-size: calc(13rem / 17); }
+.repeat-dates-cal { flex: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: var(--accent-text); }
+.repeat-cal-back { font-weight: 600; }
 .repeat-preview { display: flex; flex-direction: column; padding: 8px 4px 2px; margin-top: 2px; border-top: 1px solid var(--border); }
 .repeat-preview-title { padding: 0 8px 6px; font-size: calc(13rem / 17); font-weight: 600; color: var(--secondary); }
 .repeat-preview .cal-day { display: inline-flex; align-items: center; justify-content: center; cursor: default; }

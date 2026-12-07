@@ -1073,6 +1073,17 @@ pub fn week_rows(
     ))
 }
 
+/// `calendar::Repeats::next_days`: the Repeat menu's next dates ("Tue 8 Dec").
+#[wasm_bindgen(js_name = repeatNextDays, unchecked_return_type = "string[]")]
+pub fn repeat_next_days(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Repeats")] repeats: JsValue,
+    today: &str,
+    count: usize,
+) -> Result<JsValue, JsError> {
+    let repeats: calendar::Repeats = input("repeats", repeats)?;
+    output(&repeats.next_days(date(today)?, count))
+}
+
 /// `calendar::MONTHS`.
 #[wasm_bindgen(js_name = monthNames, unchecked_return_type = "string[]")]
 pub fn month_names() -> Result<JsValue, JsError> {

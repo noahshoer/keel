@@ -6,8 +6,6 @@ import type { Repeats } from "../bindings";
 import { monthView, yearChoices } from "../core";
 import { isTouch } from "../shell/device";
 import { CalendarMonths } from "./CalendarMonths";
-import type { TypedRepeat } from "./RepeatField";
-import { previewRepeats } from "./repeatPreview";
 import { calendarWeekStart } from "./weekStart";
 
 const yearMonth = (date: string): [number, number] => [Number(date.slice(0, 4)), Number(date.slice(5, 7))];
@@ -37,12 +35,4 @@ export function RepeatCalendar({ repeats, today }: { repeats: Repeats; today: st
       />
     </div>
   );
-}
-
-/** The calendar for what the Repeat menu shows now: the typed repeat or the task's; nothing without one. */
-export function RepeatPreview({ typed, text }: { typed: TypedRepeat; text: string }) {
-  const repeats = previewRepeats(text, typed.read, typed.current);
-  if (repeats === null) return null;
-  // A new first day opens the calendar on its month.
-  return <RepeatCalendar key={repeats.from ?? ""} repeats={repeats} today={typed.today} />;
 }

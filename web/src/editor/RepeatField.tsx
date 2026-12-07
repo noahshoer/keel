@@ -19,13 +19,16 @@ export function RepeatField({
   typed,
   onDone,
   onText,
+  initialText,
 }: {
   typed: TypedRepeat;
   onDone: () => void;
-  /** Each change of the text, for the calendar under the choices. */
+  /** Each change of the text, for the next days and the calendar. */
   onText?: (text: string) => void;
+  /** The text it opens with (back from the calendar). */
+  initialText?: string;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText ?? "");
   const reading = text.trim() === "" ? null : (typed.read(text)?.text ?? null);
   const submit = () => {
     if (reading === null) return;
