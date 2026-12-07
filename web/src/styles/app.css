@@ -748,7 +748,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .cal-day.selected { background: var(--accent); color: var(--on-fill); font-weight: 600; opacity: 1; }
 /* The Repeat menu's calendar (RepeatCalendar): only drawn, the repeat's days filled. */
 /* As wide as the date card, so the 36px days fit; it scrolls only when the window is shorter than it. */
-.menu:has(.repeat-preview) { width: 304px; max-height: calc(100dvh - 16px); }
+.popover.menu:has(.repeat-preview) { width: 304px; max-height: calc(100dvh - 16px); }
 .repeat-preview { display: flex; flex-direction: column; padding: 8px 4px 2px; margin-top: 2px; border-top: 1px solid var(--border); }
 .repeat-preview-title { padding: 0 8px 6px; font-size: calc(13rem / 17); font-weight: 600; color: var(--secondary); }
 .repeat-preview .cal-day { display: inline-flex; align-items: center; justify-content: center; cursor: default; }
@@ -1731,6 +1731,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .scheduler-compact .cal-grid, .scheduler-compact .wheel { flex: none; }
   .scheduler-compact .cal-scroll { flex: 0 1 auto; min-height: 0; }
   .scheduler-compact .cal-day { width: 36px; height: 36px; }
+  /* The Repeat menu's calendar has compact rows too (RepeatCalendar). */
+  .repeat-preview .cal-day { width: 36px; height: 36px; }
 }
 /* The phone's header: as the list scrolls, the title rides up into the top row
    at 20px (20/34 of its size), beside Back where there is one (a page opened

@@ -1457,7 +1457,8 @@ pub fn editor_view(
     );
     let repeat_days = repeat_rule.clone().map(|rule| Repeats {
         rule,
-        from: parse_ymd(&shown.date),
+        // An overdue task's next days are from today: open there, not on a blank past month.
+        from: parse_ymd(&shown.date).map(|date| date.max(today)),
         until: parse_ymd(&shown.until),
     });
     EditorView {
@@ -2312,6 +2313,19 @@ mod tests {
         assert_eq!(days.from, NaiveDate::from_ymd_opt(2026, 10, 31));
         assert_eq!(days.until, NaiveDate::from_ymd_opt(2026, 12, 31));
         assert_eq!(view_of(&typed("x"), true).repeat_days, None);
+    }
+
+    #[test]
+    fn an_overdue_repeat_shows_its_days_from_today() {
+        let mut v = typed("x");
+        v.date = "2026-10-20".into();
+        v.repeat = "daily".into();
+        let days = view_of(&v, true).repeat_days.unwrap();
+        assert_eq!(
+            days.from,
+            Some(day30()),
+            "opens on today's month, not the overdue one"
+        );
     }
 
     #[test]
