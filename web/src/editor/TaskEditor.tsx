@@ -56,6 +56,7 @@ import { cx, DEADLINE_TITLE, type Pop } from "./pop";
 import { ReminderPicker } from "./ReminderPicker";
 import { StreakPicker } from "./StreakPicker";
 import { mirrorEnd } from "./titleMarks";
+import { useSuggestions } from "./useSuggestions";
 
 /** Stops a press taking focus from the title, except in a field of its own. */
 function keepFocus(e: MouseEvent<HTMLElement>): void {
@@ -442,6 +443,17 @@ export function TaskEditor({
     <div className="pop-backdrop" onClick={() => setPop(null)} onWheel={() => setPop(null)} />
   );
 
+  const suggestions = useSuggestions({
+    values,
+    projects,
+    sections,
+    labels,
+    today,
+    field: title,
+    closed: open !== null || asking !== null,
+    onPick: (text) => setValues((v) => withTitle(v, text)),
+  });
+
   // The card itself, which the save prompt stands in for.
   const fields = (
     <>
@@ -460,8 +472,11 @@ export function TaskEditor({
             closeForField();
             setValues((v) => unhighlightAt(v, projects, sections, today, caret) ?? v);
           }}
+          onCaret={suggestions.onCaret}
+          onKey={suggestions.onKey}
           inputRef={title}
         />
+        {suggestions.list}
         <div className="desc-wrap">
           <div className="desc-mirror" aria-hidden="true">
             {values.description + mirrorEnd(values.description)}
@@ -518,7 +533,7 @@ export function TaskEditor({
           "editor",
           touch && "on-keyboard",
           touch && !keyboard.up && "keyboard-down",
-          touch && open !== null && "picking",
+          touch && (open !== null || suggestions.list !== null) && "picking",
         )}
         style={
           touch

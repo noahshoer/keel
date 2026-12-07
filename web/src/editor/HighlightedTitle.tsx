@@ -2,9 +2,9 @@
 // quick-add phrases keel-core recognized (crates/ui/src/editor.rs
 // `HighlightedTitle`). Enter submits (titles are one line). Backspace right
 // where a highlight ends turns it back into text, as in Todoist.
-import type { RefObject } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 import type { Label, TitleSegment } from "../bindings";
-import { highlightEndsAt, markClass, markStyle, mirrorEnd } from "./titleMarks";
+import { caretOf, highlightEndsAt, markClass, markStyle, mirrorEnd } from "./titleMarks";
 
 export function HighlightedTitle({
   segments,
@@ -14,6 +14,8 @@ export function HighlightedTitle({
   onInput,
   onEnter,
   onUnhighlight,
+  onCaret,
+  onKey,
   inputRef,
   autoFocus = true,
   label,
@@ -31,6 +33,10 @@ export function HighlightedTitle({
   onEnter: () => void;
   /** Turns the highlight ending at `caret` plain. */
   onUnhighlight: (caret: number) => void;
+  /** The caret as it moves; `null` with a selection or without focus. */
+  onCaret?: ((caret: number | null) => void) | undefined;
+  /** First look at a key; true takes it (the suggestion list's). */
+  onKey?: ((e: KeyboardEvent<HTMLTextAreaElement>) => boolean) | undefined;
   inputRef?: RefObject<HTMLTextAreaElement | null> | undefined;
   /** Focus on mount (the editor); a form field that sits among others turns it off. */
   autoFocus?: boolean;
@@ -74,8 +80,14 @@ export function HighlightedTitle({
         autoFocus={autoFocus}
         spellCheck={false}
         value={value}
-        onChange={(e) => onInput(e.target.value.replace(/[\n\r]/g, " "))}
+        onChange={(e) => {
+          onInput(e.target.value.replace(/[\n\r]/g, " "));
+          onCaret?.(caretOf(e.target));
+        }}
+        onSelect={(e) => onCaret?.(caretOf(e.currentTarget))}
+        onBlur={() => onCaret?.(null)}
         onKeyDown={(e) => {
+          if (onKey?.(e)) return;
           if (e.key === "Escape" && onEscape) {
             onEscape();
             return;

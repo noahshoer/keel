@@ -103,6 +103,8 @@ export type * from "./Span";
 export type * from "./SpanKind";
 export type * from "./SubHeading";
 export type * from "./SubtaskLine";
+export type * from "./Suggestion";
+export type * from "./Suggestions";
 export type * from "./Task";
 export type * from "./TaskDetail";
 export type * from "./TaskPatch";

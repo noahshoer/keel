@@ -111,9 +111,15 @@ function followCard(pop: HTMLElement, card: HTMLElement): () => void {
 /**
  * Places the popover when it opens: above the task card when that sits on the
  * keyboard, otherwise against the element before it (its chip). A text field in
- * it can raise the keyboard, which it then sits above.
+ * it can raise the keyboard, which it then sits above. `follow`, for one whose
+ * anchor moves while it's open (the title being typed in), places it again when
+ * that changes and when anything scrolls.
  */
-export function usePlacedPopover(ref: RefObject<HTMLElement | null>, align: Align = "start"): void {
+export function usePlacedPopover(
+  ref: RefObject<HTMLElement | null>,
+  align: Align = "start",
+  follow?: string,
+): void {
   useLayoutEffect(() => {
     const pop = ref.current;
     const card = pop?.closest<HTMLElement>(".on-keyboard");
@@ -167,11 +173,17 @@ export function usePlacedPopover(ref: RefObject<HTMLElement | null>, align: Alig
     v?.addEventListener("resize", place);
     v?.addEventListener("scroll", place);
     sheet?.addEventListener("transitionend", place);
+    // Its own scrolling moves nothing, and placing it would scroll it again.
+    const onScroll = (e: Event) => {
+      if (e.target !== pop) place();
+    };
+    if (follow !== undefined) document.addEventListener("scroll", onScroll, true);
     return () => {
+      document.removeEventListener("scroll", onScroll, true);
       changed.disconnect();
       v?.removeEventListener("resize", place);
       v?.removeEventListener("scroll", place);
       sheet?.removeEventListener("transitionend", place);
     };
-  }, [ref, align]);
+  }, [ref, align, follow]);
 }

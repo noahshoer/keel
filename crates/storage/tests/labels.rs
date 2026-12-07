@@ -121,3 +121,72 @@ fn delete_label_strips_it_from_tasks() {
         vec!["chores".to_string()]
     );
 }
+
+fn refused(repo: &SqliteRepo, uuid: &str, action: Action) -> bool {
+    apply(
+        repo,
+        Command {
+            uuid: uuid.into(),
+            temp_id: None,
+            action,
+        },
+    )
+    .is_err()
+}
+
+#[test]
+fn a_new_label_name_cannot_have_spaces() {
+    let repo = SqliteRepo::open_in_memory().unwrap();
+    let id = run(
+        &repo,
+        "a",
+        Some("x"),
+        Action::LabelAdd {
+            name: " home ".into(),
+        },
+    )
+    .id_mapping["x"]
+        .clone();
+    assert!(refused(
+        &repo,
+        "b",
+        Action::LabelAdd {
+            name: "waiting on".into()
+        }
+    ));
+    assert!(refused(
+        &repo,
+        "c",
+        Action::LabelUpdate {
+            id,
+            name: "waiting on".into()
+        }
+    ));
+    assert_eq!(label_names(&repo), vec!["home"]);
+}
+
+#[test]
+fn a_label_stored_with_spaces_keeps_working() {
+    let repo = SqliteRepo::open_in_memory().unwrap();
+    let old = keel_core::model::Label::new("waiting on");
+    repo.upsert_label(&old).unwrap();
+    let added = run(
+        &repo,
+        "a",
+        Some("x"),
+        Action::LabelAdd {
+            name: "Waiting On".into(),
+        },
+    );
+    assert_eq!(added.id_mapping["x"], old.id);
+    run(
+        &repo,
+        "b",
+        None,
+        Action::LabelUpdate {
+            id: old.id,
+            name: "waiting".into(),
+        },
+    );
+    assert_eq!(label_names(&repo), vec!["waiting"]);
+}

@@ -174,6 +174,12 @@ pub fn delete_question(
     output(&lists::delete_question(&target, &all, &sections))
 }
 
+/// `lists::label_name_problem`: why a label can't have this name, or nothing.
+#[wasm_bindgen(js_name = labelNameProblem, unchecked_return_type = "string | null")]
+pub fn label_name_problem(name: &str) -> Result<JsValue, JsError> {
+    output(&keel_core::lists::label_name_problem(name))
+}
+
 /// `lists::existing_label`: the label a typed name already belongs to, other than `except`.
 #[wasm_bindgen(js_name = existingLabel, unchecked_return_type = "string | null")]
 pub fn existing_label(
@@ -616,6 +622,31 @@ pub fn unhighlight_at(
     let sections: Vec<Section> = input("sections", sections)?;
     let changed = editor::unhighlight_at(&mut v, &projects, &sections, date(today)?, caret);
     output(&changed.then_some(v))
+}
+
+/// `suggest::suggest`: the names offered for the word at the caret (UTF-16
+/// units), or `null` for no list.
+#[wasm_bindgen(js_name = titleSuggestions, unchecked_return_type = "import('../../bindings').Suggestions | null")]
+pub fn title_suggestions(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').EditorValues")] values: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Label[]")] labels: JsValue,
+    today: &str,
+    caret: usize,
+) -> Result<JsValue, JsError> {
+    let v: EditorValues = input("values", values)?;
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let labels: Vec<Label> = input("labels", labels)?;
+    output(&keel_core::suggest::suggest(
+        &v,
+        &projects,
+        &sections,
+        &labels,
+        date(today)?,
+        caret,
+    ))
 }
 
 /// `filter::read`: a filter query cut into segments, with its problem and fix.

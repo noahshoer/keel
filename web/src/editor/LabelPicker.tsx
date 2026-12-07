@@ -2,7 +2,7 @@
 // Enter (it's created and ticked). crates/ui/src/editor.rs `LabelPicker`.
 import { useState } from "react";
 import type { Label } from "../bindings";
-import { labelChoices, labelChosen, labelGroups } from "../core";
+import { existingLabel, labelChoices, labelChosen, labelGroups, labelNameProblem } from "../core";
 import { addLabel, setLabelColor } from "../ipc/actions";
 import { CheckCircleIcon, TagSmallIcon } from "../shell/icons";
 import { LabelColorPicker } from "./LabelColorPicker";
@@ -40,6 +40,8 @@ function LabelMenu({
     );
   }
   const shown = labelChoices(labels, selected, draft);
+  // A label stored with spaces can still be ticked; a new one can't be made.
+  const problem = existingLabel(labels, draft, null) === null ? labelNameProblem(draft) : null;
   return (
     <PickerFrame title="Labels" className="menu label-pop" onClose={onClose}>
       <input
@@ -51,12 +53,17 @@ function LabelMenu({
           if (e.key !== "Enter") return;
           e.preventDefault();
           const name = draft.trim();
-          if (!name) return;
+          if (!name || problem !== null) return;
           if (!labelChosen(selected, name)) onToggle(name);
           setDraft("");
           addLabel(name).then(onChanged, onChanged);
         }}
       />
+      {problem !== null ? (
+        <p className="name-note" aria-live="polite">
+          {problem}
+        </p>
+      ) : null}
       {labels.length === 0 ? <div className="label-empty">No labels yet</div> : null}
       {shown.map(({ label: l, on }) => {
         return (

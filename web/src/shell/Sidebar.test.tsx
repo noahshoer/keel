@@ -770,3 +770,11 @@ it("a second save while the first is still being checked adds one filter", async
     delete window.__TAURI__;
   }
 });
+
+it("a label name with spaces can't be added, and the form says why", async () => {
+  await start();
+  fireEvent.click(screen.getByTitle("Add label"));
+  fireEvent.change(screen.getByPlaceholderText("Label name"), { target: { value: "waiting on" } });
+  expect(within(openForm()).getByText("A label is one word, without spaces.")).toBeTruthy();
+  expect((openForm().querySelector(".btn-add") as HTMLButtonElement).disabled).toBe(true);
+});

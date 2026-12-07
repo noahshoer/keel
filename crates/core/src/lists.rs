@@ -143,6 +143,14 @@ pub fn delete_question(
     }
 }
 
+/// Why `name` can't be a new label's name, if it can't: quick add reads one
+/// word after `@`, so a name with spaces could never be typed.
+pub fn label_name_problem(name: &str) -> Option<&'static str> {
+    name.trim()
+        .contains(char::is_whitespace)
+        .then_some("A label is one word, without spaces.")
+}
+
 /// The existing label `name` belongs to (trimmed, any case), other than
 /// `except` (the label being renamed). `LabelAdd` folds such a name into it
 /// and `LabelUpdate` merges into it.
@@ -305,6 +313,16 @@ mod tests {
         assert_eq!(existing_label(&labels, "errands", None), None);
         assert_eq!(existing_label(&labels, "  ", None), None);
         assert_eq!(existing_label(&labels, "ERRAND", Some(&errand.id)), None);
+    }
+
+    #[test]
+    fn a_label_name_is_one_word() {
+        assert_eq!(
+            label_name_problem("waiting on"),
+            Some("A label is one word, without spaces.")
+        );
+        assert_eq!(label_name_problem(" home "), None);
+        assert_eq!(label_name_problem(""), None);
     }
 
     #[test]

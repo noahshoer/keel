@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::arrange::{Arrangement, PlacedArrangement, ViewPlace};
 use crate::ids::Id;
+use crate::lists::label_name_problem;
 use crate::model::{
     contains_name, parse_ymd, parse_ymd_prefix, ymd, DayCompletions, Due, Filter, Label,
     LastCompletion, Priority, Project, Reminder, Section, Task,
@@ -323,6 +324,15 @@ impl Action {
             Action::ReminderAdd { .. } => "reminder_add",
             Action::ReminderDelete { .. } => "reminder_delete",
         }
+    }
+}
+
+/// Refuses a name [`label_name_problem`] finds fault with. The forms say why
+/// before sending one, so this is the guard behind them.
+fn check_label_name(name: &str) -> Result<(), RepoError> {
+    match label_name_problem(name) {
+        Some(why) => Err(RepoError::Backend(why.to_string())),
+        None => Ok(()),
     }
 }
 
@@ -646,6 +656,7 @@ pub fn apply_at<R: Repository>(
             let id = match existing {
                 Some(label) => label.id,
                 None => {
+                    check_label_name(&name)?;
                     let label = Label::new(name);
                     repo.upsert_label(&label)?;
                     label.id
@@ -776,6 +787,10 @@ pub fn apply_at<R: Repository>(
                     .iter()
                     .find(|l| l.id != id && l.name.eq_ignore_ascii_case(&name))
                     .map(|l| l.name.clone());
+                // Merging, or recasing a name stored with spaces, makes no new one.
+                if target.is_none() && !name.eq_ignore_ascii_case(&old) {
+                    check_label_name(&name)?;
+                }
                 let new_name = target.clone().unwrap_or_else(|| name.clone());
                 for mut task in repo.list_all_tasks()? {
                     if !contains_name(&task.labels, &old) {
