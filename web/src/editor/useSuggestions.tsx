@@ -82,7 +82,13 @@ export function useSuggestions({
 
   return {
     list: open ? (
-      <SuggestList found={found} row={row} onPick={pick} onDismiss={() => setShut(found.at)} />
+      <SuggestList
+        found={found}
+        row={row}
+        typed={values.content}
+        onPick={pick}
+        onDismiss={() => setShut(found.at)}
+      />
     ) : null,
     onCaret: setCaret,
     onKey,

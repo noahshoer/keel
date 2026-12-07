@@ -35,7 +35,10 @@ For multi-word labels (`@waiting on`), which quick add can't read:
 - The list opens on `#` or `@` at the start of a word, with all names for a bare
   sigil, and narrows as the caret's text changes. Project names may contain
   spaces; label names can't.
-- Projects show their color dot / Inbox icon, labels their tag in their color.
+- Projects show the icons of the Project menu (`#`, or the Inbox's), labels
+  their tag in their color.
+- A match is the start of the name or of a later word in it; the name itself
+  comes first, then names starting that way.
 - It stays closed: with no match; for `#` after the title already has a project
   (the first one wins); for a phrase backspaced to plain text; and when the only
   match is exactly what's typed.

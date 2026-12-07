@@ -11,17 +11,20 @@ import { usePlacedPopover } from "./popover";
 export function SuggestList({
   found,
   row,
+  typed,
   onPick,
   onDismiss,
 }: {
   found: Suggestions;
   /** The chosen row, -1 for none. */
   row: number;
+  /** The title as typed: the list follows the field as it changes. */
+  typed: string;
   onPick: (item: Suggestion) => void;
   onDismiss: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  usePlacedPopover(ref);
+  usePlacedPopover(ref, "start", typed);
   useLayer(true, onDismiss);
   // The arrows can walk past what a long list shows.
   useLayoutEffect(() => {

@@ -229,3 +229,32 @@ describe("usePlacedPopover on the keyboard", () => {
     expect(pop.style.maxHeight).toBe("584px");
   });
 });
+
+export function Following({ typed }: { typed: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  usePlacedPopover(ref, "start", typed);
+  return (
+    <div>
+      <button type="button">chip</button>
+      <div ref={ref} className="popover" />
+    </div>
+  );
+}
+
+describe("usePlacedPopover following text being typed", () => {
+  it("places again as the text changes and as the page scrolls under it", () => {
+    const { container, rerender } = render(<Following typed="@" />);
+    const chip = container.querySelector("button") as HTMLElement;
+    const pop = container.querySelector(".popover") as HTMLElement;
+    let top = 100;
+    chip.getBoundingClientRect = () => rect(20, top, 80, 30) as DOMRect;
+    pop.getBoundingClientRect = () => rect(0, 0, 280, 50) as DOMRect;
+    rerender(<Following typed="@e" />);
+    expect(pop.style.top).toBe("136px");
+    top = 140;
+    act(() => {
+      document.body.dispatchEvent(new Event("scroll"));
+    });
+    expect(pop.style.top).toBe("176px");
+  });
+});
