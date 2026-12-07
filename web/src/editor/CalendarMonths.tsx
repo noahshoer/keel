@@ -3,7 +3,7 @@
 // view is in full color, every other day grayed. keel-core builds the weeks;
 // this draws the ones around the view.
 import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Recurrence } from "../bindings";
+import type { Repeats } from "../bindings";
 import { dueBucket, monthFirstWeeks, weekRows } from "../core";
 import { BUCKET_CLASS } from "../lists/chips";
 import { monthInView, weekWindow } from "./calendarScroll";
@@ -23,7 +23,7 @@ export function CalendarMonths({
   start,
   today,
   selected,
-  rule,
+  repeats,
   bucketFill,
   compact = false,
   onDay,
@@ -40,12 +40,14 @@ export function CalendarMonths({
   start: number;
   today: string;
   selected: string | null;
-  rule: Recurrence | null;
+  /** The repeat's days, marked. */
+  repeats: Repeats | null;
   /** A date's fill follows its bucket; a deadline's stays the plain selected color. */
   bucketFill: boolean;
   /** The smaller days on touch (`.scheduler-compact`). */
   compact?: boolean;
-  onDay: (date: string) => void;
+  /** Picks a day; without it the days are only drawn (the Repeat menu's preview). */
+  onDay?: (date: string) => void;
 }) {
   const firstYear = years[0] ?? shown[0];
   const lastYear = years[years.length - 1] ?? shown[0];
@@ -65,8 +67,8 @@ export function CalendarMonths({
 
   const [shownYear, shownMonth] = shown;
   const weeks = useMemo(
-    () => weekRows(firstYear, start, from, to - from, [shownYear, shownMonth], today, selected, rule),
-    [firstYear, start, from, to, shownYear, shownMonth, today, selected, rule],
+    () => weekRows(firstYear, start, from, to - from, [shownYear, shownMonth], today, selected, repeats),
+    [firstYear, start, from, to, shownYear, shownMonth, today, selected, repeats],
   );
   /** Week number to the `YYYY-MM` it starts. */
   const monthStarts = useMemo(() => {
@@ -122,11 +124,16 @@ export function CalendarMonths({
                     cls.push(`sel-${BUCKET_CLASS[dueBucket(cell.date, today)]}`);
                   }
                   if (cell.repeat) cls.push("repeat-day");
-                  return (
+                  return onDay === undefined ? (
+                    <span key={cell.date} className={cls.join(" ")} data-date={cell.date}>
+                      {cell.day}
+                    </span>
+                  ) : (
                     <button
                       key={cell.date}
                       type="button"
                       className={cls.join(" ")}
+                      data-date={cell.date}
                       onClick={() => onDay(cell.date)}
                     >
                       {cell.day}

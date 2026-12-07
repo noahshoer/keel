@@ -1,7 +1,7 @@
 // The Date chip and its scheduler (crates/ui/src/pickers.rs `DatePicker`).
 
 import type { ReactNode } from "react";
-import type { DueBucket, Recurrence } from "../bindings";
+import type { DueBucket, Repeats } from "../bindings";
 import { BUCKET_CLASS } from "../lists/chips";
 import { CalendarSmallIcon, RepeatSmallIcon } from "../shell/icons";
 import { cx, type Face, type PopProps } from "./pop";
@@ -12,7 +12,7 @@ export function DatePicker({
   time,
   text,
   bucket,
-  rule,
+  repeats,
   repeat,
   onCalendar,
   actions,
@@ -30,8 +30,8 @@ export function DatePicker({
   /** The chip's text and colour (`EditorView.date_chip`). */
   text: string;
   bucket: DueBucket | null;
-  /** The repeat rule: a ⟳ on the chip and ringed days in the calendar. */
-  rule: Recurrence | null;
+  /** The repeat's days: a ⟳ on the chip and ringed days in the calendar. */
+  repeats: Repeats | null;
   /** The date card's Repeat row and options. */
   repeat?: RepeatChoice;
   /** When the quick choices give way to the calendar. */
@@ -63,7 +63,7 @@ export function DatePicker({
         {face === undefined ? (
           <>
             {text}
-            {rule !== null ? <RepeatSmallIcon /> : null}
+            {repeats !== null ? <RepeatSmallIcon /> : null}
           </>
         ) : (
           face.text
@@ -73,7 +73,7 @@ export function DatePicker({
         <Scheduler
           selected={date === "" ? null : date}
           time={time === "" ? null : time}
-          rule={rule}
+          repeats={repeats}
           repeat={repeat}
           onCalendar={onCalendar}
           actions={actions}

@@ -5,7 +5,8 @@ import type { SheetCloser } from "../sheets/Sheet";
 import { CheckCircleIcon, ChevronDownSmallIcon } from "../shell/icons";
 import { PickerFrame } from "./PickerFrame";
 import { cx, type Face, type Pop, type PopProps } from "./pop";
-import { RepeatField, type TypedRepeat } from "./RepeatField";
+import { RepeatChoices } from "./RepeatChoices";
+import type { TypedRepeat } from "./RepeatField";
 
 export type MenuItem = {
   value: string;
@@ -38,35 +39,41 @@ function MenuList({
   typed?: TypedRepeat | undefined;
   onTyped: () => void;
 }) {
+  const choices = items.map((item) => {
+    const checked = item.value === selected;
+    return (
+      <button
+        key={item.value}
+        type="button"
+        className={cx(
+          "menu-item",
+          item.indent && "indent",
+          checked && "checked",
+          checked && item.checkedClass,
+        )}
+        onClick={() => onPick(item.value)}
+      >
+        {item.icon !== undefined ? (
+          <span className={cx("menu-icon", item.iconClass)}>{item.icon}</span>
+        ) : null}
+        <span className="menu-label">{item.label}</span>
+        {checked ? (
+          <span className="menu-check">
+            <CheckCircleIcon />
+          </span>
+        ) : null}
+      </button>
+    );
+  });
   return (
     <PickerFrame title={title} className="menu" onClose={onClose} closer={closer}>
-      {typed !== undefined ? <RepeatField typed={typed} onDone={onTyped} /> : null}
-      {items.map((item) => {
-        const checked = item.value === selected;
-        return (
-          <button
-            key={item.value}
-            type="button"
-            className={cx(
-              "menu-item",
-              item.indent && "indent",
-              checked && "checked",
-              checked && item.checkedClass,
-            )}
-            onClick={() => onPick(item.value)}
-          >
-            {item.icon !== undefined ? (
-              <span className={cx("menu-icon", item.iconClass)}>{item.icon}</span>
-            ) : null}
-            <span className="menu-label">{item.label}</span>
-            {checked ? (
-              <span className="menu-check">
-                <CheckCircleIcon />
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
+      {typed !== undefined ? (
+        <RepeatChoices typed={typed} onDone={onTyped}>
+          {choices}
+        </RepeatChoices>
+      ) : (
+        choices
+      )}
     </PickerFrame>
   );
 }

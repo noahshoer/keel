@@ -2,7 +2,7 @@
 // wheels) with Time and Repeat rows, then the repeat options. A deadline is the
 // grid alone. keel-core builds the grid and reads typed times; this draws them.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Recurrence } from "../bindings";
+import type { Repeats } from "../bindings";
 import { dueBucket, monthNames, monthView, quickDates, timeLabel, typedTime, yearChoices } from "../core";
 import { BUCKET_CLASS } from "../lists/chips";
 import { isTouch } from "../shell/device";
@@ -19,7 +19,8 @@ import { afterKeyboardMove, unrollWithCard } from "./keyboardAnchor";
 import type { MenuItem } from "./Menu";
 import { PickerFrame } from "./PickerFrame";
 import { cx } from "./pop";
-import { RepeatField, type TypedRepeat } from "./RepeatField";
+import { RepeatChoices } from "./RepeatChoices";
+import type { TypedRepeat } from "./RepeatField";
 import { TimeWheel } from "./TimeWheel";
 import { calendarWeekStart } from "./weekStart";
 import { installMonthWheel, installYearWheel } from "./wheel";
@@ -47,7 +48,7 @@ export function Scheduler({
   time,
   withTime = true,
   emptyText = "No date",
-  rule,
+  repeats,
   repeat,
   today,
   onPick,
@@ -63,8 +64,8 @@ export function Scheduler({
   withTime?: boolean;
   /** The choice that clears it. */
   emptyText?: string;
-  /** The repeat rule whose days are ringed. */
-  rule: Recurrence | null;
+  /** The repeat's days, ringed. */
+  repeats: Repeats | null;
   /** Adds the Repeat row and its options. */
   repeat?: RepeatChoice | undefined;
   today: string;
@@ -129,7 +130,7 @@ export function Scheduler({
   }, [step, touch]);
 
   const [y, mo] = month;
-  const view = monthView(y, mo, start, today, selected, rule);
+  const view = monthView(y, mo, start, today, selected, repeats);
 
   const commitTime = (): boolean => {
     if (!timeText.trim()) {
@@ -208,7 +209,7 @@ export function Scheduler({
             <span className="menu-label">Pick a date and time</span>
           </button>
           {/* A repeat always has a date. */}
-          {rule === null ? (
+          {repeats === null ? (
             <button
               type="button"
               className="menu-item"
@@ -223,35 +224,48 @@ export function Scheduler({
           ) : null}
         </div>
       ) : null}
-      {step === "repeat" && repeat !== undefined ? (
-        <div className="sched-quick">
-          <button type="button" className="menu-item sched-back" onClick={() => setStep("card")}>
-            <ChevronLeftIcon />
-            <span className="menu-label">Back to date</span>
-          </button>
-          {repeat.typed !== undefined ? (
-            <RepeatField typed={repeat.typed} onDone={() => setStep("card")} />
-          ) : null}
-          {repeat.items.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              className={cx("menu-item", item.value === repeat.selected && "checked")}
-              onClick={() => {
-                repeat.onSelect(item.value);
-                setStep("card");
-              }}
-            >
-              <span className="menu-label">{item.label}</span>
-              {item.value === repeat.selected ? (
-                <span className="menu-check">
-                  <CheckCircleIcon />
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {step === "repeat" && repeat !== undefined
+        ? (() => {
+            const back = (
+              <button type="button" className="menu-item sched-back" onClick={() => setStep("card")}>
+                <ChevronLeftIcon />
+                <span className="menu-label">Back to date</span>
+              </button>
+            );
+            const choices = repeat.items.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                className={cx("menu-item", item.value === repeat.selected && "checked")}
+                onClick={() => {
+                  repeat.onSelect(item.value);
+                  setStep("card");
+                }}
+              >
+                <span className="menu-label">{item.label}</span>
+                {item.value === repeat.selected ? (
+                  <span className="menu-check">
+                    <CheckCircleIcon />
+                  </span>
+                ) : null}
+              </button>
+            ));
+            return (
+              <div className="sched-quick">
+                {repeat.typed !== undefined ? (
+                  <RepeatChoices typed={repeat.typed} onDone={() => setStep("card")} head={back}>
+                    {choices}
+                  </RepeatChoices>
+                ) : (
+                  <>
+                    {back}
+                    {choices}
+                  </>
+                )}
+              </div>
+            );
+          })()
+        : null}
       {step === "card" ? (
         <>
           <div className="sched-head">
@@ -312,7 +326,7 @@ export function Scheduler({
                 start={start}
                 today={today}
                 selected={selected}
-                rule={rule}
+                repeats={repeats}
                 bucketFill={withTime}
                 compact={compact}
                 onDay={(date) => {

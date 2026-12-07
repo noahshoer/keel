@@ -198,8 +198,10 @@ export function TaskEditor({
   const view = editorView(values, true, null, null, projects, sections, labels, today, allDay ?? null);
   const pick = (p: EditorPick) => setValues((v) => applyPick(v, p, true, projects, sections, today));
   const typedRepeat = {
-    read: (text: string) => readRepeat(text, view.shown.date, today)?.text ?? null,
+    read: (text: string) => readRepeat(text, view.shown.date, today),
     onSubmit: (text: string) => pick({ type: "repeatText", text }),
+    current: view.repeat_days,
+    today,
   };
 
   // The save prompt: the new names and the values they were read from.
@@ -286,7 +288,7 @@ export function TaskEditor({
         time={view.shown.time}
         text={view.date_chip[0]}
         bucket={view.date_chip[1]}
-        rule={view.repeat_rule}
+        repeats={view.repeat_days}
         repeat={{
           items: repeatItems,
           selected: view.repeat_selected,

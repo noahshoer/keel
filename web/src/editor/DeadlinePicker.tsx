@@ -53,7 +53,7 @@ export function DeadlinePicker({
           time={null}
           withTime={false}
           emptyText="No deadline"
-          rule={null}
+          repeats={null}
           today={today}
           onPick={(d) => onChange(d ?? "")}
           actions={actions}

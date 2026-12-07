@@ -60,8 +60,10 @@ export function FieldControl({
   const pop = { open, setOpen };
   const repeatItems: MenuItem[] = view.repeat_options.map(([value, label]) => ({ value, label }));
   const typed = {
-    read: (text: string) => readRepeat(text, v.date, today)?.text ?? null,
+    read: (text: string) => readRepeat(text, v.date, today),
     onSubmit: (text: string) => onPick({ type: "repeatText", text }),
+    current: view.repeat_days,
+    today,
   };
   const repeat = (f: Face) => (
     <Menu
@@ -96,7 +98,7 @@ export function FieldControl({
           time={v.time}
           text={text}
           bucket={bucket}
-          rule={view.repeat_rule}
+          repeats={view.repeat_days}
           repeat={{
             items: repeatItems,
             selected: view.repeat_selected,

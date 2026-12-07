@@ -4,7 +4,7 @@
 // they are re-exported as they are; only the functions that reshape an
 // argument or the result are written out here. Call initCore() (src/main.tsx)
 // before any of them; before that they fail inside the wasm glue.
-import type { DayCell, Label, Project, Recurrence, Section, Task } from "../bindings";
+import type { DayCell, Label, Project, Repeats, Section, Task } from "../bindings";
 import init, * as core from "./pkg/keel_core_wasm.js";
 
 let initialised = false;
@@ -81,6 +81,7 @@ export {
   reminderDraftOf,
   reminderLabels,
   reminderMenus,
+  repeatNextDays,
   repeatText,
   sidebarCounts,
   sortChoices,
@@ -128,7 +129,7 @@ export function weekRows(
   shown: [number, number],
   today: string,
   selected: string | null,
-  rule: Recurrence | null,
+  repeats: Repeats | null,
 ): DayCell[][] {
-  return core.weekRows(firstYear, weekStart, from, count, shown[0], shown[1], today, selected, rule);
+  return core.weekRows(firstYear, weekStart, from, count, shown[0], shown[1], today, selected, repeats);
 }
