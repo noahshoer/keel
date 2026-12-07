@@ -1003,3 +1003,17 @@ it("Delete in a sub-task row's menu deletes it and the view drops the row", asyn
     off();
   }
 });
+
+it("typing # in the title offers projects; a tap finishes the name and saves nothing yet", async () => {
+  await show(["t-trip"]);
+  const sent = spyActions();
+  const field = titleField();
+  field.focus();
+  fireEvent.change(field, { target: { value: "Pack for the trip #Ho" } });
+  const row = within(top()).getByRole("option", { name: "Home" });
+  expect(fireEvent.mouseDown(row)).toBe(false);
+  fireEvent.click(row);
+  expect(titleField().value).toBe("Pack for the trip #Home ");
+  expect(within(top()).queryByRole("listbox")).toBeNull();
+  expect(sent).toEqual([]);
+});

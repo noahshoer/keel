@@ -70,3 +70,8 @@ export function highlightEndsAt(segments: TitleSegment[], caret: number): boolea
   }
   return false;
 }
+
+/** A field's caret, `null` while text is selected. */
+export function caretOf(field: HTMLTextAreaElement): number | null {
+  return field.selectionStart === field.selectionEnd ? field.selectionStart : null;
+}

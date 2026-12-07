@@ -2,10 +2,10 @@
 // (crates/ui/src/task_view/view.rs `GrowingText`). Leaving it commits.
 // Single-line: Enter leaves the field (the keyboard goes), and line breaks are
 // typed as spaces. Multiline: Enter is a new line.
-import { useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from "react";
 import type { Label, TitleSegment } from "../bindings";
 import { log } from "../diag";
-import { highlightEndsAt, markClass, markStyle, mirrorEnd } from "../editor/titleMarks";
+import { caretOf, highlightEndsAt, markClass, markStyle, mirrorEnd } from "../editor/titleMarks";
 import { typedText } from "./drafts";
 
 export function GrowingText({
@@ -17,6 +17,9 @@ export function GrowingText({
   segments,
   labels = [],
   onUnhighlight,
+  onCaret,
+  onKey,
+  fieldRef,
   onInput,
   onCommit,
 }: {
@@ -32,10 +35,17 @@ export function GrowingText({
   labels?: Label[];
   /** Backspace right after a highlight turns it back into text. */
   onUnhighlight?: (caret: number) => void;
+  /** The caret as it moves; `null` with a selection or without focus. */
+  onCaret?: (caret: number | null) => void;
+  /** First look at a key; true takes it (the suggestion list's). */
+  onKey?: (e: KeyboardEvent<HTMLTextAreaElement>) => boolean;
+  /** The textarea, for a caller that moves its caret. */
+  fieldRef?: RefObject<HTMLTextAreaElement | null>;
   onInput: (text: string) => void;
   onCommit: () => void;
 }) {
-  const field = useRef<HTMLTextAreaElement>(null);
+  const own = useRef<HTMLTextAreaElement>(null);
+  const field = fieldRef ?? own;
   // Mount only, as Dioxus' `onmounted`.
   // biome-ignore lint/correctness/useExhaustiveDependencies: focuses once, when the field appears.
   useLayoutEffect(() => {
@@ -77,12 +87,15 @@ export function GrowingText({
         onChange={(e) => {
           const { text, enter } = typedText(e.target.value, multiline);
           onInput(text);
+          onCaret?.(caretOf(e.target));
           if (enter) {
             log(`${className}: newline typed`);
             leave();
           }
         }}
+        onSelect={(e) => onCaret?.(caretOf(e.currentTarget))}
         onKeyDown={(e) => {
+          if (onKey?.(e)) return;
           if (e.key === "Enter" && !multiline) {
             log(`${className}: Enter keydown`);
             e.preventDefault();
@@ -102,7 +115,10 @@ export function GrowingText({
             }
           }
         }}
-        onBlur={onCommit}
+        onBlur={() => {
+          onCaret?.(null);
+          onCommit();
+        }}
       />
     </div>
   );

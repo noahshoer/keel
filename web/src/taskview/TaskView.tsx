@@ -30,6 +30,7 @@ import { useAllDayTime } from "../editor/allDayTime";
 import { usePillFade } from "../editor/pillFade";
 import { FIELD_PICKERS, type Pop } from "../editor/pop";
 import { saveEdit } from "../editor/save";
+import { useSuggestions } from "../editor/useSuggestions";
 import { slideClose } from "../gestures/sheet";
 import {
   addLabel,
@@ -412,6 +413,17 @@ function TaskViewBody({
   const { fields, missing } = fieldsShown(fieldLayout(v, loaded.inbox.id), descOpen);
   const rows = fields.filter((f) => f !== "Description");
   const pillRow = usePillFade(missing.length);
+  const titleField = useRef<HTMLTextAreaElement>(null);
+  const suggestions = useSuggestions({
+    values: draft,
+    projects,
+    sections,
+    labels,
+    today,
+    field: titleField,
+    closed: open !== null || moreOpen || pendingMove !== null,
+    onPick: typeTitle,
+  });
   const fieldProps = {
     values: v,
     view,
@@ -545,9 +557,13 @@ function TaskViewBody({
                 const next = unhighlightAt(draft, projects, sections, today, caret);
                 if (next !== null) setPlain(next.plain);
               }}
+              onCaret={suggestions.onCaret}
+              onKey={suggestions.onKey}
+              fieldRef={titleField}
               onInput={typeTitle}
               onCommit={() => saveDrafts()}
             />
+            {suggestions.list}
           </div>
           {fields.includes("Description") ? (
             <div className="tv-desc-line">
