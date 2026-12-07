@@ -1821,6 +1821,16 @@ mod tests {
     }
 
     #[test]
+    fn two_word_weekday_and_workday_terms() {
+        assert_eq!(one("every week day"), one("every weekday"));
+        assert_eq!(one("every last work day"), one("every last workday"));
+        assert_eq!(
+            one("every 2 week days"),
+            term(Term::Text("every 2 week days".into()))
+        );
+    }
+
+    #[test]
     fn unreadable_every_stays_text() {
         assert_eq!(
             one("every 5th monday"),
