@@ -1185,3 +1185,14 @@ it("a failed save says so on the page", async () => {
     spy.mockRestore();
   }
 });
+
+it("a label page's rename refuses a name with spaces and keeps the field", async () => {
+  await show({ kind: "label", name: "errand" });
+  fireEvent.click(screen.getByRole("button", { name: "Label options" }));
+  fireEvent.click(screen.getByText("Edit"));
+  const field = screen.getByRole("textbox", { name: "Name" });
+  fireEvent.change(field, { target: { value: "to do" } });
+  fireEvent.submit(field);
+  expect(screen.getByText("A label is one word, without spaces.")).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
+});

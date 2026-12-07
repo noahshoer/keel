@@ -940,3 +940,14 @@ describe("a single-choice pick in a sheet", () => {
     expect(document.querySelector(".popover")).toBeNull();
   });
 });
+
+it("the labels menu doesn't create a label with spaces, and says why", () => {
+  const onToggle = vi.fn();
+  render(<LabelHost onToggle={onToggle} />);
+  fireEvent.click(screen.getByTitle("Labels"));
+  const field = screen.getByPlaceholderText("Find or add a label");
+  fireEvent.change(field, { target: { value: "waiting on" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  expect(onToggle).not.toHaveBeenCalled();
+  expect(screen.getByText("A label is one word, without spaces.")).toBeTruthy();
+});

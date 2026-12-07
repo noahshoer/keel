@@ -2,7 +2,7 @@
 // row or its page: the change itself, and keeping the open view in step with it.
 import type { View } from "../app/view";
 import type { DeleteQuestion, DeleteTarget, Filter, Id, Label, Project, Section, Task } from "../bindings";
-import { deleteQuestion, existingLabel } from "../core";
+import { deleteQuestion, existingLabel, labelNameProblem } from "../core";
 import {
   deleteFilter,
   deleteLabel,
@@ -106,7 +106,13 @@ export function filterActions(f: Filter, context: ListContext): FilterActions {
 }
 
 export type PageEditing =
-  | { kind: "name"; name: string; rename: (name: string) => void }
+  | {
+      kind: "name";
+      name: string;
+      rename: (name: string) => void;
+      /** Why a typed name can't be saved. */
+      problem?: (name: string) => string | null;
+    }
   | { kind: "filter"; filter: Filter; save: (name: string, query: string) => void };
 
 type PageActions = {
@@ -141,7 +147,13 @@ export function pageActions(
     return {
       warning,
       remove,
-      editing: { kind: "name", name: label.name, rename },
+      editing: {
+        kind: "name",
+        name: label.name,
+        rename,
+        // A name another label has merges into it, spaces or not.
+        problem: (n) => (existingLabel(lists.labels, n, label.id) === null ? labelNameProblem(n) : null),
+      },
       menuName: "Label options",
     };
   }

@@ -60,6 +60,7 @@ export {
   labelChoices,
   labelChosen,
   labelGroups,
+  labelNameProblem,
   locationChoices,
   locationPick,
   locationText,

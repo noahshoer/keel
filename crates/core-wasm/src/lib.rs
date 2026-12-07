@@ -174,6 +174,12 @@ pub fn delete_question(
     output(&lists::delete_question(&target, &all, &sections))
 }
 
+/// `lists::label_name_problem`: why a label can't have this name, or nothing.
+#[wasm_bindgen(js_name = labelNameProblem, unchecked_return_type = "string | null")]
+pub fn label_name_problem(name: &str) -> Result<JsValue, JsError> {
+    output(&keel_core::lists::label_name_problem(name))
+}
+
 /// `lists::existing_label`: the label a typed name already belongs to, other than `except`.
 #[wasm_bindgen(js_name = existingLabel, unchecked_return_type = "string | null")]
 pub fn existing_label(

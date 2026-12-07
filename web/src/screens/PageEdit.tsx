@@ -53,9 +53,11 @@ function TitleField({
 function NameEdit({
   initial,
   field,
+  problemFor,
   onSave,
   onClose,
 }: {
+  problemFor?: ((name: string) => string | null) | undefined;
   initial: string;
   field: RefObject<HTMLInputElement | null>;
   onSave: (name: string) => void;
@@ -64,20 +66,30 @@ function NameEdit({
   const [name, setName] = useState(initial);
   const form = useRef<HTMLFormElement>(null);
   useCloseOnClickOutside(form, onClose);
+  // The name as it stands has no problem to report until it's changed.
+  const typed = name.trim();
+  const problem = typed === initial ? null : (problemFor?.(typed) ?? null);
   return (
-    <TitleField
-      form={form}
-      field={field}
-      value={name}
-      label="Name"
-      onChange={setName}
-      onSubmit={() => {
-        const n = name.trim();
-        onClose();
-        if (n && n !== initial) onSave(n);
-      }}
-      onClose={onClose}
-    />
+    <>
+      <TitleField
+        form={form}
+        field={field}
+        value={name}
+        label="Name"
+        onChange={setName}
+        onSubmit={() => {
+          if (problem !== null) return;
+          onClose();
+          if (typed && typed !== initial) onSave(typed);
+        }}
+        onClose={onClose}
+      />
+      {problem !== null ? (
+        <p className="name-note" aria-live="polite">
+          {problem}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -172,7 +184,13 @@ export function PageEdit({
   // WebKit would otherwise shift the page to reveal the field.
   useEffect(() => holdPage(), []);
   return editing.kind === "name" ? (
-    <NameEdit initial={editing.name} field={field} onSave={editing.rename} onClose={onClose} />
+    <NameEdit
+      initial={editing.name}
+      field={field}
+      problemFor={editing.problem}
+      onSave={editing.rename}
+      onClose={onClose}
+    />
   ) : (
     <FilterEdit
       filter={editing.filter}

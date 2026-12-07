@@ -12,7 +12,7 @@ import { holdWhileFieldFocused } from "../app/pageHold";
 import { UPCOMING_DAYS, type View } from "../app/view";
 import type { Id, Label } from "../bindings";
 import { localToday } from "../clock";
-import { existingLabel, sidebarCounts } from "../core";
+import { existingLabel, labelNameProblem, sidebarCounts } from "../core";
 import { labelTagColor } from "../editor/labelColors";
 import { addFilter, addLabel, addProject } from "../ipc/actions";
 import type { CompletionIcon } from "../lists/completion";
@@ -40,12 +40,15 @@ import { NameForm, type NameNote } from "./NameForm";
 import { currentPlatform, searchTooltip, useWideLayout } from "./platform";
 import type { Theme } from "./theme";
 
-/** What a label form says about a typed name that keel-core finds taken: adding waits; renaming merges. */
+/** What a label form says about a typed name: taken (adding waits, renaming merges), or one no label can have. */
 const labelNote =
   (labels: Label[], renaming: Id | null) =>
   (name: string): NameNote => {
     const taken = existingLabel(labels, name, renaming);
-    if (taken === null) return null;
+    if (taken === null) {
+      const problem = labelNameProblem(name);
+      return problem === null ? null : { text: problem, blocks: true };
+    }
     return renaming === null
       ? { text: `You already have a label called “${taken}”.`, blocks: true }
       : { text: `Saving merges this label into “${taken}”.`, blocks: false };
