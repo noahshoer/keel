@@ -15,20 +15,26 @@ For where the list sits on the phone:
 - Chips in the pill row: no extra height, but about three names at a time.
 - A list at the cursor: covers the description and pills on a phone.
 
-For multi-word labels (`@waiting on`), which quick add can't read today:
+For multi-word labels (`@waiting on`), which quick add can't read:
 
-- **Teach quick add to read existing multi-word labels**, as it does projects
-  (proposed): one rule for both sigils, and typing the name by hand works too.
-  The parser has to be given the labels.
-- Picking one ticks the label and removes the typed word: smaller, but the
-  title loses text and typing the name by hand still splits it.
-- Don't suggest them: smallest, but a label silently never appears.
+- **Don't allow them** (picked): a label is one word, so every label can be
+  typed and suggested.
+- Teach quick add to read existing ones: more parser work to keep a kind of
+  name Keel doesn't need.
+
+## Label names
+
+- Adding a label, or renaming one, to a name with spaces is refused, by the
+  command and by every form, which says why.
+- Labels that already have spaces keep working in the pickers and aren't
+  renamed; they just aren't suggested.
 
 ## Behavior
 
 - Where: the add card, "+ Add sub-task" (same component) and the task view title.
 - The list opens on `#` or `@` at the start of a word, with all names for a bare
-  sigil, and narrows as the caret's text changes. Names may contain spaces.
+  sigil, and narrows as the caret's text changes. Project names may contain
+  spaces; label names can't.
 - Projects show their color dot / Inbox icon, labels their tag in their color.
 - It stays closed: with no match; for `#` after the title already has a project
   (the first one wins); for a phrase backspaced to plain text; and when the only

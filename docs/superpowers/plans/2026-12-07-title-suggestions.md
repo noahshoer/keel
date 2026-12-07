@@ -4,7 +4,7 @@
 
 **Goal:** While a `#project` or `@label` is typed in a task title, offer the matching names (issue #38).
 
-**Architecture:** `keel-core` decides what matches at the caret and what the title becomes for each row; `web/` draws the list, handles keys and dismissal. Quick add learns existing multi-word labels first, so every row it offers reads back as that label.
+**Architecture:** `keel-core` decides what matches at the caret and what the title becomes for each row; `web/` draws the list, handles keys and dismissal. Label names become one word first, so every label offered reads back as itself.
 
 **Tech Stack:** Rust (`keel-core`, `core-wasm`), React + TypeScript, Vitest.
 
@@ -20,23 +20,22 @@
 
 - Emoji or accented text before the sigil: caret and replacement land correctly.
 - `#2` / `@1` with no such name: no list.
-- Enter on `@home ` when `home depot` also exists: saves, doesn't pick.
+- Enter on `#home ` when project `home depot` also exists: saves, doesn't pick.
 - IME composition: Enter and arrows belong to the composition.
 - Tapping a row in the task view: the field doesn't blur and commit first.
 
 ---
 
-### Task 1: Quick add reads existing multi-word labels
+### Task 1: A label name is one word
 
-**Files:** `crates/core/src/quickadd.rs`, `crates/core/src/editor.rs`, `crates/core-wasm/src/lib.rs`, callers in `web/src` and tests.
+**Files:** `crates/core/src/lists.rs`, `commands.rs`, `core-wasm/src/lib.rs`; `web/src/shell/Sidebar.tsx`, `listActions.ts`, `editor/LabelPicker.tsx`, `screens/PageEdit.tsx`, `ipc/mock.ts`.
 
-**Produces:** `parse(input, today, projects, sections, labels)`, `parse_keeping(…, labels, plain)`, `parse_title(v, projects, sections, labels, today)`; every editor function that parses takes `labels: &[Label]` after `sections`.
+**Produces:** `lists::label_name_problem(name: &str) -> Option<&'static str>` (wasm `labelNameProblem(name): string | null`), copy `A label is one word, without spaces.`
 
-- [ ] Test `a_known_label_may_have_spaces`: with label `waiting on`, `parse("call @Waiting On friday")` gives labels `["waiting on"]`, content `call`; without the label, labels `["Waiting"]`; a deleted label doesn't match.
-- [ ] Run `cargo test -p keel-core a_known_label`; fails to compile / fails.
-- [ ] In `parse_tokens`, before the one-word `@` branch, take `match_name(&t, i, "@", &label_names)` when it spans more than one word.
-- [ ] Thread `labels` through; `cargo test -p keel-core` and `cd web && pnpm check` pass.
-- [ ] Commit.
+- [ ] Tests: the function (`waiting on` has a problem, ` home ` doesn't); `LabelAdd` and `LabelUpdate` with a new spaced name error and change nothing; re-adding an existing spaced label still maps to it.
+- [ ] Run `cargo test -p keel-core label`; fails.
+- [ ] Implement; `pnpm vitest` tests for the sidebar form and labels menu showing the note and not saving.
+- [ ] `cargo test`, `pnpm check` pass. Commit.
 
 ### Task 2: `keel_core::suggest`
 
@@ -51,7 +50,7 @@ fn rank(name: &str, query: &str) -> Option<u8>   // lower first; None: no match
 ```
 wasm/TS: `titleSuggestions(values, projects, sections, labels, today, caret): Suggestions | null`.
 
-- [ ] Tests: bare `@` lists all; prefix narrows, any case; no match → `None`; sole exact match → `None`; multi-word name matches across a space; pick replaces the whole word, adds one space, keeps the rest; caret after emoji; second `#` → `None`; phrase in `plain` → `None`; `a@b` (mid-word) → `None`; `preselect` false when the typed text is a name; `rank` puts exact before prefix.
+- [ ] Tests: bare `@` lists all; prefix narrows, any case; no match → `None`; sole exact match → `None`; multi-word project name matches across a space; a label with spaces isn't offered; pick replaces the whole word, adds one space, keeps the rest; caret after emoji; second `#` → `None`; phrase in `plain` → `None`; `a@b` (mid-word) → `None`; `preselect` false when the typed text is a name; `rank` puts exact before prefix.
 - [ ] Run `cargo test -p keel-core suggest`; fails.
 - [ ] Implement all but `rank`. `rank` is the human's contribution (`TODO(human)`).
 - [ ] Tests pass; export through wasm; `pnpm check`. Commit.
