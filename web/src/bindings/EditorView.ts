@@ -3,6 +3,7 @@ import type { DueBucket } from "./DueBucket";
 import type { EditorValues } from "./EditorValues";
 import type { LocationChoice } from "./LocationChoice";
 import type { Recurrence } from "./Recurrence";
+import type { Repeats } from "./Repeats";
 import type { TitleSegment } from "./TitleSegment";
 
 /**
@@ -25,6 +26,10 @@ shown: EditorValues,
  * The days it will repeat on: the typed rule, or the Repeat menu's.
  */
 repeat_rule: Recurrence | null, 
+/**
+ * `repeat_rule` from the shown date to the shown end: the calendars' repeat days.
+ */
+repeat_days: Repeats | null, 
 /**
  * The Streak pill shows: adding a task that repeats. `shown.streak` is
  * whether it's on, and is never true without this.

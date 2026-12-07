@@ -993,18 +993,18 @@ pub fn month_view(
     week_start: u8,
     today: &str,
     #[wasm_bindgen(unchecked_param_type = "string | null")] selected: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Recurrence | null")]
-    rule: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Repeats | null")]
+    repeats: JsValue,
 ) -> Result<JsValue, JsError> {
     let selected = opt_date("selected", selected)?;
-    let rule: Option<Recurrence> = input("rule", rule)?;
+    let repeats: Option<calendar::Repeats> = input("repeats", repeats)?;
     output(&calendar::month_view(
         year,
         month,
         calendar::weekday_from_number(week_start),
         date(today)?,
         selected,
-        rule.as_ref(),
+        repeats.as_ref(),
     ))
 }
 
@@ -1056,11 +1056,11 @@ pub fn week_rows(
     shown_month: u32,
     today: &str,
     #[wasm_bindgen(unchecked_param_type = "string | null")] selected: JsValue,
-    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Recurrence | null")]
-    rule: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Repeats | null")]
+    repeats: JsValue,
 ) -> Result<JsValue, JsError> {
     let selected = opt_date("selected", selected)?;
-    let rule: Option<Recurrence> = input("rule", rule)?;
+    let repeats: Option<calendar::Repeats> = input("repeats", repeats)?;
     output(&calendar::week_rows(
         first_year,
         calendar::weekday_from_number(week_start),
@@ -1069,7 +1069,7 @@ pub fn week_rows(
         (shown_year, shown_month),
         date(today)?,
         selected,
-        rule.as_ref(),
+        repeats.as_ref(),
     ))
 }
 

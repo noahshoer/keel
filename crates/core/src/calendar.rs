@@ -3,7 +3,7 @@
 //! month / year choices. The web and the iPhone only draw what this returns.
 
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::recurrence::Recurrence;
 
@@ -63,6 +63,32 @@ pub struct DayCell {
     pub repeat: bool,
 }
 
+/// The days a repeat lands on in a calendar: its rule, from its first day to its
+/// end. The Repeat menu's preview and the date card's rings draw these.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Repeats {
+    /// How it repeats.
+    pub rule: Recurrence,
+    /// Its first day (the task's date), if known.
+    #[serde(default)]
+    pub from: Option<NaiveDate>,
+    /// Its last day ("until dec 31"), if it has one.
+    #[serde(default)]
+    pub until: Option<NaiveDate>,
+}
+
+impl Repeats {
+    /// The repeat lands on `date`, as a calendar opened on `today` marks it.
+    pub fn marks(&self, date: NaiveDate, today: NaiveDate) -> bool {
+        date >= today
+            && self.from.is_none_or(|from| date >= from)
+            && self.until.is_none_or(|until| date <= until)
+            && self.rule.contains(date)
+    }
+}
+
 /// A month as the picker draws it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -85,7 +111,7 @@ fn day_cell(
     in_month: bool,
     today: NaiveDate,
     selected: Option<NaiveDate>,
-    rule: Option<&Recurrence>,
+    repeats: Option<&Repeats>,
 ) -> DayCell {
     DayCell {
         date,
@@ -94,7 +120,7 @@ fn day_cell(
         today: date == today,
         past: date < today,
         selected: Some(date) == selected,
-        repeat: date >= today && rule.is_some_and(|r| r.contains(date)),
+        repeat: repeats.is_some_and(|r| r.marks(date, today)),
     }
 }
 
@@ -105,7 +131,7 @@ pub fn month_view(
     week_start: Weekday,
     today: NaiveDate,
     selected: Option<NaiveDate>,
-    rule: Option<&Recurrence>,
+    repeats: Option<&Repeats>,
 ) -> MonthView {
     let first = NaiveDate::from_ymd_opt(year, month, 1).unwrap_or(today);
     let start = week_of(first, week_start);
@@ -114,7 +140,13 @@ pub fn month_view(
             (0..7)
                 .map(|i| {
                     let date = start + Duration::days(w * 7 + i);
-                    day_cell(date, date.month() == first.month(), today, selected, rule)
+                    day_cell(
+                        date,
+                        date.month() == first.month(),
+                        today,
+                        selected,
+                        repeats,
+                    )
                 })
                 .collect()
         })
@@ -214,7 +246,7 @@ pub fn week_rows(
     shown: (i32, u32),
     today: NaiveDate,
     selected: Option<NaiveDate>,
-    rule: Option<&Recurrence>,
+    repeats: Option<&Repeats>,
 ) -> Vec<Vec<DayCell>> {
     let start = first_week(first_year, week_start);
     (from..from + count)
@@ -223,7 +255,7 @@ pub fn week_rows(
                 .map(|i| {
                     let date = start + Duration::days(w as i64 * 7 + i);
                     let in_month = (date.year(), date.month()) == shown;
-                    day_cell(date, in_month, today, selected, rule)
+                    day_cell(date, in_month, today, selected, repeats)
                 })
                 .collect()
         })
@@ -250,7 +282,7 @@ mod tests {
             Weekday::Sun,
             today,
             Some(d(2026, 10, 24)),
-            Some(&mon_fri),
+            Some(&every(mon_fri, None, None)),
         );
         assert_eq!(v.title, "October 2026");
         assert_eq!(v.weekdays, ["S", "M", "T", "W", "T", "F", "S"]);
@@ -275,6 +307,58 @@ mod tests {
         assert!(cell(26).repeat && cell(30).repeat && !cell(27).repeat);
         assert!(!cell(19).repeat, "past days aren't marked as repeats");
         assert_eq!(cell(5).day, 5);
+    }
+
+    fn every(rule: Recurrence, from: Option<NaiveDate>, until: Option<NaiveDate>) -> Repeats {
+        Repeats { rule, from, until }
+    }
+
+    #[test]
+    fn repeats_mark_only_between_first_day_and_end() {
+        let today = d(2026, 10, 23);
+        let r = every(
+            Recurrence::Daily,
+            Some(d(2026, 10, 25)),
+            Some(d(2026, 10, 28)),
+        );
+        assert!(!r.marks(d(2026, 10, 24), today), "before the first day");
+        assert!(r.marks(d(2026, 10, 25), today), "the first day");
+        assert!(r.marks(d(2026, 10, 28), today), "the last day");
+        assert!(!r.marks(d(2026, 10, 29), today), "after the end");
+    }
+
+    #[test]
+    fn repeats_never_mark_the_past() {
+        let today = d(2026, 10, 23);
+        let r = every(Recurrence::Daily, Some(d(2026, 10, 1)), None);
+        assert!(!r.marks(d(2026, 10, 22), today));
+        assert!(r.marks(d(2026, 10, 23), today));
+    }
+
+    #[test]
+    fn repeats_follow_the_rule() {
+        let today = d(2026, 10, 23);
+        let mondays = every(Recurrence::Weekly(vec![0]), None, None);
+        assert!(mondays.marks(d(2026, 10, 26), today));
+        assert!(!mondays.marks(d(2026, 10, 27), today));
+    }
+
+    #[test]
+    fn week_rows_mark_the_span_of_a_repeat() {
+        let today = d(2026, 10, 23);
+        let r = every(
+            Recurrence::Daily,
+            Some(d(2026, 10, 25)),
+            Some(d(2026, 10, 26)),
+        );
+        let marked: Vec<NaiveDate> =
+            week_rows(2026, Weekday::Mon, 0, 53, (2026, 10), today, None, Some(&r))
+                .into_iter()
+                .flatten()
+                .filter(|c| c.repeat)
+                .map(|c| c.date)
+                .collect();
+        assert_eq!(marked, [d(2026, 10, 25), d(2026, 10, 26)]);
     }
 
     #[test]

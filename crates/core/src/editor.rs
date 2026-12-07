@@ -6,7 +6,7 @@
 use chrono::{Datelike, Duration, NaiveDate, NaiveTime};
 use serde::{Deserialize, Serialize};
 
-use crate::calendar::{MONTHS_SHORT, WEEKDAYS_SHORT};
+use crate::calendar::{Repeats, MONTHS_SHORT, WEEKDAYS_SHORT};
 use crate::commands::{Action, DueEdit};
 use crate::ids::Id;
 use crate::model::{
@@ -620,6 +620,8 @@ pub struct RepeatReading {
     pub time: String,
     /// The last day, `YYYY-MM-DD`, or empty.
     pub until: String,
+    /// The days it lands on, for the Repeat menu's calendar.
+    pub days: Repeats,
 }
 
 /// Reads a typed repeat, anchored on `date` (today when it's empty or past).
@@ -628,16 +630,23 @@ pub fn read_repeat(text: &str, date: &str, today: NaiveDate) -> Option<RepeatRea
     let start = parse_ymd(date.get(..10).unwrap_or(date)).map_or(today, |d| d.max(today));
     let q = quickadd::parse_repeat(text, today, start)?;
     let rule = q.recurrence?;
+    let first = q.date.unwrap_or(start);
+    let days = Repeats {
+        rule: rule.clone(),
+        from: Some(first),
+        until: q.until,
+    };
     let until = q.until.map(ymd).unwrap_or_default();
     Some(RepeatReading {
         text: with_end(repeat_text(&rule), Some(&until)),
-        date: ymd(q.date.unwrap_or(start)),
+        date: ymd(first),
         time: q
             .time
             .map(|t| t.format("%H:%M").to_string())
             .unwrap_or_default(),
         until,
         rule,
+        days,
     })
 }
 
@@ -1294,6 +1303,8 @@ pub struct EditorView {
     pub shown: EditorValues,
     /// The days it will repeat on: the typed rule, or the Repeat menu's.
     pub repeat_rule: Option<Recurrence>,
+    /// `repeat_rule` from the shown date to the shown end: the calendars' repeat days.
+    pub repeat_days: Option<Repeats>,
     /// The Streak pill shows: adding a task that repeats. `shown.streak` is
     /// whether it's on, and is never true without this.
     pub streak_offered: bool,
@@ -1444,9 +1455,15 @@ pub fn editor_view(
             .unwrap_or_else(|| repeat_chip_text(&v.repeat, &opts)),
         repeat_rule.is_some().then_some(shown.until.as_str()),
     );
+    let repeat_days = repeat_rule.clone().map(|rule| Repeats {
+        rule,
+        from: parse_ymd(&shown.date),
+        until: parse_ymd(&shown.until),
+    });
     EditorView {
         can_submit,
         segments,
+        repeat_days,
         repeat_rule,
         streak_offered,
         has_due,
@@ -2285,6 +2302,19 @@ mod tests {
     }
 
     #[test]
+    fn the_editor_view_carries_its_repeat_days() {
+        let mut v = typed("x");
+        v.date = "2026-10-31".into();
+        v.repeat = "weekly".into();
+        v.until = "2026-12-31".into();
+        let days = view_of(&v, true).repeat_days.unwrap();
+        assert_eq!(days.rule, Recurrence::Weekly(vec![5]));
+        assert_eq!(days.from, NaiveDate::from_ymd_opt(2026, 10, 31));
+        assert_eq!(days.until, NaiveDate::from_ymd_opt(2026, 12, 31));
+        assert_eq!(view_of(&typed("x"), true).repeat_days, None);
+    }
+
+    #[test]
     fn shown_labels_merge_typed_and_picked() {
         let mut v = typed("x @Home @work");
         v.labels = vec!["home".into(), "errands".into()];
@@ -2873,6 +2903,16 @@ mod tests {
             "2026-10-19"
         );
         assert_eq!(read_repeat("every week buy milk", "", day19()), None);
+    }
+
+    #[test]
+    fn a_typed_repeat_carries_its_calendar_days() {
+        let r = read_repeat("every day until dec 31", "2026-10-24", day19()).unwrap();
+        assert_eq!(r.days.rule, r.rule);
+        assert_eq!(r.days.from, NaiveDate::from_ymd_opt(2026, 10, 24));
+        assert_eq!(r.days.until, NaiveDate::from_ymd_opt(2026, 12, 31));
+        let open = read_repeat("every week", "2026-10-24", day19()).unwrap();
+        assert_eq!(open.days.until, None);
     }
 
     #[test]
