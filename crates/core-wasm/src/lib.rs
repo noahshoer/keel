@@ -409,6 +409,30 @@ pub fn task_detail(
     ))
 }
 
+/// `task_view::parent_choices`: the tasks a task can be made a sub-task of.
+#[wasm_bindgen(js_name = parentChoices, unchecked_return_type = "import('../../bindings').ParentChoice[]")]
+pub fn parent_choices(
+    id: String,
+    query: &str,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task[]")] all: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Project[]")] projects: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Section[]")] sections: JsValue,
+    today: &str,
+) -> Result<JsValue, JsError> {
+    let all: Vec<Task> = input("all", all)?;
+    let projects: Vec<Project> = input("projects", projects)?;
+    let sections: Vec<Section> = input("sections", sections)?;
+    let today = date(today)?;
+    output(&task_view::parent_choices(
+        &Id::from(id),
+        query,
+        &all,
+        &projects,
+        &sections,
+        today,
+    ))
+}
+
 /// `views::chain`: a task's ancestors from the top, then the task itself.
 #[wasm_bindgen(js_name = chain, unchecked_return_type = "string[]")]
 pub fn chain(

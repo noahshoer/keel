@@ -4,9 +4,10 @@
 use chrono::NaiveDate;
 use serde::Serialize;
 
-use crate::editor::EditorValues;
+use crate::editor::{location_text, EditorValues};
 use crate::ids::Id;
-use crate::model::Task;
+use crate::model::{Project, Section, Task};
+use crate::search;
 use crate::views::{self, Progress};
 
 /// The fields card's rows, in their fixed order. Repeat lives in Date's row.
@@ -183,9 +184,117 @@ pub fn detail(id: &Id, all: &[Task], show_completed: bool, today: NaiveDate) -> 
     })
 }
 
+/// One task the "Make sub-task of…" list offers.
+#[derive(Clone, PartialEq, Debug, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct ParentChoice {
+    /// The task to go under.
+    pub id: Id,
+    /// Its title.
+    pub content: String,
+    /// Where it is: its project and section, then its parent's title when it
+    /// is a sub-task itself.
+    pub place: String,
+}
+
+/// Whether `candidate` is offered as a new parent for `task`: an open task
+/// other than its parent, and not the task or anything below it. A completed
+/// one is left out, since the task would be tucked inside something finished.
+fn offers_parent(task: &Task, candidate: &Task, all: &[Task], today: NaiveDate) -> bool {
+    !candidate.is_deleted
+        && !views::is_done(candidate, today)
+        && task.parent_id.as_ref() != Some(&candidate.id)
+        // The candidate and its ancestors: the task among them would be a loop.
+        && !views::chain(&candidate.id, all).contains(&task.id)
+}
+
+/// The tasks task `id` can go under whose title has every word of `query`:
+/// those in its own project first, then by project and title.
+pub fn parent_choices(
+    id: &Id,
+    query: &str,
+    all: &[Task],
+    projects: &[Project],
+    sections: &[Section],
+    today: NaiveDate,
+) -> Vec<ParentChoice> {
+    let Some(task) = all.iter().find(|t| &t.id == id) else {
+        return Vec::new();
+    };
+    let words = search::words(query);
+    let mut offered: Vec<&Task> = all
+        .iter()
+        .filter(|c| search::rank(c, &words) == 0 && offers_parent(task, c, all, today))
+        .collect();
+    offered.sort_by_cached_key(|c| {
+        (
+            c.project_id != task.project_id,
+            projects.iter().position(|p| p.id == c.project_id),
+            c.content.to_lowercase(),
+        )
+    });
+    offered
+        .into_iter()
+        .map(|c| {
+            let mut place = location_text(&c.project_id, c.section_id.as_ref(), projects, sections);
+            let parent = c.parent_id.as_ref();
+            if let Some(p) = parent.and_then(|p| all.iter().find(|t| &t.id == p)) {
+                place = format!("{place} · {}", p.content);
+            }
+            ParentChoice {
+                id: c.id.clone(),
+                content: c.content.clone(),
+                place,
+            }
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The titles offered as a new parent for `of`.
+    fn offered(of: &str, query: &str, all: &[Task]) -> Vec<String> {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 7).unwrap();
+        parent_choices(&id(of), query, all, &[], &[], today)
+            .into_iter()
+            .map(|c| c.content)
+            .collect()
+    }
+
+    #[test]
+    fn offers_neither_itself_its_sub_tree_nor_its_parent() {
+        let all = [
+            task("top", None, 0),
+            task("moving", Some("top"), 0),
+            task("child", Some("moving"), 0),
+            task("grandchild", Some("child"), 0),
+            task("sibling", Some("top"), 0),
+            task("other", None, 0),
+        ];
+        assert_eq!(offered("moving", "", &all), ["other", "sibling"]);
+    }
+
+    #[test]
+    fn offers_no_completed_or_deleted_task() {
+        let mut done = task("done", None, 0);
+        done.checked = true;
+        let mut gone = task("gone", None, 0);
+        gone.is_deleted = true;
+        let all = [task("moving", None, 0), done, gone, task("open", None, 0)];
+        assert_eq!(offered("moving", "", &all), ["open"]);
+    }
+
+    #[test]
+    fn offers_titles_matching_every_word() {
+        let all = [
+            task("moving", None, 0),
+            task("pack for Boston", None, 0),
+            task("pack lunch", None, 0),
+        ];
+        assert_eq!(offered("moving", "bos pa", &all), ["pack for Boston"]);
+    }
 
     fn id(s: &str) -> Id {
         Id::from(s)

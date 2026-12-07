@@ -241,4 +241,12 @@ id: Id,
 /**
  * Whether it completes itself once its sub-tasks are all done.
  */
-enabled: boolean, };
+enabled: boolean, } | { "type": "task_set_parent", 
+/**
+ * The task to move; its sub-tasks go with it.
+ */
+id: Id, 
+/**
+ * The new parent; `None` makes it a top-level task.
+ */
+parent_id?: Id | null, };

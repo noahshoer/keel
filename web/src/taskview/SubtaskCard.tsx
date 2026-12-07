@@ -39,7 +39,10 @@ export function SubtaskCard({
   const { task, progress } = detail;
   const title = useRef<HTMLTextAreaElement>(null);
   const row = useRef<HTMLButtonElement>(null);
-  const locations = useMemo(() => ({ projects, sections }), [projects, sections]);
+  const locations = useMemo(
+    () => ({ projects, sections, all: loaded.all }),
+    [projects, sections, loaded.all],
+  );
   const defaults = useMemo<EditorValues>(
     () => ({ ...blankValues(task.project_id, task.section_id, "", []), parent_id: task.id }),
     [task.project_id, task.section_id, task.id],

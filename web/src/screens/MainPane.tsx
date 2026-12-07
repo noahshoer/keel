@@ -193,8 +193,8 @@ export function MainPane({
   const addSectionOpener = useRef<(() => void) | null>(null);
   const [querySlot, setQuerySlot] = useState<HTMLElement | null>(null);
   const locationsValue = useMemo(
-    () => ({ projects: loaded.projects, sections: loaded.sections }),
-    [loaded.projects, loaded.sections],
+    () => ({ projects: loaded.projects, sections: loaded.sections, all: loaded.all }),
+    [loaded.projects, loaded.sections, loaded.all],
   );
   // A saved filter naming something that's gone (a deleted project, say) still
   // runs; the page says why that part is empty. keel-core's reading, with the

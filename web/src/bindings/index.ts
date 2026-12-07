@@ -68,6 +68,7 @@ export type * from "./PageGroup";
 export type * from "./PageHeading";
 export type * from "./PageInput";
 export type * from "./PageKind";
+export type * from "./ParentChoice";
 export type * from "./PlacedArrangement";
 export type * from "./PlannedReminder";
 export type * from "./Priority";

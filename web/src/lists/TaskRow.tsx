@@ -16,7 +16,7 @@ import type { CardRow, Label, LabelGroup, Reminder } from "../bindings";
 import { deadlineUrgent, dueLabel, labelGroups, movedNote, reminderLabels } from "../core";
 import { labelColorVar } from "../editor/labelColors";
 import { ROW_DRAG, ROW_PRESS } from "../gestures/long-press";
-import { completeTask, deleteTask, moveTask } from "../ipc/actions";
+import { completeTask, deleteTask, moveTask, setParent } from "../ipc/actions";
 import { haptic } from "../shell/haptics";
 import {
   BellRingingIcon,
@@ -35,6 +35,7 @@ import { CHECK_CLASS, dueChip } from "./chips";
 import { CompletionIconContext, FILL_MS, nextOnTap, OFF_MS, type Phase, sleep } from "./completion";
 import { LocationsContext } from "./locations";
 import { MovePicker } from "./MovePicker";
+import { NestPicker } from "./NestPicker";
 import { markCollapse } from "./presence";
 import type { RowPlace } from "./rowLayout";
 import { StreakPanel } from "./StreakPanel";
@@ -103,9 +104,11 @@ export function TaskRow({
   const root = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [nesting, setNesting] = useState(false);
   const locations = useContext(LocationsContext);
   const closeMenu = useCallback(() => setMenu(false), []);
   const closeMover = useCallback(() => setMoving(false), []);
+  const closeNester = useCallback(() => setNesting(false), []);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -222,7 +225,7 @@ export function TaskRow({
     // One root per row (keyed rows reorder cleanly when a priority changes).
     <div
       ref={root}
-      className={menu || moving ? `${PHASE_CLASS[phase]} lifted` : PHASE_CLASS[phase]}
+      className={menu || moving || nesting ? `${PHASE_CLASS[phase]} lifted` : PHASE_CLASS[phase]}
       data-menu-id={task.id}
       data-project={task.project_id}
       data-section={task.section_id ?? ""}
@@ -301,6 +304,7 @@ export function TaskRow({
           onAddSubtask={() => nav.openAdding(task.id)}
           onStreak={() => setPanel(true)}
           onMove={locations.projects.length > 0 ? () => setMoving(true) : undefined}
+          onNest={() => setNesting(true)}
           onDelete={() => {
             deleteTask(task.id).then(onChanged, onChanged);
           }}
@@ -316,6 +320,17 @@ export function TaskRow({
             moveTask(task.id, projectId, sectionId).then(onChanged, onChanged);
           }}
           close={closeMover}
+        />
+      ) : null}
+      {nesting ? (
+        <NestPicker
+          anchor={root}
+          task={task}
+          locations={locations}
+          onPick={(parentId) => {
+            setParent(task.id, parentId).then(onChanged, onChanged);
+          }}
+          close={closeNester}
         />
       ) : null}
     </div>

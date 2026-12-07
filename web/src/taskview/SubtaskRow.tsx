@@ -6,11 +6,12 @@
 import { Fragment, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { Id, SubtaskLine } from "../bindings";
 import { ROW_PRESS } from "../gestures/long-press";
-import { completeTask, deleteTask, moveTask, uncompleteTask } from "../ipc/actions";
+import { completeTask, deleteTask, moveTask, setParent, uncompleteTask } from "../ipc/actions";
 import { checkLabels } from "../lists/checkName";
 import { CHECK_CLASS } from "../lists/chips";
 import { LocationsContext } from "../lists/locations";
 import { MovePicker } from "../lists/MovePicker";
+import { NestPicker } from "../lists/NestPicker";
 import { StreakPanel } from "../lists/StreakPanel";
 import { SubtaskProgress } from "../lists/SubtaskProgress";
 import { TaskMenu } from "../lists/TaskMenu";
@@ -34,9 +35,11 @@ export function SubtaskRow({
   const locations = useContext(LocationsContext);
   const [menu, setMenu] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [nesting, setNesting] = useState(false);
   const [panel, setPanel] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const closeMover = useCallback(() => setMoving(false), []);
+  const closeNester = useCallback(() => setNesting(false), []);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -51,7 +54,7 @@ export function SubtaskRow({
         ref={root}
         className={done ? "tv-sub done" : "tv-sub"}
         data-menu-id={t.id}
-        data-lifted={menu || moving ? "" : undefined}
+        data-lifted={menu || moving || nesting ? "" : undefined}
       >
         <button
           type="button"
@@ -98,6 +101,7 @@ export function SubtaskRow({
           onAddSubtask={() => nav.openAdding(t.id)}
           onStreak={() => setPanel(true)}
           onMove={locations.projects.length > 0 ? () => setMoving(true) : undefined}
+          onNest={() => setNesting(true)}
           onDelete={() => {
             deleteTask(t.id).then(onChanged, onChanged);
           }}
@@ -113,6 +117,17 @@ export function SubtaskRow({
             moveTask(t.id, projectId, sectionId).then(onChanged, onChanged);
           }}
           close={closeMover}
+        />
+      ) : null}
+      {nesting ? (
+        <NestPicker
+          anchor={root}
+          task={t}
+          locations={locations}
+          onPick={(parentId) => {
+            setParent(t.id, parentId).then(onChanged, onChanged);
+          }}
+          close={closeNester}
         />
       ) : null}
     </Fragment>

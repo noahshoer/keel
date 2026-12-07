@@ -281,6 +281,17 @@ pub enum Action {
         /// Whether it completes itself once its sub-tasks are all done.
         enabled: bool,
     },
+    /// Put a task (and its whole sub-tree) under another task, taking that
+    /// task's project and section, or back at the top level where it is.
+    /// Nothing changes when the parent is missing, deleted, the task itself or
+    /// one of its sub-tasks.
+    TaskSetParent {
+        /// The task to move; its sub-tasks go with it.
+        id: Id,
+        /// The new parent; `None` makes it a top-level task.
+        #[serde(default)]
+        parent_id: Option<Id>,
+    },
 }
 
 impl Action {
@@ -297,6 +308,7 @@ impl Action {
             Action::SectionDelete { .. } => "section_delete",
             Action::TaskSetStreak { .. } => "task_set_streak",
             Action::TaskSetDoneWithSubtasks { .. } => "task_set_done_with_subtasks",
+            Action::TaskSetParent { .. } => "task_set_parent",
             Action::LabelAdd { .. } => "label_add",
             Action::LabelUpdate { .. } => "label_update",
             Action::LabelSetColor { .. } => "label_set_color",
@@ -470,6 +482,9 @@ pub fn apply_at<R: Repository>(
             section_id,
         } => {
             move_subtree(repo, &id, &project_id, section_id.as_ref())?;
+        }
+        Action::TaskSetParent { id, parent_id } => {
+            set_parent(repo, &id, parent_id.as_ref())?;
         }
         Action::SectionAdd { project_id, name } => {
             let order = repo.list_sections(&project_id)?.len() as i64;
@@ -987,6 +1002,31 @@ fn move_subtree<R: Repository>(
         t.section_id = section_id.cloned();
         t.updated_at = now;
         repo.upsert_task(&t)?;
+    }
+    Ok(())
+}
+
+/// Re-parents a task (see `Action::TaskSetParent`).
+fn set_parent<R: Repository>(repo: &R, id: &Id, parent_id: Option<&Id>) -> Result<(), RepoError> {
+    let Some(mut task) = repo.get_task(id)? else {
+        return Ok(());
+    };
+    let parent = match parent_id {
+        None => None,
+        Some(p) => {
+            // A loop would cut the whole sub-tree off from every list.
+            let loops = p == id || descendants(repo, id)?.iter().any(|t| &t.id == p);
+            match repo.get_task(p)?.filter(|t| !t.is_deleted) {
+                Some(parent) if !loops => Some(parent),
+                _ => return Ok(()),
+            }
+        }
+    };
+    task.parent_id = parent.as_ref().map(|p| p.id.clone());
+    task.updated_at = Utc::now();
+    repo.upsert_task(&task)?;
+    if let Some(p) = parent {
+        move_subtree(repo, id, &p.project_id, p.section_id.as_ref())?;
     }
     Ok(())
 }

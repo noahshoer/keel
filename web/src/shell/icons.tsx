@@ -37,6 +37,7 @@ import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { Sun } from "@phosphor-icons/react/dist/csr/Sun";
 import { Target } from "@phosphor-icons/react/dist/csr/Target";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { TreeStructure } from "@phosphor-icons/react/dist/csr/TreeStructure";
 import { Warning } from "@phosphor-icons/react/dist/csr/Warning";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
@@ -314,6 +315,9 @@ export function BellSmallIcon() {
   return <Ph icon={Bell} size={12} />;
 }
 
+export function NestIcon() {
+  return <Ph icon={TreeStructure} size={20} />;
+}
 export function SubtaskIcon() {
   return <Ph icon={ArrowBendDownRight} size={18} />;
 }

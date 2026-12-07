@@ -1043,6 +1043,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .row-menu { z-index: 60; width: 240px; min-width: 0; border: 1px solid var(--border); }
 .row-menu .confirm-text { padding: 4px 4px 0; line-height: 1.35; }
 .row-menu .confirm-actions { padding: 0 4px; }
+/* Make sub-task of…: each task's title over where it is. The popover scrolls under its own cap. */
+.popover.nest-picker { width: 300px; max-height: min(360px, 60dvh); overflow-y: auto; }
+.menu-item.nest-choice { flex: none; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding-block: 6px; text-align: left; }
+.nest-choice .menu-label { flex: none; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.nest-place { font-size: calc(12rem / 17); color: var(--muted); }
 /* One menu (step 11): the sidebar's and a task's long press, the page's and the
    task view's •••. MenuList draws its items in `.menu-list`. */
 .action-menu { width: 250px; min-width: 0; border: 1px solid var(--border); transform-origin: top right; }

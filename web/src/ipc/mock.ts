@@ -136,6 +136,18 @@ function apply(a: Action): string | null {
       t.section_id = a.section_id ?? null;
       return null;
     }
+    case "task_set_parent": {
+      const t = find(state.tasks, a.id);
+      t.parent_id = a.parent_id ?? null;
+      if (a.parent_id != null) {
+        const parent = find(state.tasks, a.parent_id);
+        for (const moved of subtree(t.id)) {
+          moved.project_id = parent.project_id;
+          moved.section_id = parent.section_id;
+        }
+      }
+      return null;
+    }
     case "task_complete": {
       for (const t of subtree(find(state.tasks, a.id).id)) {
         t.checked = true;

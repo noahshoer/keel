@@ -1,9 +1,10 @@
 // The task view's ••• menu (the shared menu, MenuList): Streak for a repeating
-// task, "Done with sub-tasks" for one with sub-tasks (a toggle), then Delete.
+// task, "Done with sub-tasks" for one with sub-tasks (a toggle), Make sub-task
+// of…, then Delete.
 // It stays in the view's header, placed under the •••, so it moves with the sheet.
 import { type RefObject, useRef } from "react";
 import { usePlacedPopover } from "../editor/popover";
-import { FireIcon, ListChecksIcon, TrashSmallIcon } from "../shell/icons";
+import { FireIcon, ListChecksIcon, NestIcon, TrashSmallIcon } from "../shell/icons";
 import { useLayer } from "../shell/layers";
 import { MenuList } from "../shell/MenuList";
 import { type MenuAction, when } from "../shell/menu";
@@ -13,6 +14,7 @@ export function MoreMenu({
   onStreak,
   doneWith,
   onDoneWith,
+  onNest,
   onDelete,
   close,
   opener,
@@ -22,6 +24,8 @@ export function MoreMenu({
   /** Whether "Done with sub-tasks" is on; `null` hides it. */
   doneWith: boolean | null;
   onDoneWith: () => void;
+  /** Opens the Make sub-task of… list. */
+  onNest: () => void;
   onDelete: () => void;
   /** Closes it (Tab, Escape). */
   close: () => void;
@@ -41,6 +45,7 @@ export function MoreMenu({
       checked: doneWith === true,
       run: onDoneWith,
     }),
+    { kind: "action", label: "Make sub-task of…", icon: <NestIcon />, run: onNest },
     { kind: "destructive", label: "Delete task", icon: <TrashSmallIcon />, run: onDelete },
   ];
   return (

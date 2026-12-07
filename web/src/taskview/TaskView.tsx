@@ -37,10 +37,12 @@ import {
   completeTask,
   deleteTask,
   setDoneWithSubtasks,
+  setParent,
   uncompleteTask,
 } from "../ipc/actions";
 import { checkLabels } from "../lists/checkName";
 import { CHECK_CLASS } from "../lists/chips";
+import { NestPicker } from "../lists/NestPicker";
 import { PickerHost } from "../sheets/pickerHost";
 import { isTouch } from "../shell/device";
 import { openAndFocus } from "../shell/focus";
@@ -179,6 +181,8 @@ function TaskViewBody({
   const [adding, setAdding] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreButton = useRef<HTMLButtonElement>(null);
+  const [nesting, setNesting] = useState(false);
+  const closeNester = useCallback(() => setNesting(false), []);
   const [open, setOpen] = useState<Pop>(null);
   // On the phone layout a field picker is a sheet over the view, with its own scrim and Escape.
   const sheetOpen = useContext(PickerHost) && open !== null && FIELD_PICKERS.has(open);
@@ -490,6 +494,10 @@ function TaskViewBody({
                   setMoreOpen(false);
                   void settle(setDoneWithSubtasks(id, !task.done_with_subtasks)).then(onChanged);
                 }}
+                onNest={() => {
+                  setMoreOpen(false);
+                  setNesting(true);
+                }}
                 onDelete={() => {
                   setMoreOpen(false);
                   // The reload prunes the stack: this view and any above it close.
@@ -497,6 +505,17 @@ function TaskViewBody({
                 }}
                 close={() => setMoreOpen(false)}
                 opener={moreButton}
+              />
+            ) : null}
+            {nesting ? (
+              <NestPicker
+                anchor={moreButton}
+                task={task}
+                locations={{ projects: loaded.projects, sections: loaded.sections, all: loaded.all }}
+                onPick={(parentId) => {
+                  void settle(setParent(id, parentId)).then(onChanged);
+                }}
+                close={closeNester}
               />
             ) : null}
             {open === "streak-more" ? <StreakPopover task={task} onChanged={onChanged} /> : null}

@@ -41,7 +41,7 @@ function NavProbe() {
   return <output data-testid="nav">{`${nav.stack.join(",")}|${nav.addSub ? "add" : ""}`}</output>;
 }
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <LocationsContext value={{ projects: fx.projects, sections: fx.sections }}>
+  <LocationsContext value={{ projects: fx.projects, sections: fx.sections, all: fx.tasks }}>
     <TaskNavProvider all={fx.tasks}>
       {children}
       <NavProbe />
@@ -563,10 +563,46 @@ it("dragging a task whose menu is open closes the menu", () => {
   expect(taskEl(container)?.classList.contains("lifted")).toBe(false);
 });
 
-it("the menu lists Add sub-task, Move to…, then Delete", () => {
+it("the menu lists Add sub-task, Move to…, Make sub-task of…, then Delete", () => {
   const { container } = renderRow(fixture("t-laundry"));
   press(container);
-  expect(menuLabels()).toEqual(["Add sub-task", "Move to…", "Delete"]);
+  expect(menuLabels()).toEqual(["Add sub-task", "Move to…", "Make sub-task of…", "Delete"]);
+});
+
+const openNester = (container: HTMLElement) => {
+  press(container);
+  fireEvent.click(taskMenu()?.getByText("Make sub-task of…") as HTMLElement);
+  return document.body.querySelector<HTMLElement>(".nest-picker") as HTMLElement;
+};
+
+it("Make sub-task of… finds a task by its title and puts this one under it", async () => {
+  const { container, onChanged } = renderRow(fixture("t-groceries"));
+  const nester = openNester(container);
+  // A top-level task has no parent to leave.
+  expect(within(nester).queryByText("No parent")).toBeNull();
+  fireEvent.change(within(nester).getByRole("searchbox"), { target: { value: "laundry" } });
+  fireEvent.click(within(nester).getByText("Do laundry"));
+  await tick(0);
+  const saved = (await invoke("all_tasks", {})).find((t) => t.id === "t-groceries");
+  expect(saved?.parent_id).toBe("t-laundry");
+  expect(onChanged).toHaveBeenCalled();
+  expect(document.body.querySelector(".nest-picker")).toBeNull();
+});
+
+it("a sub-task's list starts with No parent, which returns it to the top level", async () => {
+  const sub = fixture("t-tickets");
+  const { container } = renderRow(sub);
+  fireEvent.click(within(openNester(container)).getByText("No parent"));
+  await tick(0);
+  const saved = (await invoke("all_tasks", {})).find((t) => t.id === sub.id);
+  expect(saved?.parent_id).toBeNull();
+});
+
+it("a search matching no task says so", () => {
+  const { container } = renderRow(fixture("t-groceries"));
+  const nester = openNester(container);
+  fireEvent.change(within(nester).getByRole("searchbox"), { target: { value: "zzzz" } });
+  expect(within(nester).getByText("No matching tasks")).toBeTruthy();
 });
 
 it("Move to… lists the projects and their sections, with where the task is checked", () => {

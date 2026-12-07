@@ -1,11 +1,11 @@
 // What a long press (or a right click) on a task opens: add a sub-task, its
-// streak when it repeats, Move to…, and Delete last (the shared menu,
+// streak when it repeats, Move to…, Make sub-task of…, and Delete last (the shared menu,
 // MenuList). It opens under the row, or above it near the bottom; the row is
 // lifted out of the dimmed page (`.lifted`).
 
 import type { RefObject } from "react";
 import { AnchoredMenu } from "../shell/AnchoredPopup";
-import { ArrowRightIcon, FireIcon, SubtaskIcon, TrashSmallIcon } from "../shell/icons";
+import { ArrowRightIcon, FireIcon, NestIcon, SubtaskIcon, TrashSmallIcon } from "../shell/icons";
 import { type MenuAction, when } from "../shell/menu";
 
 export function TaskMenu({
@@ -15,6 +15,7 @@ export function TaskMenu({
   onAddSubtask,
   onStreak,
   onMove,
+  onNest,
   onDelete,
   close,
 }: {
@@ -27,6 +28,8 @@ export function TaskMenu({
   onStreak: () => void;
   /** Opens the Move to… list. */
   onMove: (() => void) | undefined;
+  /** Opens the Make sub-task of… list. */
+  onNest: () => void;
   onDelete: () => void;
   /** Must keep its identity. */
   close: () => void;
@@ -49,6 +52,7 @@ export function TaskMenu({
           } satisfies MenuAction,
         ]
       : []),
+    { kind: "action", label: "Make sub-task of…", icon: <NestIcon />, run: choose(onNest) },
     { kind: "destructive", label: "Delete", icon: <TrashSmallIcon />, run: choose(onDelete) },
   ];
   return (
