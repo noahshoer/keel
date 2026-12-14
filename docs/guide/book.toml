@@ -1,0 +1,12 @@
+[book]
+title = "Keel"
+description = "A local-first task app with streaks"
+authors = ["Noah Shoer"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/noahshoer/keel"
+edit-url-template = "https://github.com/noahshoer/keel/edit/main/docs/guide/{path}"
+default-theme = "light"
+preferred-dark-theme = "navy"

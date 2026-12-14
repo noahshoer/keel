@@ -68,6 +68,18 @@ scripts/check-bindings.sh    # if you added or changed a Tauri command
 
 New behaviour gets a failing test first (Rust for data rules, Vitest for screen rules). When adding a Tauri command, follow the checklist in CLAUDE.md ("Conventions").
 
+## Docs
+
+The [documentation site](https://noahshoer.github.io/keel/) is built by `.github/workflows/docs.yml` from `main`. Guide pages are Markdown in `docs/guide/src` (the table of contents is `SUMMARY.md`). To build it locally:
+
+```bash
+cargo install mdbook --version 0.5.4 --locked --root .tools   # once; the version docs.yml uses
+.tools/bin/mdbook build docs/guide        # guide → docs/guide/book (or `serve` to preview)
+cargo doc --no-deps -p keel-core -p keel-storage -p keel-service   # Rust API → target/doc
+```
+
+The site puts `target/doc` under `api/`.
+
 ## Reporting bugs and proposing features
 
 Open an [issue](https://github.com/noahshoer/keel/issues). For a bug include:

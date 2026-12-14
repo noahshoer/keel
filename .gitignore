@@ -30,3 +30,6 @@ diag-logs/
 web/node_modules
 web/dist
 web/src/core/pkg
+
+# Docs build: mdBook (docs/guide)
+docs/guide/book/

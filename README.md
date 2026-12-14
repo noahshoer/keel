@@ -54,7 +54,8 @@ iOS needs a Mac with Xcode; see [docs/notes/build-and-run.md](docs/notes/build-a
 - [ROADMAP.md](ROADMAP.md): direction, and the [Keel roadmap board](https://github.com/users/noahshoer/projects/2) for what's next
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, workflow and checks
 - [CHANGELOG.md](CHANGELOG.md): what changed
-- A user guide and Rust and TypeScript API docs are planned ([#1](https://github.com/noahshoer/keel/issues/1)); links will be added here once published
+- [The Keel guide](https://noahshoer.github.io/keel/): using the app
+- [Rust API](https://noahshoer.github.io/keel/api/keel_core/): `keel-core`, `keel-storage` and `keel-service`
 
 ## Contributing and issues
 

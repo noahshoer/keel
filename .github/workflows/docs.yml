@@ -1,0 +1,79 @@
+name: Docs
+
+# Builds the documentation site and publishes it to GitHub Pages
+# (https://noahshoer.github.io/keel/). Plan: docs/superpowers/plans/2026-12-13-docs-site.md
+#
+#   /      the guide (mdBook, docs/guide)
+#   /api/  rustdoc for keel-core, keel-storage and keel-service
+#
+# Runs on main only, when something the site is built from changes, or by hand.
+# Pages must be set to deploy from GitHub Actions (Settings → Pages → Source).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/guide/**"
+      - "crates/core/**"
+      - "crates/storage/**"
+      - "crates/service/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits rather than cancelling one that's
+# halfway through publishing.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  # Match the local tool (.tools/bin/mdbook).
+  MDBOOK_VERSION: 0.5.4
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: . -> target
+          # Its own cache: this job builds only docs, not CI's steps.
+          key: docs-1
+      # A prebuilt release binary; install-action checks it against the SHA-256
+      # in its own manifest (pinned with the action).
+      - uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2
+        with:
+          tool: mdbook@${{ env.MDBOOK_VERSION }}
+
+      - name: Guide (mdBook)
+        run: mdbook build docs/guide
+
+      # CI's web job already fails on rustdoc warnings; this only publishes.
+      - name: Rust API (rustdoc)
+        run: |
+          cargo doc --no-deps -p keel-core -p keel-storage -p keel-service
+          cp -R target/doc docs/guide/book/api
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: docs/guide/book
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
