@@ -33,3 +33,6 @@ web/src/core/pkg
 
 # Docs build: mdBook (docs/guide)
 docs/guide/book/
+
+# The TypeScript reference build (web: pnpm run docs:api)
+web/docs-api/

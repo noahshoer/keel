@@ -56,6 +56,7 @@ iOS needs a Mac with Xcode; see [docs/notes/build-and-run.md](docs/notes/build-a
 - [CHANGELOG.md](CHANGELOG.md): what changed
 - [The Keel guide](https://noahshoer.github.io/keel/): using the app
 - [Rust API](https://noahshoer.github.io/keel/api/keel_core/): `keel-core`, `keel-storage` and `keel-service`
+- [TypeScript modules](https://noahshoer.github.io/keel/web/): the web UI's gestures, keyboard handling and IPC
 
 ## Contributing and issues
 

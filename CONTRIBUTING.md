@@ -76,9 +76,10 @@ The [documentation site](https://noahshoer.github.io/keel/) is built by `.github
 cargo install mdbook --version 0.5.4 --locked --root .tools   # once; the version docs.yml uses
 .tools/bin/mdbook build docs/guide        # guide → docs/guide/book (or `serve` to preview)
 cargo doc --no-deps -p keel-core -p keel-storage -p keel-service   # Rust API → target/doc
+cd web && pnpm run docs:api && ../.tools/bin/mdbook build api-docs   # TypeScript → web/docs-api/site
 ```
 
-The site puts `target/doc` under `api/`.
+The site puts `target/doc` under `api/` and `web/docs-api/site` under `web/`. The TypeScript reference covers the modules `web/api-docs/entry.ts` re-exports; its pages come from their doc comments.
 
 ## Reporting bugs and proposing features
 

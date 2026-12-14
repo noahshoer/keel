@@ -1,0 +1,15 @@
+# The TypeScript reference, published at /web/ on the docs site. API Documenter
+# writes the pages into docs-api/md (`pnpm run docs:api`); this builds them.
+[book]
+title = "Keel TypeScript reference"
+language = "en"
+src = "../docs-api/md"
+
+[build]
+build-dir = "../docs-api/site"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/noahshoer/keel"
+default-theme = "light"
+preferred-dark-theme = "navy"
