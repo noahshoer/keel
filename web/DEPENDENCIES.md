@@ -61,6 +61,30 @@ Flags: no install scripts and no unusual licences. Four packages have no
 provenance; they are covered by the exceptions below. No ownership changes
 were investigated beyond the maintainer counts above.
 
+## Docs tooling
+
+Added 2026-12-14 for the TypeScript reference on the docs site (`/web/`). Both
+are dev-only and never reach the app bundle. Checked with read-only `npm view`
+queries and the installed `package.json` files.
+
+| Package                   | Version | Published  | Licence | Provenance | Install script | Notes                                                                                   |
+| ------------------------- | ------- | ---------- | ------- | ---------- | -------------- | --------------------------------------------------------------------------------------- |
+| @microsoft/api-extractor  | 7.61.0  | 2026-12-09 | MIT     | no         | no             | Microsoft (Rush Stack). Bundles its own `typescript` 6.0.3; the app's `tsc` stays 7.0.2 |
+| @microsoft/api-documenter | 7.30.22 | 2026-12-09 | MIT     | no         | no             | Microsoft (Rush Stack). Released with api-extractor 7.61.0                              |
+- **Why these versions:** 7.61.0 is the first API Extractor on `minimatch` 11
+  (11.0.10 here), past GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. TypeDoc was
+  tried first and dropped: it needs `minimatch` 10 and TypeScript ≤ 6.
+- **`minimumReleaseAge` exemption:** 7.61.0 was 5 days old when added, so it
+  and the four packages it pins exactly from the same release
+  (`@microsoft/api-extractor-model`, `@rushstack/node-core-library`,
+  `@rushstack/terminal`, `@rushstack/ts-command-line`) are listed by exact
+  version in `minimumReleaseAgeExclude` (Noah, 2026-12-14). Remove those
+  entries after 2026-12-16, when they are old enough on their own.
+- **Transitive count:** 152 → 198 `packages:` entries (46 new, mostly Rush Stack's own dependencies) in `pnpm-lock.yaml`.
+- **Licences outside MIT / Apache / BSD / ISC:** `minimatch` and
+  `@isaacs/nonrecursive-glob-match` are BlueOak-1.0.0, and `argparse` 2.0.1
+  (through `js-yaml`) is Python-2.0. Both are permissive, OSI-approved licences.
+
 ## Provenance exceptions
 
 A package without npm provenance is allowed only if it is listed here with its
@@ -68,6 +92,9 @@ publisher and a reason. Anything else without provenance is rejected.
 - `typescript` (Microsoft): the compiler, a dev-only tool that never ships in
   the app bundle. It is published by Microsoft without registry attestations,
   and there is no alternative compiler.
+- `@microsoft/api-extractor` and `@microsoft/api-documenter` (Microsoft, Rush
+  Stack): dev-only docs tools, published by Microsoft's npm accounts without
+  registry attestations, like `typescript`.
 - `@types/*` (DefinitelyTyped's publishing bot), covered as a group: type
   declarations only, no runtime code, dev-only.
 
