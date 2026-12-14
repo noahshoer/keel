@@ -751,6 +751,16 @@ pub fn completed_on(
     out
 }
 
+/// Whether a task completed on `completed` (the person's calendar day) is
+/// inside a project page's completed list on `today` (issue #47): the list
+/// holds what was completed in the last week: today and the six days before
+/// it, seven calendar days in all. A completion dated after today (a clock
+/// that was wrong) is out.
+pub fn in_completed_week(completed: NaiveDate, today: NaiveDate) -> bool {
+    let first = today - chrono::Duration::days(6);
+    completed >= first && completed <= today
+}
+
 /// A deadline chip turns urgent on the day itself and after.
 pub fn deadline_urgent(deadline: NaiveDate, today: NaiveDate) -> bool {
     deadline <= today
@@ -2314,5 +2324,44 @@ mod completed_on_tests {
         assert_eq!(next.at, vec![at(6, 7)]);
         assert_eq!(DayCompletions::take_last(Some(second)), Some(first.clone()));
         assert_eq!(DayCompletions::take_last(Some(first)), None);
+    }
+}
+
+#[cfg(test)]
+mod completed_week_tests {
+    use super::in_completed_week;
+    use chrono::NaiveDate;
+
+    fn day(d: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 12, d).unwrap()
+    }
+
+    #[test]
+    fn today_and_the_days_just_before_are_in() {
+        assert!(in_completed_week(day(14), day(14)));
+        assert!(in_completed_week(day(13), day(14)));
+        assert!(in_completed_week(day(10), day(14)));
+    }
+
+    #[test]
+    fn older_completions_are_out() {
+        assert!(!in_completed_week(day(1), day(14)));
+        assert!(!in_completed_week(
+            NaiveDate::from_ymd_opt(2026, 11, 14).unwrap(),
+            day(14)
+        ));
+    }
+
+    #[test]
+    fn the_window_is_seven_calendar_days() {
+        // Monday the 14th: Tuesday the 8th is the first day in, Monday the 7th is out.
+        assert!(in_completed_week(day(8), day(14)));
+        assert!(!in_completed_week(day(7), day(14)));
+    }
+
+    #[test]
+    fn a_completion_after_today_is_out() {
+        // A clock that moved backwards, or a completion synced from a device ahead of this one.
+        assert!(!in_completed_week(day(15), day(14)));
     }
 }

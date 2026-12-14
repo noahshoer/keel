@@ -608,7 +608,12 @@ export function MainPane({
                     <span className="muted">{loaded.completed.length}</span>
                   </div>
                   {loaded.completed.length === 0 ? (
-                    <p className="view-sub">No completed tasks here yet.</p>
+                    <p className="view-sub">
+                      {/* A project page lists only the last week (issue #47). */}
+                      {projectId !== null
+                        ? "Nothing completed here in the last week."
+                        : "No completed tasks here yet."}
+                    </p>
                   ) : null}
                   {/* Today lists a repeating task once per completion, each with its own time. */}
                   {loaded.completed.map((task) => (
