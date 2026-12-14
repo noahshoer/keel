@@ -186,9 +186,24 @@ impl AppService {
         Ok(tasks)
     }
 
-    /// A project's completed tasks, newest first.
+    /// A project's tasks completed in the last week, newest first (issue #47).
     pub fn completed_in_project(&self, project_id: &str) -> Result<Vec<Task>, RepoError> {
-        self.completed(|t| t.project_id.as_str() == project_id)
+        self.completed_in_project_at(project_id, today())
+    }
+
+    /// [`AppService::completed_in_project`] with an explicit `today`; the
+    /// window is `views::in_completed_week`, on the person's calendar days.
+    pub fn completed_in_project_at(
+        &self,
+        project_id: &str,
+        today: NaiveDate,
+    ) -> Result<Vec<Task>, RepoError> {
+        self.completed(|t| {
+            t.project_id.as_str() == project_id
+                && t.completed_at.as_ref().is_some_and(|c| {
+                    views::in_completed_week(c.with_timezone(&Local).date_naive(), today)
+                })
+        })
     }
 
     /// Completed tasks carrying the label `name` (case-insensitive), newest first.

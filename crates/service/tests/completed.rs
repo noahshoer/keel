@@ -36,6 +36,20 @@ fn project_completed_newest_first() {
     );
 }
 
+// Issue #47: a project page lists only what was completed in the last week.
+#[test]
+fn project_completed_keeps_only_the_last_week() {
+    let mut f = Fx::new();
+    let inbox = f.inbox.clone();
+    let today = Local::now().date_naive();
+    let done = f.task("done", &inbox, &[]);
+    f.complete_later(&done);
+    let on = |f: &Fx, day| names(f.svc.completed_in_project_at(inbox.as_str(), day).unwrap());
+    assert_eq!(on(&f, today), vec!["done"]);
+    assert_eq!(on(&f, today + Duration::days(3)), vec!["done"]);
+    assert!(on(&f, today + Duration::days(30)).is_empty());
+}
+
 #[test]
 fn label_completed() {
     let mut f = Fx::new();
