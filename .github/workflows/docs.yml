@@ -5,6 +5,8 @@ name: Docs
 #
 #   /      the guide (mdBook, docs/guide)
 #   /api/  rustdoc for keel-core, keel-storage and keel-service
+#   /web/  web/'s interaction modules: tsc (TS 7) emits .d.ts, API Extractor and
+#          API Documenter turn them into Markdown, mdBook builds it (web/api-docs)
 #
 # Runs on main only, when something the site is built from changes, or by hand.
 # Pages must be set to deploy from GitHub Actions (Settings → Pages → Source).
@@ -16,6 +18,10 @@ on:
       - "crates/core/**"
       - "crates/storage/**"
       - "crates/service/**"
+      - "web/src/**"
+      - "web/api-docs/**"
+      - "web/scripts/api-summary.ts"
+      - "web/package.json"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -39,7 +45,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # wasm32 for web-setup and keel-core's wasm bindings, which the documented
+      # modules import types from.
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: . -> target
@@ -50,6 +60,7 @@ jobs:
       - uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2
         with:
           tool: mdbook@${{ env.MDBOOK_VERSION }}
+      - uses: ./.github/actions/web-setup
 
       - name: Guide (mdBook)
         run: mdbook build docs/guide
@@ -59,6 +70,14 @@ jobs:
         run: |
           cargo doc --no-deps -p keel-core -p keel-storage -p keel-service
           cp -R target/doc docs/guide/book/api
+
+      - name: TypeScript reference (API Extractor)
+        working-directory: web
+        run: |
+          pnpm run build:wasm
+          pnpm run docs:api
+          mdbook build api-docs
+          cp -R docs-api/site ../docs/guide/book/web
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
