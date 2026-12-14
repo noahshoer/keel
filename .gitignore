@@ -31,6 +31,5 @@ web/node_modules
 web/dist
 web/src/core/pkg
 
-# Docs builds: mdBook (docs/guide) and TypeDoc (web: pnpm run docs)
+# Docs build: mdBook (docs/guide)
 docs/guide/book/
-web/docs-api/

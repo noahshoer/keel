@@ -55,7 +55,6 @@ cd crates/src-tauri && cargo tauri dev   # desktop, HMR (beforeDevCommand runs p
 cd crates/src-tauri && cargo tauri ios dev   # phone over Wi-Fi, HMR
 cd crates/src-tauri && cargo tauri build --no-bundle --debug   # beforeBuildCommand runs pnpm build
 .tools/bin/mdbook build docs/guide      # guide (pages in docs/guide/src); mdbook 0.5.4 via cargo install --root .tools
-cd web && pnpm run docs                # TypeDoc → web/docs-api (typedoc.json; TypeDoc + TS 6 in web/tools/typedoc)
 ```
 - Tauri's `tauri.conf.json`: `devUrl` `http://localhost:5173`, `beforeDevCommand` `pnpm dev` and `beforeBuildCommand` `pnpm build` (both with cwd `web/`), `frontendDist` `web/dist` (git-ignored, embedded at compile time).
 - App icons come from `crates/src-tauri/icons/keel.svg`: `cd crates/src-tauri && cargo tauri icon icons/keel.svg`. The sidebar logo is `logo()` in `web/src/shell/icons.tsx`; keep the two in sync.

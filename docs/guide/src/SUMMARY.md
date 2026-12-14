@@ -16,4 +16,3 @@
 # Reference
 
 - [Rust API](api.md)
-- [TypeScript modules](web.md)
