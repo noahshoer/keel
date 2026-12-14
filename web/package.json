@@ -15,6 +15,7 @@
     "test": "pnpm run build:wasm && vitest run",
     "build:wasm": "node scripts/build-wasm.ts",
     "check:deps": "node scripts/check-deps.ts",
+    "docs": "pnpm --dir tools/typedoc exec typedoc --options ../../typedoc.json",
     "check": "pnpm run build:wasm && pnpm run typecheck && pnpm run lint && vitest run && pnpm run check:deps"
   },
   "dependencies": {

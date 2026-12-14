@@ -21,3 +21,14 @@ test("flags an unused allowlist entry", () => {
   );
   expect(errors.includes("vite is in deps-allowlist.json but not used")).toBe(true);
 });
+
+test("checks every package against one allowlist", () => {
+  const errors = checkDeps(
+    [{ dependencies: { react: "19.2.0" } }, { devDependencies: { typedoc: "^0.28.0", leftpad: "1.0.0" } }],
+    { react: { reason: "UI" }, typedoc: { reason: "docs" } },
+  );
+  expect(errors).toEqual([
+    "typedoc must be pinned exactly (got ^0.28.0)",
+    "leftpad is not in deps-allowlist.json",
+  ]);
+});

@@ -85,3 +85,24 @@ the old `esbuild` entry was dropped because esbuild is not installed):
 
 Transitive count (`packages:` entries in `pnpm-lock.yaml`): 0 before Task 2
 (empty lockfile), 151 after, for 13 direct dependencies.
+
+## Docs tooling (`tools/typedoc`)
+
+TypeDoc (`pnpm run docs`, config `typedoc.json`) lives in its own workspace
+package, `tools/typedoc`, so it never touches the app's dependencies. TypeDoc
+reads sources through TypeScript's compiler API, which TypeScript 7 doesn't
+ship, and typedoc 0.28 accepts TypeScript up to 6.0 as a peer. In the `web`
+package that peer always resolves to the app's TypeScript 7 (neither
+`overrides` nor `packageExtensions` changes it), so the tool package pins its
+own TypeScript 6. `check:deps` checks both `package.json` files against the
+one allowlist. Because `web/` is now a workspace root, adding a dependency to
+the app takes `pnpm add -w …`.
+
+Checked on 2026-12-14 with read-only `npm view` queries:
+
+| Package    | Version | Published  | Licence    | Provenance | Install script | Notes                                                                                                        |
+| ---------- | ------- | ---------- | ---------- | ---------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
+| typedoc    | 0.28.20 | 2026-07-05 | Apache-2.0 | yes        | no             | 4 maintainers plus a publishing bot. Adds 20 transitive packages (shiki, markdown-it, lunr, minimatch, yaml) |
+| typescript | 6.0.3   | 2026-04-16 | Apache-2.0 | no         | no             | Docs only, in `tools/typedoc`; covered by the `typescript` exception above                                   |
+
+Transitive count after: 174 `packages:` entries (152 before). Vite's optional `yaml` peer now resolves to typedoc's `yaml` in the lockfile; nothing in the app imports it.

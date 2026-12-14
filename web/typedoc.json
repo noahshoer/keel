@@ -1,0 +1,19 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Keel web UI",
+  "entryPoints": [
+    "src/gestures/*.ts",
+    "src/editor/popover.ts",
+    "src/shell/drawerKeyboard.ts",
+    "src/ipc/*.ts",
+    "src/bindings/Commands.ts"
+  ],
+  "exclude": ["**/*.test.ts", "**/*.tsx", "src/core/pkg/**"],
+  "entryPointStrategy": "resolve",
+  "tsconfig": "tsconfig.json",
+  "out": "docs-api",
+  "excludeExternals": true,
+  "excludePrivate": true,
+  "readme": "none",
+  "treatWarningsAsErrors": false
+}

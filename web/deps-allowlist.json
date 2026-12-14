@@ -12,5 +12,6 @@
   "@biomejs/biome": { "reason": "Linter and formatter in one tool" },
   "@types/react": { "reason": "Type definitions for react" },
   "@types/react-dom": { "reason": "Type definitions for react-dom" },
-  "@types/node": { "reason": "Type definitions for Node APIs used by scripts and vite config" }
+  "@types/node": { "reason": "Type definitions for Node APIs used by scripts and vite config" },
+  "typedoc": { "reason": "API docs for the interaction modules (tools/typedoc, pnpm run docs)" }
 }
