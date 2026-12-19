@@ -17,6 +17,11 @@ on:
     branches: [main]
     paths-ignore: *docs-only
   workflow_dispatch:
+    inputs:
+      ios_runner:
+        description: Runner label for the iOS job (empty for the usual choice)
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -77,7 +82,11 @@ jobs:
 
   ios:
     name: iOS (Rust + Swift, unsigned)
-    runs-on: macos-26
+    # macOS arm64 runners are sometimes short, and GitHub cancels a job that
+    # waits ~15 minutes for one. ci-retry.yml then re-runs it, and a re-run
+    # takes the Intel runner, a separate pool: slower, but it starts. A
+    # dispatch can pick the label to check either path.
+    runs-on: ${{ inputs.ios_runner || (github.run_attempt == 1 && 'macos-26' || 'macos-26-intel') }}
     env:
       # Cargo-only builds compile the glass plugin's Swift without Xcode's
       # settings; without this they target an old iOS and every iOS 26 API
@@ -107,17 +116,25 @@ jobs:
       # swift, ibtool), each translated on first launch: minutes per run.
       # Build an arm64 tauri-cli instead, cached per version. It goes in
       # ~/.cargo/bin, which cargo searches before PATH for `cargo tauri`.
+      # On the Intel runner the x86_64 binary is native, so take it as is.
       - name: Cache tauri-cli (arm64)
+        if: runner.arch == 'ARM64'
         id: tauri-cli-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-tauri
           key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI_VERSION }}
       - name: Build tauri-cli (arm64)
-        if: steps.tauri-cli-cache.outputs.cache-hit != 'true'
+        if: runner.arch == 'ARM64' && steps.tauri-cli-cache.outputs.cache-hit != 'true'
         run: cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked --force
       - name: tauri-cli is arm64
+        if: runner.arch == 'ARM64'
         run: file ~/.cargo/bin/cargo-tauri | tee /dev/stderr | grep -q arm64
+      - name: Install tauri-cli (Intel)
+        if: runner.arch != 'ARM64'
+        uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2
+        with:
+          tool: tauri-cli@${{ env.TAURI_CLI_VERSION }}
 
       - uses: ./.github/actions/web-setup
       - name: Build the web UI
