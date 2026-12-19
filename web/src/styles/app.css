@@ -1623,11 +1623,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .check.p1 { --fill: var(--p1); }
 .check.p2 { --fill: var(--p2); }
 .check.p3 { --fill: var(--p3); }
-.task.completing .check { background: var(--fill, var(--accent)); border-color: var(--fill, var(--accent)); color: #fff;
+.task.completing .check, .tv-sub.completing .check { background: var(--fill, var(--accent)); border-color: var(--fill, var(--accent)); color: #fff;
   animation: check-pop .32s cubic-bezier(.3, 1.6, .5, 1); }
-.task.completing .check .icon { opacity: 1; transform: scale(1);
+.task.completing .check .icon, .tv-sub.completing .check .icon { opacity: 1; transform: scale(1);
   transition: opacity .18s .06s, transform .3s .06s cubic-bezier(.3, 1.6, .5, 1); }
-.task.completing .task-content { color: var(--muted); transition: color .3s .1s; }
+.task.completing .task-content, .tv-sub.completing .task-content { color: var(--muted); transition: color .3s .1s; }
 @keyframes check-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.14); } 100% { transform: scale(1); } }
 .task.switch-off { overflow: hidden; transform-origin: center; pointer-events: none;
   animation: tv-off .38s cubic-bezier(.6, .05, .4, 1) forwards, row-collapse .18s ease .2s forwards; }
@@ -1639,6 +1639,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 }
 /* From the row's own height (`markCollapse`), so what's below rises the whole time. */
 @keyframes row-collapse { from { max-height: var(--collapse-from, 400px); } to { max-height: 0; margin-top: 0; margin-bottom: 0; } }
+/* A sub-task in the task view (SubtaskRow) switches off the same way; its
+   padding and minimum height close with it. */
+.tv-sub.switch-off { overflow: hidden; transform-origin: center; pointer-events: none;
+  animation: tv-off .38s cubic-bezier(.6, .05, .4, 1) forwards, sub-collapse .18s ease .2s forwards; }
+@keyframes sub-collapse { from { max-height: var(--collapse-from, 400px); }
+  to { max-height: 0; min-height: 0; padding-top: 0; padding-bottom: 0; } }
 /* A card that goes with its row switches off whole: the row is its head (its
    sub-tasks complete with it) or the only row under a head that's just
    context. A sub-task with others beside it goes alone. */
@@ -1648,8 +1654,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .task-card > .task.switch-off:first-child,
 .task-card > .card-head + .task.switch-off:last-child { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .task.completing .check { animation: none; }
-  .task.switch-off { animation: fade-away .4s ease forwards; }
+  .task.completing .check, .tv-sub.completing .check { animation: none; }
+  .task.switch-off, .tv-sub.switch-off { animation: fade-away .4s ease forwards; }
   .task-card:has(> .task.switch-off:first-child),
   .task-card:has(> .card-head + .task.switch-off:last-child) { animation: fade-away .4s ease forwards; }
   @keyframes fade-away { to { opacity: 0; } }
