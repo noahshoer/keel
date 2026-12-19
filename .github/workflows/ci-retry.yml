@@ -1,0 +1,33 @@
+name: CI retry
+
+# GitHub cancels a hosted job that waits ~15 minutes without a runner, and
+# macOS arm64 runners are sometimes that short, so the iOS job could fail CI
+# without running a step. When a CI run's only failures are such jobs, this
+# re-runs them (the iOS job then takes the Intel runner, see ci.yml), up to
+# three attempts in all, and only for the newest run of its branch.
+# workflow_run runs the copy of this file on main, with main's checkout.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    name: Re-run jobs that got no runner
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts/ci-retry.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Re-run if no runner was found
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: scripts/ci-retry.sh "$RUN_ID"

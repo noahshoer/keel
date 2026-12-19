@@ -16,7 +16,8 @@ runs:
 
     # Project-local wasm-bindgen CLI (web/scripts/build-wasm.ts looks for
     # .tools/bin/wasm-bindgen). The version must equal crates/core-wasm's
-    # `wasm-bindgen = "=X"` pin; the cache key follows that file.
+    # `wasm-bindgen = "=X"` pin; the cache key follows that file, and the
+    # runner's arch (the iOS job runs on arm64 or, on a re-run, Intel Macs).
     - name: Read the pinned wasm-bindgen version
       id: wbg
       shell: bash
@@ -26,7 +27,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .tools
-        key: wasm-bindgen-cli-${{ runner.os }}-${{ steps.wbg.outputs.version }}
+        key: wasm-bindgen-cli-${{ runner.os }}-${{ runner.arch }}-${{ steps.wbg.outputs.version }}
     - name: Install the wasm-bindgen CLI
       if: steps.wbg-cache.outputs.cache-hit != 'true'
       shell: bash
