@@ -36,3 +36,6 @@ docs/guide/book/
 
 # The TypeScript reference build (web: pnpm run docs:api)
 web/docs-api/
+
+# Roadmap board export (scripts/roadmap.sh)
+/roadmap/
