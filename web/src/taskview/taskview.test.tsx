@@ -88,7 +88,7 @@ function Stack({
 // biome-ignore lint/style/useComponentExportOnlyModules: a test harness, never hot-reloaded.
 function Harness({ start, under }: { start: Id[]; under: boolean }) {
   const [reloadKey, setReloadKey] = useState(0);
-  const { loaded } = useLoaded(INBOX, false, reloadKey);
+  const { loaded } = useLoaded(INBOX, null, reloadKey);
   const [first] = useState(start);
   if (loaded === null) return null;
   return (

@@ -3,6 +3,7 @@
 // (crates/ui/src/main.rs `Loaded`).
 import { useEffect, useRef, useState } from "react";
 import type {
+  CompletedRange,
   Filter,
   FilterGroup,
   Label,
@@ -36,6 +37,8 @@ export type Loaded = {
   all: Task[];
   /** Empty unless "Show completed" is on for the view. */
   completed: Task[];
+  /** The ranges the Completed heading's menu offers (keel-core's); fewer than two hides it. */
+  completedRanges: CompletedRange[];
   /** A filter view's lists (one per comma group). */
   filterGroups: FilterGroup[];
   /** Why a saved filter couldn't run. */
@@ -75,22 +78,28 @@ async function viewTasks(
   }
 }
 
-function completedFor(view: View, inbox: Project): Promise<Task[]> {
+type Completed = { tasks: Task[]; ranges: CompletedRange[] };
+
+async function completedFor(view: View, inbox: Project, range: CompletedRange): Promise<Completed> {
   switch (view.kind) {
     case "today":
-      return invoke("completed_today", {});
+      return { tasks: await invoke("completed_today", {}), ranges: [] };
     case "inbox":
-      return invoke("completed_in_project", { project_id: inbox.id });
+      return invoke("completed_in_project", { project_id: inbox.id, range });
     case "project":
-      return invoke("completed_in_project", { project_id: view.id });
+      return invoke("completed_in_project", { project_id: view.id, range });
     case "label":
-      return invoke("completed_with_label", { name: view.name });
+      return invoke("completed_with_label", { name: view.name, range });
     default:
-      return Promise.resolve([]);
+      return { tasks: [], ranges: [] };
   }
 }
 
-export async function loadView(view: View, showCompleted: boolean, today: string): Promise<Loaded> {
+/**
+ * Everything the pane shows for `view`. `completed` is how far back its
+ * completed list reaches, or null while "Show completed" is off.
+ */
+export async function loadView(view: View, completed: CompletedRange | null, today: string): Promise<Loaded> {
   const projects = await invoke("list_projects", {});
   const inbox = projects.find((p) => p.is_inbox);
   if (!inbox) throw "no inbox project";
@@ -104,7 +113,7 @@ export async function loadView(view: View, showCompleted: boolean, today: string
     invoke("all_tasks", {}),
   ]);
   const { tasks, filterGroups, filterError } = await viewTasks(view, inbox, todayTasks, today);
-  const completed = showCompleted ? await completedFor(view, inbox) : [];
+  const done = completed === null ? { tasks: [], ranges: [] } : await completedFor(view, inbox, completed);
   return {
     view,
     projects,
@@ -116,7 +125,8 @@ export async function loadView(view: View, showCompleted: boolean, today: string
     reminders,
     tasks,
     all,
-    completed,
+    completed: done.tasks,
+    completedRanges: done.ranges,
     filterGroups,
     filterError,
   };
@@ -125,15 +135,15 @@ export async function loadView(view: View, showCompleted: boolean, today: string
 type LoadState = { loaded: Loaded | null; error: string | null };
 
 /**
- * Loads `view` again whenever it, `showCompleted` or `reloadKey` changes.
+ * Loads `view` again whenever it, `completed` or `reloadKey` changes.
  * Only the latest request lands: a slow load for an earlier view is dropped.
  * The previous data stays shown until the new one arrives.
  */
 export function useLoaded(
   view: View,
-  showCompleted: boolean,
+  completed: CompletedRange | null,
   reloadKey: number,
-  load: (view: View, showCompleted: boolean, today: string) => Promise<Loaded> = loadView,
+  load: (view: View, completed: CompletedRange | null, today: string) => Promise<Loaded> = loadView,
 ): LoadState {
   const [state, setState] = useState<LoadState>({ loaded: null, error: null });
   const latest = useRef(0);
@@ -141,7 +151,7 @@ export function useLoaded(
     // reloadKey is only a trigger: a bump reloads the same view.
     void reloadKey;
     const mine = ++latest.current;
-    load(view, showCompleted, localToday()).then(
+    load(view, completed, localToday()).then(
       (loaded) => {
         if (latest.current === mine) setState({ loaded, error: null });
       },
@@ -149,6 +159,6 @@ export function useLoaded(
         if (latest.current === mine) setState((s) => ({ loaded: s.loaded, error: String(e) }));
       },
     );
-  }, [view, showCompleted, reloadKey, load]);
+  }, [view, completed, reloadKey, load]);
   return state;
 }

@@ -24,14 +24,16 @@ import { FilterSheet } from "../arrange/FilterSheet";
 import { arrangementOf, hasFilter, hasSort, placeOf } from "../arrange/place";
 import { SortSheet } from "../arrange/SortSheet";
 import { resetSort } from "../arrange/sortEdit";
-import type { Arrangement, Card, Id, Section } from "../bindings";
+import type { Arrangement, Card, CompletedRange, Id, Section } from "../bindings";
 import { localToday } from "../clock";
 import { arrangementSummary, blankValues, filterReading, pageCards } from "../core";
 import { AddTask } from "../editor/AddTask";
 import { arrangeView } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
 import { CardList } from "../lists/CardList";
+import { CompletedRangeMenu } from "../lists/CompletedRangeMenu";
 import { CompletedRow } from "../lists/CompletedRow";
+import { emptyCompletedText } from "../lists/completedRange";
 import { DropZone } from "../lists/DropZone";
 import { EmptyState } from "../lists/EmptyState";
 import { LocationsContext } from "../lists/locations";
@@ -64,6 +66,8 @@ export function MainPane({
   loaded,
   showCompleted,
   onToggleCompleted,
+  completedRange,
+  onCompletedRange,
   tabLayout,
   onBack,
   onOpenSearch,
@@ -78,6 +82,9 @@ export function MainPane({
   loaded: Loaded;
   showCompleted: boolean;
   onToggleCompleted: () => void;
+  /** How far back the completed list reaches (issue #53). */
+  completedRange: CompletedRange;
+  onCompletedRange: (range: CompletedRange) => void;
   /** The phone layout, with the tab bar: no search button in the header (Search is a tab). */
   tabLayout: boolean;
   /** The header's Back, where the page has one (app/tabs.ts `backOf`, or Search on the wider layouts). */
@@ -606,12 +613,17 @@ export function MainPane({
                   <div className="section-title completed-title">
                     Completed
                     <span className="muted">{loaded.completed.length}</span>
+                    <CompletedRangeMenu
+                      range={completedRange}
+                      ranges={loaded.completedRanges}
+                      onPick={onCompletedRange}
+                    />
                   </div>
                   {loaded.completed.length === 0 ? (
                     <p className="view-sub">
-                      {/* A project page lists only the last week (issue #47). */}
-                      {projectId !== null
-                        ? "Nothing completed here in the last week."
+                      {/* Project and label pages list only the range picked (issues #47, #53). */}
+                      {loaded.completedRanges.length > 0
+                        ? emptyCompletedText(completedRange)
                         : "No completed tasks here yet."}
                     </p>
                   ) : null}

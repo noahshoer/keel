@@ -3,7 +3,7 @@ import { useState } from "react";
 import { beforeAll, expect, it, vi } from "vitest";
 import { useLoaded } from "../app/load";
 import type { View } from "../app/view";
-import type { Arrangement, OrderLevel, SortField } from "../bindings";
+import type { Arrangement, CompletedRange, OrderLevel, SortField } from "../bindings";
 import { localToday } from "../clock";
 import * as core from "../core";
 import { TASK_DROP } from "../gestures/drag";
@@ -36,7 +36,8 @@ function Harness({
 }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [completed, setCompleted] = useState(showCompleted);
-  const { loaded } = useLoaded(view, completed, reloadKey);
+  const [range, setRange] = useState<CompletedRange>("Week");
+  const { loaded } = useLoaded(view, completed ? range : null, reloadKey);
   if (loaded === null) return null;
   return (
     <ShowSubtasksContext.Provider value={{ show: showSubtasks, setShow: () => {} }}>
@@ -45,6 +46,8 @@ function Harness({
           loaded={loaded}
           showCompleted={completed}
           onToggleCompleted={() => setCompleted((c) => !c)}
+          completedRange={range}
+          onCompletedRange={setRange}
           tabLayout={tabLayout}
           onBack={null}
           setView={() => {}}
@@ -478,6 +481,25 @@ it("show completed lists the view's completed tasks", async () => {
   await waitFor(() => expect(titles(container)).toContain("Completed"));
   const done = container.querySelector(".task.completed");
   expect(done && within(done as HTMLElement).getByText("Take out the bins")).toBeTruthy();
+});
+
+it("a project page's Completed heading has a menu for how far back it reaches", async () => {
+  const { container } = await show({ kind: "project", id: "p-home", name: "Home" });
+  pick("Show completed");
+  const menu = await screen.findByRole("button", { name: "Completed in, Past week" });
+  fireEvent.click(menu);
+  const items = screen.getAllByRole("menuitemcheckbox").map((i) => i.textContent);
+  expect(items).toEqual(["Past week", "All time"]);
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "All time" }));
+  await screen.findByRole("button", { name: "Completed in, All time" });
+  expect(container.querySelector(".task.completed")).not.toBeNull();
+});
+
+it("Today's Completed heading has no range menu", async () => {
+  const { container } = await show({ kind: "today" });
+  pick("Show completed");
+  await waitFor(() => expect(titles(container)).toContain("Completed"));
+  expect(container.querySelector(".completed-range")).toBeNull();
 });
 
 it("Show completed is a checkbox item in View options that says whether it's on", async () => {

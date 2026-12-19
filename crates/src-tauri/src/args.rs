@@ -6,6 +6,7 @@
 
 use keel_core::commands::Command;
 use keel_core::reminders::ReminderSettings;
+use keel_core::views::CompletedRange;
 use serde::Deserialize;
 
 /// For commands that take nothing; the frontend sends `{ args: {} }`.
@@ -44,12 +45,18 @@ pub struct LabelViewArgs {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct CompletedInProjectArgs {
     pub project_id: String,
+    /// How far back the list reaches (issue #53); the week when left out.
+    #[serde(default)]
+    pub range: CompletedRange,
 }
 
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct CompletedWithLabelArgs {
     pub name: String,
+    /// How far back the list reaches (issue #53); the week when left out.
+    #[serde(default)]
+    pub range: CompletedRange,
 }
 
 #[derive(Debug, Deserialize)]

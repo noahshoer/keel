@@ -8,6 +8,7 @@
 import { isArranged, samePlace } from "../arrange/place";
 import type {
   Action,
+  CompletedList,
   Due,
   DueEdit,
   Filter,
@@ -60,6 +61,10 @@ const open = (t: Task) => !t.checked && !t.is_deleted;
 const byId = (ids: readonly string[]): Task[] => ids.flatMap((id) => state.tasks.filter((t) => t.id === id));
 const openById = (ids: readonly string[]): Task[] => byId(ids).filter(open);
 const done = (): Task[] => state.tasks.filter((t) => t.checked && live(t));
+const completedList = (tasks: Task[]): CompletedList => ({
+  tasks,
+  ranges: tasks.length > 0 ? ["Week", "All"] : ["Week"],
+});
 
 function find<T extends { id: string; is_deleted: boolean }>(rows: T[], id: string): T {
   const row = rows.find((r) => r.id === id && !r.is_deleted);
@@ -296,8 +301,10 @@ const handlers: Handlers = {
   list_labels: async (): Promise<Label[]> => alive(state.labels),
   label_view: async ({ name }) => openById(fx.viewIds.label[name] ?? []),
   completed_today: async () => done(),
-  completed_in_project: async ({ project_id }) => done().filter((t) => t.project_id === project_id),
-  completed_with_label: async ({ name }) => done().filter((t) => t.labels.includes(name)),
+  // The mock keeps no dates to cut by: every range lists them all, and the menu offers the week and all time.
+  completed_in_project: async ({ project_id }) =>
+    completedList(done().filter((t) => t.project_id === project_id)),
+  completed_with_label: async ({ name }) => completedList(done().filter((t) => t.labels.includes(name))),
   list_sections: async ({ project_id }): Promise<Section[]> =>
     alive(state.sections).filter((s) => s.project_id === project_id),
   list_arrangements: async (): Promise<PlacedArrangement[]> => structuredClone(state.arrangements),

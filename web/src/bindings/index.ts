@@ -14,6 +14,8 @@ export type * from "./CheckFilterArgs";
 export type * from "./Command";
 export type * from "./Commands";
 export type * from "./CompletedInProjectArgs";
+export type * from "./CompletedList";
+export type * from "./CompletedRange";
 export type * from "./CompletedWithLabelArgs";
 export type * from "./DateGroup";
 export type * from "./DateGroupMode";

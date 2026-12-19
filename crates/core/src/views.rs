@@ -761,6 +761,79 @@ pub fn in_completed_week(completed: NaiveDate, today: NaiveDate) -> bool {
     completed >= first && completed <= today
 }
 
+/// How far back a page's completed list reaches (issue #53), picked from the
+/// menu on its Completed heading. A page opens on [`CompletedRange::Week`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub enum CompletedRange {
+    /// Today and the six days before ([`in_completed_week`]).
+    #[default]
+    Week,
+    /// Today back to the same day a month ago, that day left out
+    /// (19 Dec reaches back to 20 Nov).
+    Month,
+    /// The same for three months (19 Dec reaches back to 20 Sep).
+    ThreeMonths,
+    /// Every completion.
+    All,
+}
+
+impl CompletedRange {
+    /// Every range, shortest first: the order the menu lists them in.
+    pub const ALL: [CompletedRange; 4] = [
+        CompletedRange::Week,
+        CompletedRange::Month,
+        CompletedRange::ThreeMonths,
+        CompletedRange::All,
+    ];
+
+    /// Whether a task completed on `completed` (the person's calendar day)
+    /// is inside this range on `today`. A completion dated after today (a
+    /// clock that was wrong) is in only for [`CompletedRange::All`].
+    pub fn contains(self, completed: NaiveDate, today: NaiveDate) -> bool {
+        let months = match self {
+            CompletedRange::Week => return in_completed_week(completed, today),
+            CompletedRange::All => return true,
+            CompletedRange::Month => 1,
+            CompletedRange::ThreeMonths => 3,
+        };
+        // A month back from 31 March is the last day of February.
+        let before = today
+            .checked_sub_months(chrono::Months::new(months))
+            .unwrap_or(NaiveDate::MIN);
+        completed > before && completed <= today
+    }
+}
+
+/// The ranges a page's menu offers, given the days its tasks were completed
+/// on (issue #53): the week always, then each longer range only when it
+/// shows more than the one listed before it. Just the week means there is
+/// nothing older, and the page shows no menu.
+pub fn completed_ranges(completed: &[NaiveDate], today: NaiveDate) -> Vec<CompletedRange> {
+    let count = |r: CompletedRange| completed.iter().filter(|d| r.contains(**d, today)).count();
+    let mut out = vec![CompletedRange::Week];
+    let mut shown = count(CompletedRange::Week);
+    for r in &CompletedRange::ALL[1..] {
+        let n = count(*r);
+        if n > shown {
+            out.push(*r);
+            shown = n;
+        }
+    }
+    out
+}
+
+/// A page's completed list for one [`CompletedRange`] (issue #53): its tasks,
+/// newest first, and the ranges its menu offers ([`completed_ranges`]).
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct CompletedList {
+    /// The tasks completed inside the range, newest first.
+    pub tasks: Vec<Task>,
+    /// The ranges the menu offers; just the week hides it.
+    pub ranges: Vec<CompletedRange>,
+}
+
 /// A deadline chip turns urgent on the day itself and after.
 pub fn deadline_urgent(deadline: NaiveDate, today: NaiveDate) -> bool {
     deadline <= today
@@ -2363,5 +2436,96 @@ mod completed_week_tests {
     fn a_completion_after_today_is_out() {
         // A clock that moved backwards, or a completion synced from a device ahead of this one.
         assert!(!in_completed_week(day(15), day(14)));
+    }
+}
+
+#[cfg(test)]
+mod completed_range_tests {
+    use super::{completed_ranges, CompletedRange};
+    use chrono::NaiveDate;
+
+    fn d(m: u32, day: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, m, day).unwrap()
+    }
+
+    #[test]
+    fn week_is_the_last_seven_days() {
+        assert!(CompletedRange::Week.contains(d(12, 13), d(12, 19)));
+        assert!(!CompletedRange::Week.contains(d(12, 12), d(12, 19)));
+        assert_eq!(CompletedRange::default(), CompletedRange::Week);
+    }
+
+    #[test]
+    fn month_reaches_back_to_the_day_after_the_same_date() {
+        assert!(CompletedRange::Month.contains(d(12, 19), d(12, 19)));
+        assert!(CompletedRange::Month.contains(d(11, 20), d(12, 19)));
+        assert!(!CompletedRange::Month.contains(d(11, 19), d(12, 19)));
+    }
+
+    #[test]
+    fn a_month_back_from_the_31st_is_the_end_of_the_shorter_month() {
+        // 31 March: a month back is 28 February, so 1 March is the first day in.
+        assert!(CompletedRange::Month.contains(d(3, 1), d(3, 31)));
+        assert!(!CompletedRange::Month.contains(d(2, 28), d(3, 31)));
+    }
+
+    #[test]
+    fn three_months_reaches_back_three_months() {
+        assert!(CompletedRange::ThreeMonths.contains(d(9, 20), d(12, 19)));
+        assert!(!CompletedRange::ThreeMonths.contains(d(9, 19), d(12, 19)));
+    }
+
+    #[test]
+    fn all_holds_everything() {
+        assert!(CompletedRange::All.contains(NaiveDate::MIN, d(12, 19)));
+        assert!(CompletedRange::All.contains(d(12, 20), d(12, 19)));
+    }
+
+    #[test]
+    fn after_today_is_out_of_the_dated_ranges() {
+        for r in [
+            CompletedRange::Week,
+            CompletedRange::Month,
+            CompletedRange::ThreeMonths,
+        ] {
+            assert!(!r.contains(d(12, 20), d(12, 19)), "{r:?}");
+        }
+    }
+
+    #[test]
+    fn nothing_older_than_a_week_offers_only_the_week() {
+        let today = d(12, 19);
+        assert_eq!(completed_ranges(&[], today), vec![CompletedRange::Week]);
+        assert_eq!(
+            completed_ranges(&[d(12, 18), d(12, 13)], today),
+            vec![CompletedRange::Week]
+        );
+    }
+
+    #[test]
+    fn a_range_is_offered_only_when_it_shows_more() {
+        let today = d(12, 19);
+        use CompletedRange::*;
+        // Three weeks ago: the month shows it, so 3 months and all add nothing.
+        assert_eq!(completed_ranges(&[d(11, 28)], today), vec![Week, Month]);
+        // Last year: only "all" reaches it.
+        assert_eq!(
+            completed_ranges(
+                &[d(12, 18), NaiveDate::from_ymd_opt(2025, 1, 2).unwrap()],
+                today
+            ),
+            vec![Week, All]
+        );
+        assert_eq!(
+            completed_ranges(
+                &[
+                    d(11, 28),
+                    d(10, 1),
+                    NaiveDate::from_ymd_opt(2024, 1, 1).unwrap()
+                ],
+                today
+            ),
+            vec![Week, Month, ThreeMonths, All]
+        );
     }
 }

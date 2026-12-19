@@ -1,5 +1,6 @@
 use chrono::{Duration, Local};
 use keel_core::ids::Id;
+use keel_core::views::CompletedRange;
 
 mod common;
 use common::{Fx, NewTask};
@@ -31,7 +32,12 @@ fn project_completed_newest_first() {
     f.complete_later(&a);
     f.complete_later(&c);
     assert_eq!(
-        names(f.svc.completed_in_project(inbox.as_str()).unwrap()),
+        names(
+            f.svc
+                .completed_in_project(inbox.as_str(), CompletedRange::Week)
+                .unwrap()
+                .tasks
+        ),
         vec!["c", "a"]
     );
 }
@@ -44,10 +50,60 @@ fn project_completed_keeps_only_the_last_week() {
     let today = Local::now().date_naive();
     let done = f.task("done", &inbox, &[]);
     f.complete_later(&done);
-    let on = |f: &Fx, day| names(f.svc.completed_in_project_at(inbox.as_str(), day).unwrap());
+    let on = |f: &Fx, day| {
+        names(
+            f.svc
+                .completed_in_project_at(inbox.as_str(), CompletedRange::Week, day)
+                .unwrap()
+                .tasks,
+        )
+    };
     assert_eq!(on(&f, today), vec!["done"]);
     assert_eq!(on(&f, today + Duration::days(3)), vec!["done"]);
     assert!(on(&f, today + Duration::days(30)).is_empty());
+}
+
+// Issue #53: a longer range shows older completions, and the menu offers it.
+#[test]
+fn project_completed_range_reaches_further_back() {
+    let mut f = Fx::new();
+    let inbox = f.inbox.clone();
+    let today = Local::now().date_naive();
+    let done = f.task("done", &inbox, &[]);
+    f.complete_later(&done);
+    let later = today + Duration::days(20);
+    let on = |f: &Fx, range| {
+        f.svc
+            .completed_in_project_at(inbox.as_str(), range, later)
+            .unwrap()
+    };
+    assert!(on(&f, CompletedRange::Week).tasks.is_empty());
+    assert_eq!(names(on(&f, CompletedRange::Month).tasks), vec!["done"]);
+    assert_eq!(names(on(&f, CompletedRange::All).tasks), vec!["done"]);
+    assert_eq!(
+        on(&f, CompletedRange::Week).ranges,
+        vec![CompletedRange::Week, CompletedRange::Month]
+    );
+    // On the day itself nothing is older than the week: no menu.
+    let now = f
+        .svc
+        .completed_in_project_at(inbox.as_str(), CompletedRange::Week, today)
+        .unwrap();
+    assert_eq!(now.ranges, vec![CompletedRange::Week]);
+}
+
+// Issue #53: label pages get the same window.
+#[test]
+fn label_completed_keeps_only_the_range() {
+    let mut f = Fx::new();
+    let inbox = f.inbox.clone();
+    let today = Local::now().date_naive();
+    let x = f.task("x", &inbox, &["home"]);
+    f.complete_later(&x);
+    let later = today + Duration::days(20);
+    let on = |f: &Fx, range| f.svc.completed_with_label_at("home", range, later).unwrap();
+    assert!(on(&f, CompletedRange::Week).tasks.is_empty());
+    assert_eq!(names(on(&f, CompletedRange::Month).tasks), vec!["x"]);
 }
 
 #[test]
@@ -60,7 +116,12 @@ fn label_completed() {
     f.task("z-open", &inbox, &["home"]);
     f.complete_later(&x);
     f.complete_later(&y);
-    let mut got = names(f.svc.completed_with_label("HOME").unwrap());
+    let mut got = names(
+        f.svc
+            .completed_with_label("HOME", CompletedRange::Week)
+            .unwrap()
+            .tasks,
+    );
     got.sort();
     assert_eq!(got, vec!["x", "y"]);
 }
