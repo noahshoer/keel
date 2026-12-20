@@ -154,7 +154,11 @@ export function App() {
         },
         cancel: () => {
           const from = draggedFrom.current;
-          if (from === null) return;
+          if (from === null) {
+            // Nowhere to go back to: never leave the dragged copy over the page.
+            for (const g of document.querySelectorAll(".view-ghost")) g.remove();
+            return;
+          }
           panGhost.current = "cancel";
           // The page was never left on screen: when it lands again it doesn't slide in.
           if (landedView.current === null || !sameView(landedView.current, from)) renamedTo.current = from;
@@ -243,8 +247,10 @@ export function App() {
           for (const g of document.querySelectorAll(".view-ghost")) g.remove();
         });
       } else if (panGhost.current === "drag" && (from === null || !sameView(landed, from))) {
+        // The page behind has landed, but the finger may still be down: `draggedFrom` stays for a
+        // let-go-short `cancel` (forgetting it here left the copy on screen for good, over a page
+        // it hid: the app looked frozen). The next drag's `leave` replaces it.
         panGhost.current = null;
-        draggedFrom.current = null;
       }
       if (pushDrag.current === "cancel" && landed.kind !== "search") {
         pushDrag.current = null;

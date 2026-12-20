@@ -286,6 +286,38 @@ describe("swipes on the phone layout", () => {
       setWidth(1024);
     }
   });
+
+  it("a drag back let go short, after the page behind has landed, brings the page back and drops its copy", async () => {
+    setWidth(390);
+    stubMediaLive({ wide: false });
+    try {
+      const { container } = render(<App />);
+      await screen.findByText("Do laundry");
+      const tabs = screen.getByRole("navigation", { name: "Tabs" });
+      fireEvent.click(within(tabs).getByRole("button", { name: "Browse" }));
+      await waitFor(() => expect(title(container)).toBe("Browse"));
+      fireEvent.click(within(container.querySelector(".sidebar.browse") as HTMLElement).getByText("Home"));
+      await waitFor(() => expect(title(container)).toBe("Home"));
+      const main = container.querySelector(".main") as HTMLElement;
+      act(() => {
+        touch("touchstart", main, 40, 300, 0);
+        touch("touchmove", main, 70, 302, 10);
+      });
+      // The page behind loads under the copy while the finger is still down.
+      await waitFor(() => expect(title(container)).toBe("Browse"));
+      expect(document.querySelector(".view-ghost.dragging")).not.toBeNull();
+      // A slow finger that rests before lifting: not a flick, not far enough.
+      act(() => {
+        touch("touchmove", main, 72, 302, 1000);
+        touch("touchend", main, 72, 302, 1100);
+      });
+      await waitFor(() => expect(title(container)).toBe("Home"));
+      await waitFor(() => expect(document.querySelector(".view-ghost")).toBeNull());
+    } finally {
+      vi.unstubAllGlobals();
+      setWidth(1024);
+    }
+  });
 });
 
 it("the page holds still while a field on Browse has focus", async () => {
