@@ -1582,7 +1582,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
      like the search beside it. */
   .view-head { flex-wrap: wrap; row-gap: 0; }
   .view-head .view-title { order: 1; flex-basis: 100%; }
-  .back-btn { margin-right: auto; }
+  /* The arrow's own edge lines up with the title's: the margin takes back the gap after the empty
+     .head-row, the button's padding and the caret's blank side (CaretLeft starts at x 68 of 256). */
+  .view-head { --back-pull: calc(12px + 5px + 24px * 68 / 256); }
+  .view-head .back-btn { margin-left: calc(var(--back-pull) * -1); margin-right: auto; }
   .head-row { display: block; width: 0; height: 44px; }
   /* A tab's first page has no button on the left: its icons keep to the right. */
   .view-head { justify-content: flex-end; }
@@ -1777,7 +1780,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
        up (round), not every frame: each width change makes useTitleFit cut the words again. Narrowed,
        it keeps to the left edge, not the end the header's rows are justified to. */
     max-width: calc(100% - round(var(--title-move, 0), 1) * var(--title-trim, 0px)); margin-right: auto; }
-  .view-head:has(.back-btn) { --title-shift: 36px; }
+  /* Collapsed, the title keeps the same gap after the arrow. A plain length, since headScroll.ts reads it
+     as a number: 36px less the 17.375px the arrow moved left (--back-pull's 23.375px over the old 6px). */
+  .view-head:has(.back-btn) { --title-shift: 18.625px; }
   .list-body { padding-top: var(--head-h); }
 }
 
