@@ -50,9 +50,20 @@ describe("the phone header without the menu button", () => {
 
   it("the collapsed title moves beside Back only where there is one", () => {
     const shift = decls.filter((d) => d.prop === "--title-shift");
-    expect(shift.map((d) => [d.selector, d.value])).toEqual([[".view-head:has(.back-btn)", "36px"]]);
+    expect(shift.map((d) => [d.selector, d.value])).toEqual([[".view-head:has(.back-btn)", "18.625px"]]);
     const title = decls.find((d) => d.selector === ".view-head .view-title" && d.prop === "translate");
     expect(title?.value).toContain("var(--title-shift, 0px)");
+  });
+
+  it("Back's arrow starts where the title does", () => {
+    // The header's 12px gap after the empty top row, the button's 5px padding and the caret's
+    // blank side (CaretLeft starts at x 68 of 256, drawn at 24px).
+    const pull = decls.find((d) => d.selector === ".view-head" && d.prop === "--back-pull");
+    expect(pull?.value).toBe("calc(12px + 5px + 24px * 68 / 256)");
+    const back = decls.find((d) => d.selector === ".view-head .back-btn" && d.prop === "margin-left");
+    expect(back?.value).toBe("calc(var(--back-pull) * -1)");
+    // The collapsed title keeps its old gap after the arrow: 36px less how far the arrow moved (23.375px over the old 6px).
+    expect(36 - (12 + 5 + (24 * 68) / 256 - 6)).toBe(18.625);
   });
 
   it("there is no menu button left to style", () => {
