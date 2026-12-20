@@ -6,7 +6,7 @@
 // animation (`TaskRow`, completion.ts): the circle fills with the Keel mark,
 // then, unless completed sub-tasks are shown, the row switches off and the
 // rows below close the gap; only then is the task completed.
-import { Fragment, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Id, SubtaskLine } from "../bindings";
 import { ROW_PRESS } from "../gestures/long-press";
 import { completeTask, deleteTask, moveTask, setParent, uncompleteTask } from "../ipc/actions";
@@ -51,7 +51,9 @@ export function SubtaskRow({
   const closeMenu = useCallback(() => setMenu(false), []);
   const closeMover = useCallback(() => setMoving(false), []);
   const closeNester = useCallback(() => setNesting(false), []);
-  useEffect(() => {
+  // In the commit, not after paint: a long press on a row already on screen
+  // must find its listener, even before React gets to the passive effects.
+  useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
     const open = () => setMenu(true);
