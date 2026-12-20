@@ -36,8 +36,8 @@ use keel_core::settings::{MenuKind, ReminderMenus, SettingChoice, SettingMenu};
 use keel_core::suggest::{Suggestion, Suggestions};
 use keel_core::task_view::{Field, FieldLayout, Missing, MissingPill, ParentChoice, TaskDetail};
 use keel_core::views::{
-    Card, CardMode, CardRow, DateGroup, DateGroupMode, DueBucket, LabelChoice, LabelGroup,
-    Progress, ProjectCount, SidebarCounts,
+    Card, CardMode, CardRow, CompletedList, CompletedRange, DateGroup, DateGroupMode, DueBucket,
+    LabelChoice, LabelGroup, Progress, ProjectCount, SidebarCounts,
 };
 use ts_rs::TS;
 
@@ -115,6 +115,8 @@ fn bindings_cover_ipc_types() {
         LabelGroup,
         ProjectCount,
         SidebarCounts,
+        CompletedRange,
+        CompletedList,
         DeleteTarget,
         DeleteQuestion,
         PageKind,

@@ -8,6 +8,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -109,7 +110,8 @@ export function TaskRow({
   const closeMenu = useCallback(() => setMenu(false), []);
   const closeMover = useCallback(() => setMoving(false), []);
   const closeNester = useCallback(() => setNesting(false), []);
-  useEffect(() => {
+  // In the commit, so a long press on a row already on screen finds it (see SubtaskRow).
+  useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
     const open = () => setMenu(true);

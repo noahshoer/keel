@@ -965,6 +965,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* The phone header's empty top row (MainPane): only on the phone layout. */
 .head-row { display: none; }
 .back-btn svg { width: 24px; height: 24px; }
+.completed-range { display: inline-flex; align-items: center; gap: 4px; align-self: center; margin-left: auto;
+  border: none; background: var(--icon-hover); color: var(--text); cursor: pointer; font: inherit;
+  font-size: calc(13rem / 17); font-weight: 500; padding: 4px 10px; min-height: 28px; border-radius: var(--r-full); }
+@media (hover: hover) { .completed-range:hover { background: var(--hover); } }
 .view-toggle { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; cursor: pointer;
   color: var(--muted); font-size: calc(13rem / 17); padding: 6px 10px; border-radius: var(--r-full); }
 @media (hover: hover) { .view-toggle:hover { background: var(--icon-hover); color: var(--text); } }

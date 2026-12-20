@@ -17,7 +17,7 @@ use keel_core::reminders::{self, PlannedReminder, ReminderSettings};
 use keel_core::repository::{RepoError, Repository};
 use keel_core::search::{self, SearchResults, SearchScope};
 use keel_core::streak;
-use keel_core::views;
+use keel_core::views::{self, CompletedList, CompletedRange};
 use keel_storage::SqliteRepo;
 
 const REMINDER_SETTINGS_KEY: &str = "reminders";
@@ -186,29 +186,73 @@ impl AppService {
         Ok(tasks)
     }
 
-    /// A project's tasks completed in the last week, newest first (issue #47).
-    pub fn completed_in_project(&self, project_id: &str) -> Result<Vec<Task>, RepoError> {
-        self.completed_in_project_at(project_id, today())
+    /// A project's completed tasks inside `range`, newest first (issues #47,
+    /// #53), with the ranges its menu offers.
+    pub fn completed_in_project(
+        &self,
+        project_id: &str,
+        range: CompletedRange,
+    ) -> Result<CompletedList, RepoError> {
+        self.completed_in_project_at(project_id, range, today())
     }
 
     /// [`AppService::completed_in_project`] with an explicit `today`; the
-    /// window is `views::in_completed_week`, on the person's calendar days.
+    /// window is `CompletedRange::contains`, on the person's calendar days.
     pub fn completed_in_project_at(
         &self,
         project_id: &str,
+        range: CompletedRange,
         today: NaiveDate,
-    ) -> Result<Vec<Task>, RepoError> {
-        self.completed(|t| {
-            t.project_id.as_str() == project_id
-                && t.completed_at.as_ref().is_some_and(|c| {
-                    views::in_completed_week(c.with_timezone(&Local).date_naive(), today)
-                })
-        })
+    ) -> Result<CompletedList, RepoError> {
+        self.completed_list(|t| t.project_id.as_str() == project_id, range, today)
     }
 
-    /// Completed tasks carrying the label `name` (case-insensitive), newest first.
-    pub fn completed_with_label(&self, name: &str) -> Result<Vec<Task>, RepoError> {
-        self.completed(|t| t.labels.iter().any(|l| l.eq_ignore_ascii_case(name)))
+    /// Completed tasks carrying the label `name` (case-insensitive) inside
+    /// `range`, newest first, with the ranges its menu offers (issue #53).
+    pub fn completed_with_label(
+        &self,
+        name: &str,
+        range: CompletedRange,
+    ) -> Result<CompletedList, RepoError> {
+        self.completed_with_label_at(name, range, today())
+    }
+
+    /// [`AppService::completed_with_label`] with an explicit `today`.
+    pub fn completed_with_label_at(
+        &self,
+        name: &str,
+        range: CompletedRange,
+        today: NaiveDate,
+    ) -> Result<CompletedList, RepoError> {
+        self.completed_list(
+            |t| t.labels.iter().any(|l| l.eq_ignore_ascii_case(name)),
+            range,
+            today,
+        )
+    }
+
+    /// The completed tasks matching `keep` inside `range` on `today`, and
+    /// the ranges worth offering for them (`views::completed_ranges`). A
+    /// completion's day is its local calendar day; one with no time shows
+    /// only under `CompletedRange::All`.
+    fn completed_list(
+        &self,
+        keep: impl Fn(&Task) -> bool,
+        range: CompletedRange,
+        today: NaiveDate,
+    ) -> Result<CompletedList, RepoError> {
+        let day = |t: &Task| t.completed_at.map(|c| c.with_timezone(&Local).date_naive());
+        let all = self.completed(keep)?;
+        let days: Vec<NaiveDate> = all.iter().filter_map(day).collect();
+        let ranges = views::completed_ranges(&days, today);
+        let tasks = all
+            .into_iter()
+            .filter(|t| match day(t) {
+                Some(d) => range.contains(d, today),
+                None => range == CompletedRange::All,
+            })
+            .collect();
+        Ok(CompletedList { tasks, ranges })
     }
 
     /// Tasks completed on today's local calendar day, newest first.

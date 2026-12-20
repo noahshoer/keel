@@ -106,6 +106,7 @@ mod ts {
     use keel_core::model::{Filter, Label, Project, Reminder, Section, Task};
     use keel_core::reminders::{PlannedReminder, ReminderSettings};
     use keel_core::search::SearchResults;
+    use keel_core::views::CompletedList;
     use keel_lib::args::*;
     use ts_rs::TS;
 
@@ -190,8 +191,8 @@ mod ts {
             list_labels => NoArgs => Vec<Label>,
             label_view => LabelViewArgs => Vec<Task>,
             completed_today => NoArgs => Vec<Task>,
-            completed_in_project => CompletedInProjectArgs => Vec<Task>,
-            completed_with_label => CompletedWithLabelArgs => Vec<Task>,
+            completed_in_project => CompletedInProjectArgs => CompletedList,
+            completed_with_label => CompletedWithLabelArgs => CompletedList,
             list_sections => ListSectionsArgs => Vec<Section>,
             list_filters => NoArgs => Vec<Filter>,
             list_arrangements => NoArgs => Vec<PlacedArrangement>,

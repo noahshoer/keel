@@ -3,13 +3,14 @@
 // bar on the phone layout (HIG step 14; the sidebar from 701 px up), the
 // Search and Browse push / pop motion, and the task view's sheet.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { SearchScope } from "../bindings";
+import type { CompletedRange, SearchScope } from "../bindings";
 import { localToday } from "../clock";
 import { installDrag } from "../gestures/drag";
 import { installLongPress } from "../gestures/long-press";
 import { installSheet } from "../gestures/sheet";
 import { backSwipe, searchSwipe } from "../gestures/sheet-rules";
 import { installSwipe } from "../gestures/swipe";
+import { DEFAULT_RANGE } from "../lists/completedRange";
 import { CompletionIconContext, savedIcon } from "../lists/completion";
 import { ShowSubtasksContext, savedShowSubtasks } from "../lists/showSubtasks";
 import { ghost, ghostGo } from "../screens/ghost";
@@ -42,12 +43,14 @@ import {
   viewExists,
   wideView,
 } from "./tabs";
-import { type Motion, sameView, searchScopeFor, type View, viewKey, viewMotion } from "./view";
+import { type Motion, sameView, searchScopeFor, type View, viewKey, viewMotion, viewPlace } from "./view";
 
 export function App() {
   const [view, setViewState] = useState<View>({ kind: "today" });
   const [reloadKey, setReloadKey] = useState(0);
   const [showCompleted, setShowCompleted] = useState(false);
+  // How far back a page's completed list reaches; each page opens on the week (issue #53).
+  const [completedRange, setCompletedRange] = useState<CompletedRange>(DEFAULT_RANGE);
   const tabLayout = useTabLayout();
   // The wide layouts have no Browse page: widening on it shows Today.
   if (!tabLayout && wideView(view) !== view) setViewState(wideView(view));
@@ -71,7 +74,7 @@ export function App() {
     applyTheme(theme);
     underPage.current?.sync();
   }, [theme]);
-  const { loaded, error } = useLoaded(view, showCompleted, reloadKey);
+  const { loaded, error } = useLoaded(view, showCompleted ? completedRange : null, reloadKey);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   // Today and Upcoming depend on the date: reload when it rolls over.
   useEffect(() => watchDayChange(reload), [reload]);
@@ -128,6 +131,7 @@ export function App() {
     const before = requested.current;
     if (before !== v) {
       requested.current = v;
+      if (viewPlace(before) !== viewPlace(v)) setCompletedRange(DEFAULT_RANGE);
       const motion = viewMotion(before, v);
       if (motion !== "fade" && panGhost.current === null) ghost(motion);
     }
@@ -321,6 +325,8 @@ export function App() {
           loaded={held.page ?? loaded}
           showCompleted={showCompleted}
           onToggleCompleted={() => setShowCompleted((c) => !c)}
+          completedRange={completedRange}
+          onCompletedRange={setCompletedRange}
           tabLayout={tabLayout}
           onBack={back === null ? null : () => setView(back)}
           onOpenSearch={openSearch}

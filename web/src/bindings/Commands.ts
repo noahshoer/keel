@@ -3,6 +3,7 @@
 import type { ApplyResult } from "./ApplyResult";
 import type { CheckFilterArgs } from "./CheckFilterArgs";
 import type { CompletedInProjectArgs } from "./CompletedInProjectArgs";
+import type { CompletedList } from "./CompletedList";
 import type { CompletedWithLabelArgs } from "./CompletedWithLabelArgs";
 import type { DiagLogArgs } from "./DiagLogArgs";
 import type { DispatchArgs } from "./DispatchArgs";
@@ -42,8 +43,8 @@ export interface Commands {
   list_labels: { args: NoArgs; ret: Array<Label> };
   label_view: { args: LabelViewArgs; ret: Array<Task> };
   completed_today: { args: NoArgs; ret: Array<Task> };
-  completed_in_project: { args: CompletedInProjectArgs; ret: Array<Task> };
-  completed_with_label: { args: CompletedWithLabelArgs; ret: Array<Task> };
+  completed_in_project: { args: CompletedInProjectArgs; ret: CompletedList };
+  completed_with_label: { args: CompletedWithLabelArgs; ret: CompletedList };
   list_sections: { args: ListSectionsArgs; ret: Array<Section> };
   list_filters: { args: NoArgs; ret: Array<Filter> };
   list_arrangements: { args: NoArgs; ret: Array<PlacedArrangement> };

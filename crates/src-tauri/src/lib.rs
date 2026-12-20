@@ -13,6 +13,7 @@ use keel_core::import::todoist::ImportSummary;
 use keel_core::model::{Filter, Label, Project, Reminder, Section, Task};
 use keel_core::reminders::{PlannedReminder, ReminderSettings};
 use keel_core::search::SearchResults;
+use keel_core::views::CompletedList;
 use keel_service::AppService;
 use tauri_plugin_notification::NotificationExt;
 
@@ -91,9 +92,9 @@ fn completed_today(
 fn completed_in_project(
     args: CompletedInProjectArgs,
     state: tauri::State<'_, AppService>,
-) -> Result<Vec<Task>, String> {
+) -> Result<CompletedList, String> {
     state
-        .completed_in_project(&args.project_id)
+        .completed_in_project(&args.project_id, args.range)
         .map_err(|e| e.to_string())
 }
 
@@ -101,9 +102,9 @@ fn completed_in_project(
 fn completed_with_label(
     args: CompletedWithLabelArgs,
     state: tauri::State<'_, AppService>,
-) -> Result<Vec<Task>, String> {
+) -> Result<CompletedList, String> {
     state
-        .completed_with_label(&args.name)
+        .completed_with_label(&args.name, args.range)
         .map_err(|e| e.to_string())
 }
 
