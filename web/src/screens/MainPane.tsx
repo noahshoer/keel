@@ -108,6 +108,8 @@ export function MainPane({
   const heldTitle = useHeldText(viewTitle(view));
   const fullTitle = heldTitle.text;
   const title = useTitleFit(fullTitle);
+  // On the phone the page's large title is the first thing in the list, and scrolls with it (headScroll.ts).
+  const largeTitle = useTitleFit<HTMLDivElement>(fullTitle);
   const head = useRef<HTMLDivElement>(null);
   const listScroll = useRef<HTMLDivElement>(null);
   const place = viewPlace(view);
@@ -466,6 +468,12 @@ export function MainPane({
             >
               {title.text}
             </h1>
+            {/* Today's date stays with its small title in the top bar (phone only, app.css). */}
+            {view.kind === "today" && subtitle ? (
+              <p className="head-sub" aria-hidden="true">
+                {subtitle}
+              </p>
+            ) : null}
             {editing ? (
               <PageEdit
                 editing={editing}
@@ -580,6 +588,9 @@ export function MainPane({
           <div ref={listScroll} className={search && !tabLayout ? "list-scroll" : "list-scroll fab-room"}>
             {/* Keyed by the view, so a view lands as it is: only later changes animate (lists/presence.ts). */}
             <div key={viewKey(view)} className="list-body">
+              <div ref={largeTitle.ref} className="large-title" aria-hidden="true">
+                {largeTitle.text}
+              </div>
               {editing?.kind === "filter" ? (
                 <div ref={setQuerySlot} className="view-edit-query" />
               ) : subtitle ? (

@@ -819,12 +819,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 
 /* Completed tasks + sidebar management */
 /* The header stays put, even while the list bounces, because it sits outside
-   the scroller. The list slides under it into a fade that grows with the scroll
-   (--list-fade, headScroll.ts). */
+   the scroller. Once the list starts going under it, a fade comes on below it
+   (data-list-under, headScroll.ts). */
 .view-head { position: relative; z-index: 5; flex: none; width: 100%; max-width: 820px; margin: 0 auto; padding: 40px 48px 0;
   background: var(--page-bg); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .view-head::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 96px;
-  pointer-events: none; transform-origin: top; transform: scaleY(var(--list-fade, 0));
+  pointer-events: none; transform-origin: top; transform: scaleY(0); transition: transform .2s ease-out;
   /* Solid at first, so text is gone before the header's edge cuts it, then a
      smoothstep, so the fade has no visible start, end or steps. */
   background: linear-gradient(
@@ -837,6 +837,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
     color-mix(in srgb, var(--page-bg) 14%, transparent) 80%,
     color-mix(in srgb, var(--page-bg) 4%, transparent) 90%,
     transparent); }
+.view-head[data-list-under="true"]::after { transform: scaleY(1); }
+@media (prefers-reduced-motion: reduce) { .view-head::after { transition: none; } }
+/* The phone's large title, in the list (below); not drawn elsewhere, where the header holds the title. */
+.large-title { display: none; }
+/* Today's date under the phone's small title (below). */
+.head-sub { display: none; }
 /* iPhone: native glass buttons float over the header (menu left, search
    right) and the list (+ bottom right); keep their spots clear. */
 .native-glass .menu-btn { display: none; }
@@ -1761,34 +1767,37 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   /* The Repeat menu's calendar has compact rows too (RepeatCalendar). */
   .repeat-preview .cal-day { width: 36px; height: 36px; }
 }
-/* The phone's header: as the list scrolls, the title rides up into the top row
-   at 20px (20/34 of its size), beside Back where there is one (a page opened
-   from Browse) and before the icons, and the header
-   shrinks with it. It lies over the list, so the list never resizes under a
-   finger. --head-collapse and --title-move come from headScroll.ts, whose distance
-   is --title-row. Dynamic Type: the row is as tall for the title as 42px is for
-   34px, and headScroll.ts measures the title for --title-lift (how far it rises)
-   and --title-scale-to (its size in the top row); the fallbacks are the default. */
+/* The phone's header, as iOS draws large titles (docs/superpowers/plans/2026-12-21-apple-title-scroll.md).
+   The header is the top bar alone and lies over the list. The page's large title is the first thing
+   in the list, so it scrolls with the list, frame for frame, and goes under the bar. Once it has gone
+   (data-title-under, headScroll.ts), the small title fades in at the bar's middle. The large title's
+   row is as tall for it as 42px is for 34px (Dynamic Type), which is where the list started before. */
 @media (max-width: 700px) and (pointer: coarse) {
-  .content { --title-row: calc(min(34rem / 17, 40px) * 42 / 34); --head-top: calc(10px + env(safe-area-inset-top) + 44px); --head-h: calc(var(--head-top) + var(--title-row)); }
-  .view-head { position: absolute; top: 0; left: 0; right: 0; max-width: none; align-content: flex-start;
-    height: calc(var(--head-top) + var(--title-row) * (1 - var(--head-collapse, 0))); }
-  .view-head .view-title { will-change: translate, scale;
-    transform-origin: left top; translate: calc(var(--title-move, 0) * var(--title-shift, 0px)) calc(var(--title-move, 0) * var(--title-lift, 34px) * -1);
-    scale: calc(1 - var(--title-move, 0) * (1 - var(--title-scale-to, 0.5882)));
-    /* Collapsed, it ends 8px before the first icon (headScroll.ts titleTrim). It narrows once, halfway
-       up (round), not every frame: each width change makes useTitleFit cut the words again. Narrowed,
-       it keeps to the left edge, not the end the header's rows are justified to. */
-    max-width: calc(100% - round(var(--title-move, 0), 1) * var(--title-trim, 0px)); margin-right: auto; }
-  /* Collapsed, the title keeps the same gap after the arrow. A plain length, since headScroll.ts reads it
-     as a number: 36px less the 17.375px the arrow moved left (--back-pull's 23.375px over the old 6px). */
-  .view-head:has(.back-btn) { --title-shift: 18.625px; }
-  .list-body { padding-top: var(--head-h); }
+  .content { --title-row: calc(min(34rem / 17, 40px) * 42 / 34); --head-top: calc(10px + env(safe-area-inset-top) + 44px); }
+  .view-head { position: absolute; top: 0; left: 0; right: 0; max-width: none; align-content: flex-start; min-height: var(--head-top); }
+  .large-title { display: block; height: var(--title-row); margin: 0; font-size: min(34rem / 17, 40px); line-height: calc(40 / 34);
+    font-weight: 700; letter-spacing: -0.02em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  /* The small title: centered in the top row, clear of the buttons either side (Back; up to two icons). */
+  .view-head .view-title:not(.view-title-edit) { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; translate: -50% 0;
+    width: max-content; max-width: calc(100% - 2 * 108px); margin: 0; font-size: min(17rem / 17, 22px); line-height: calc(44 / 17);
+    font-weight: 650; letter-spacing: -0.01em; opacity: 0; transition: opacity .2s ease-out; pointer-events: none; }
+  /* Today: its date goes under the small title, which moves up to make room. */
+  .view-head:has(.head-sub) .view-title:not(.view-title-edit) { top: calc(10px + env(safe-area-inset-top) + 2px); line-height: calc(24 / 17); }
+  .view-head .head-sub { display: block; position: absolute; top: calc(10px + env(safe-area-inset-top) + 26px); left: 50%; translate: -50% 0;
+    margin: 0; white-space: nowrap; color: var(--muted); font-size: min(12rem / 17, 20px); line-height: calc(16 / 12);
+    opacity: 0; transition: opacity .2s ease-out; pointer-events: none; }
+  .view-head[data-title-under="true"] :is(.view-title, .head-sub) { opacity: 1; }
+  /* Editing goes to the top first: the field takes the large title's place, under the top row. */
+  .content:has(.view-title-edit) .large-title { visibility: hidden; }
+  .list-body { padding-top: var(--head-top); }
+}
+@media (max-width: 700px) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  .view-head :is(.view-title, .head-sub) { transition: none; }
 }
 
 /* A page with no line under its title (a project, the Inbox, a label) starts its tasks (or its empty state) as far below the
    title as Today's date line leaves them (.view-sub's margin), not right against it: on the phone since step 4, at every width since step 15. */
-.list-body > :is(.task-card, [data-drop-zone], .presence):first-child { margin-top: 12px; }
+.list-body > :is(.task-card, [data-drop-zone], .presence):first-child, .list-body > .large-title:first-child + :is(.task-card, [data-drop-zone], .presence) { margin-top: 12px; }
 
 /* Arranged pages (filter and sort): a sub-heading under a title line, and the empty filter. */
 .arrange-sub { display: inline-flex; align-items: center; gap: 4px; font-size: min(12.5rem / 17, 22px); font-weight: 600;

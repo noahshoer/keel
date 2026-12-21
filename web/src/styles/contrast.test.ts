@@ -306,30 +306,48 @@ describe("phone tap targets", () => {
 });
 
 describe("the view header", () => {
-  it("has a fade below it that grows with the list's scroll", () => {
+  const phone = () => css.slice(css.indexOf("/* The phone's header, as iOS draws large titles"));
+
+  it("has a fade below it that comes on once the list goes under it", () => {
     expect(css).toMatch(/\.view-head::after \{[^}]*linear-gradient\(\s*var\(--page-bg\) 14%,/);
-    expect(css).toMatch(
-      /\.view-head::after \{[^}]*transform-origin: top; transform: scaleY\(var\(--list-fade, 0\)\)/,
+    expect(css).toMatch(/\.view-head::after \{[^}]*transform: scaleY\(0\); transition: transform \.2s/);
+    expect(css).toContain('.view-head[data-list-under="true"]::after { transform: scaleY(1); }');
+  });
+
+  it("is never moved frame by frame or by a scroll-linked animation", () => {
+    expect(css).not.toContain("animation-timeline");
+    expect(css).not.toMatch(/--(head-collapse|title-move|list-fade)/);
+  });
+
+  it("on the phone, is the top bar alone, over the list; the large title starts the list", () => {
+    expect(phone()).toMatch(/\.view-head \{[^}]*position: absolute;/);
+    expect(phone()).toMatch(/\.list-body \{ padding-top: var\(--head-top\); \}/);
+    expect(phone()).toMatch(/\.large-title \{ display: block; height: var\(--title-row\);/);
+    expect(css).toContain(".large-title { display: none; }");
+  });
+
+  it("a page with no line under its title starts its tasks 12px below it, the large title too", () => {
+    expect(css).toContain(
+      ".list-body > :is(.task-card, [data-drop-zone], .presence):first-child, .list-body > .large-title:first-child + :is(.task-card, [data-drop-zone], .presence) { margin-top: 12px; }",
     );
   });
 
-  it("is moved frame by frame from script, on its own layer, with no transitions to restart", () => {
-    const phone = css.slice(css.indexOf("@media (max-width: 700px) and (pointer: coarse)"));
-    expect(phone).toMatch(/\.view-head \.view-title \{[^}]*will-change: translate, scale;/);
-    expect(phone).not.toMatch(/\.view-head[^{]*\{[^}]*transition:/);
-    expect(css).not.toMatch(/\.view-head::after \{[^}]*transition:/);
+  it("Today's date sits under the small title and fades with it, and is only drawn on the phone", () => {
+    expect(css).toContain(".head-sub { display: none; }");
+    expect(phone()).toMatch(
+      /\.view-head \.head-sub \{ display: block;[^}]*opacity: 0; transition: opacity \.2s/,
+    );
+    expect(phone()).toContain(
+      '.view-head[data-title-under="true"] :is(.view-title, .head-sub) { opacity: 1; }',
+    );
   });
 
-  it("doesn't use a scroll-linked animation, which iOS doesn't draw at rest", () => {
-    expect(css).not.toContain("animation-timeline");
-  });
-
-  it("on the phone, shrinks over the list instead of resizing it", () => {
-    const phone = css.slice(css.indexOf("@media (max-width: 700px) and (pointer: coarse)"));
-    expect(phone).toMatch(/\.view-head \{[^}]*position: absolute;/);
-    expect(phone).toMatch(/\.list-body \{ padding-top: var\(--head-h\); \}/);
-    expect(phone).toMatch(
-      /\.view-head \.view-title \{[^}]*scale: calc\(1 - var\(--title-move, 0\) \* \(1 - var\(--title-scale-to, 0\.5882\)\)\)/,
+  it("on the phone, the small title fades in once the large title is under the bar", () => {
+    expect(phone()).toMatch(
+      /\.view-head \.view-title:not\(\.view-title-edit\) \{[^}]*opacity: 0; transition: opacity \.2s/,
+    );
+    expect(phone()).toContain(
+      '.view-head[data-title-under="true"] :is(.view-title, .head-sub) { opacity: 1; }',
     );
   });
 });
