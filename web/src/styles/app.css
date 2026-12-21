@@ -1790,7 +1790,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 
 /* A page with no line under its title (a project, the Inbox, a label) starts its tasks (or its empty state) as far below the
    title as Today's date line leaves them (.view-sub's margin), not right against it: on the phone since step 4, at every width since step 15. */
-.list-body > :is(.task-card, [data-drop-zone], .presence):first-child { margin-top: 12px; }
+.list-body > :is(.task-card, [data-drop-zone], .presence):first-child, .list-body > .large-title:first-child + :is(.task-card, [data-drop-zone], .presence) { margin-top: 12px; }
 
 /* Arranged pages (filter and sort): a sub-heading under a title line, and the empty filter. */
 .arrange-sub { display: inline-flex; align-items: center; gap: 4px; font-size: min(12.5rem / 17, 22px); font-weight: 600;

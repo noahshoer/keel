@@ -326,6 +326,12 @@ describe("the view header", () => {
     expect(css).toContain(".large-title { display: none; }");
   });
 
+  it("a page with no line under its title starts its tasks 12px below it, the large title too", () => {
+    expect(css).toContain(
+      ".list-body > :is(.task-card, [data-drop-zone], .presence):first-child, .list-body > .large-title:first-child + :is(.task-card, [data-drop-zone], .presence) { margin-top: 12px; }",
+    );
+  });
+
   it("on the phone, the small title fades in once the large title is under the bar", () => {
     expect(phone()).toMatch(
       /\.view-head \.view-title:not\(\.view-title-edit\) \{[^}]*opacity: 0; transition: opacity \.2s/,
