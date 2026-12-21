@@ -1,6 +1,7 @@
-// The collapsing header's edge cases: names beside the icons (the first two
-// projects there are, opened from Browse), the date line at rest, Search, and
-// switching views while scrolled.
+// The phone header as iOS draws large titles (docs/superpowers/plans/2026-12-21-apple-title-scroll.md):
+// the large title at the top of the list, and once it's under the top bar, the small title centered
+// in it, clear of the buttons. Pages: Today, the first two projects on Browse (names beside icons),
+// Search, and switching views while scrolled.
 // Screenshots: today@6, long@10, word@14, search@18, switched@23.
 const tab = (name) => [...document.querySelectorAll('.tab-btn')].find((b) => b.textContent.includes(name));
 // A tab by name, or the nth project on Browse.
@@ -11,39 +12,36 @@ const open = async (which) => {
   document.querySelectorAll('.sidebar.browse [data-menu-id^="project:"]')[which]?.click();
   await sleep(1200);
 };
-const content = () => document.querySelector('.content');
+const head = () => document.querySelector('main.main .view-head');
+const list = () => document.querySelector('main.main .list-scroll');
 const report = (at) => {
-  const t = document.querySelector('main.main .view-title').getBoundingClientRect();
-  // The first icon after the title (Back is before it).
-  const icon = [...document.querySelectorAll('main.main .view-head > button:not(.back-btn)')]
-    .map((b) => b.getBoundingClientRect())
-    .reduce((a, b) => (b.left < a.left ? b : a), { left: Infinity });
-  const l = document.querySelector('.list-scroll');
-  check(`${at}: "${document.querySelector('.view-title').textContent}" right ${Math.round(t.right)}, icons at ${Math.round(icon.left)}, clear ${t.right <= icon.left}, scrollTop ${l.scrollTop}, collapse ${document.querySelector('.view-head').style.getPropertyValue('--head-collapse')}, head ${document.querySelector('.view-head').offsetHeight}`);
+  const small = head().querySelector('.view-title');
+  const t = small.getBoundingClientRect();
+  const large = list().querySelector('.large-title')?.getBoundingClientRect();
+  const sides = [...head().querySelectorAll(':scope > button')].filter((b) => b.offsetParent !== null).map((b) => b.getBoundingClientRect());
+  const clear = sides.every((b) => b.right <= t.left || b.left >= t.right);
+  check(`${at}: "${small.textContent}" small ${Math.round(t.left)}..${Math.round(t.right)} opacity ${getComputedStyle(small).opacity}, clear of buttons ${clear}, large top ${large && Math.round(large.top)} (bar ends ${Math.round(head().getBoundingClientRect().bottom)}), scrollTop ${list().scrollTop}, title under ${head().dataset.titleUnder}, list under ${head().dataset.listUnder}`);
 };
 await sleep(1000);
 report('today at rest');
 await sleep(2000);
 await open(0);
-document.querySelector('.view-head').style.setProperty('--title-move', '1');
-await sleep(300);
-report('first project, collapsed');
-await sleep(1700);
-document.querySelector('.view-head').style.removeProperty('--title-move');
+list().scrollTop = 120;
+await sleep(500);
+report('first project, scrolled');
+await sleep(1500);
 await open(1);
-document.querySelector('.view-head').style.setProperty('--title-move', '1');
-await sleep(300);
-report('second project, collapsed');
+list().scrollTop = 120;
+await sleep(500);
+report('second project, scrolled');
 await sleep(1500);
 document.querySelector('.tab-search').click();
 await sleep(1500);
-const h = document.querySelector('.view-head').getBoundingClientRect();
-const sub = document.querySelector('.list-body').firstElementChild?.getBoundingClientRect();
-check(`search: head ${Math.round(h.height)} tall, first item at ${sub && Math.round(sub.top)}, title row ${getComputedStyle(content()).getPropertyValue('--title-row')}`);
+report('search');
 await sleep(1500);
 await open('Today');
 await open(0);
-document.querySelector('.list-scroll').scrollTop = 400;
+list().scrollTop = 400;
 await sleep(300);
 report('scrolled');
 await open('Today');

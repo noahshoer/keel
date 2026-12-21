@@ -523,11 +523,20 @@ it("a different view opens at the top with the full title", async () => {
   const list = container.querySelector(".list-scroll") as HTMLElement;
   const head = container.querySelector(".view-head") as HTMLElement;
   list.scrollTop = 400;
-  head.style.setProperty("--list-fade", "1");
+  head.setAttribute("data-list-under", "true");
   rerender(<Harness view={{ kind: "inbox" }} />);
   await waitFor(() => expect(container.querySelector(".view-title")?.textContent).toBe("Inbox"));
   expect(list.scrollTop).toBe(0);
-  expect(head.style.getPropertyValue("--list-fade")).toBe("0");
+  expect(head.getAttribute("data-list-under")).toBe("false");
+});
+
+it("draws the large title at the top of the list, hidden from screen readers (the header's is the heading)", async () => {
+  const { container } = await show({ kind: "inbox" });
+  const large = container.querySelector(".list-body > .large-title") as HTMLElement;
+  expect(large.textContent).toBe("Inbox");
+  expect(large.getAttribute("aria-hidden")).toBe("true");
+  expect(container.querySelector(".list-body")?.firstElementChild).toBe(large);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Inbox");
 });
 
 it("the same view reloading keeps its place", async () => {
@@ -945,7 +954,10 @@ it("a filter shows its chip and tints View options; clearing keeps the sort", as
   expect(isSet("Filter")).toBe(true);
   expect(isSet("Sort")).toBe(true);
   expect(viewButton().classList.contains("on")).toBe(true);
-  expect(container.querySelector(".list-body")?.firstElementChild?.className).toBe("arrange-bar");
+  // First under the large title.
+  expect(container.querySelector(".list-body > .large-title")?.nextElementSibling?.className).toBe(
+    "arrange-bar",
+  );
   fireEvent.click(screen.getByLabelText("Clear filter"));
   await waitFor(() => expect(screen.queryByLabelText("Clear filter")).toBeNull());
   expect(screen.getByLabelText("Reset sort")).not.toBeNull();

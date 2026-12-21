@@ -24,11 +24,13 @@ function measure(el: HTMLElement, name: string): string {
   return text;
 }
 
-export function useTitleFit(name: string): {
-  ref: RefObject<HTMLHeadingElement | null>;
+export function useTitleFit<T extends HTMLElement = HTMLHeadingElement>(
+  name: string,
+): {
+  ref: RefObject<T | null>;
   text: string;
 } {
-  const ref = useRef<HTMLHeadingElement>(null);
+  const ref = useRef<T>(null);
   const [fit, setFit] = useState<{ name: string; text: string } | null>(null);
 
   useLayoutEffect(() => {

@@ -127,7 +127,7 @@ await check(`menu button expanded: ${menuButton?.getAttribute('aria-expanded')};
 menuButton?.click();
 await sleep(600);
 
-// 8. Collapsed, by scrolling the long list.
+// 8. Scrolled down the long list: the large title under the bar, the small one in it.
 await until(35);
 const list = q('main.main .list-scroll');
 list.scrollTop = 600;
@@ -135,7 +135,7 @@ await sleep(1200);
 const t = q('main.main .view-title').getBoundingClientRect();
 const icons = [...head().querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.classList.contains('back-btn'));
 const firstIcon = Math.min(...icons.map((b) => b.getBoundingClientRect().left));
-await check(`collapsed: collapse ${head().style.getPropertyValue('--head-collapse')}, title ${Math.round(t.left)}..${Math.round(t.right)} (text ${q('main.main .view-title').scrollWidth > q('main.main .view-title').clientWidth ? 'truncated' : 'whole'}), first icon at ${Math.round(firstIcon)}, clear ${t.right <= firstIcon}, head ${box(head())}`);
+await check(`collapsed: title under ${head().dataset.titleUnder}, title ${Math.round(t.left)}..${Math.round(t.right)} (text ${q('main.main .view-title').scrollWidth > q('main.main .view-title').clientWidth ? 'truncated' : 'whole'}), first icon at ${Math.round(firstIcon)}, clear ${t.right <= firstIcon}, head ${box(head())}`);
 await hold('collapsed');
 
 // 9. A label.
