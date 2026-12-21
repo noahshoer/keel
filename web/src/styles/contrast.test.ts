@@ -332,11 +332,23 @@ describe("the view header", () => {
     );
   });
 
+  it("Today's date sits under the small title and fades with it, and is only drawn on the phone", () => {
+    expect(css).toContain(".head-sub { display: none; }");
+    expect(phone()).toMatch(
+      /\.view-head \.head-sub \{ display: block;[^}]*opacity: 0; transition: opacity \.2s/,
+    );
+    expect(phone()).toContain(
+      '.view-head[data-title-under="true"] :is(.view-title, .head-sub) { opacity: 1; }',
+    );
+  });
+
   it("on the phone, the small title fades in once the large title is under the bar", () => {
     expect(phone()).toMatch(
       /\.view-head \.view-title:not\(\.view-title-edit\) \{[^}]*opacity: 0; transition: opacity \.2s/,
     );
-    expect(phone()).toContain('.view-head[data-title-under="true"] .view-title { opacity: 1; }');
+    expect(phone()).toContain(
+      '.view-head[data-title-under="true"] :is(.view-title, .head-sub) { opacity: 1; }',
+    );
   });
 });
 

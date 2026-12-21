@@ -468,6 +468,12 @@ export function MainPane({
             >
               {title.text}
             </h1>
+            {/* Today's date stays with its small title in the top bar (phone only, app.css). */}
+            {view.kind === "today" && subtitle ? (
+              <p className="head-sub" aria-hidden="true">
+                {subtitle}
+              </p>
+            ) : null}
             {editing ? (
               <PageEdit
                 editing={editing}

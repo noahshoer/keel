@@ -841,6 +841,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 @media (prefers-reduced-motion: reduce) { .view-head::after { transition: none; } }
 /* The phone's large title, in the list (below); not drawn elsewhere, where the header holds the title. */
 .large-title { display: none; }
+/* Today's date under the phone's small title (below). */
+.head-sub { display: none; }
 /* iPhone: native glass buttons float over the header (menu left, search
    right) and the list (+ bottom right); keep their spots clear. */
 .native-glass .menu-btn { display: none; }
@@ -1779,13 +1781,18 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .view-head .view-title:not(.view-title-edit) { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; translate: -50% 0;
     width: max-content; max-width: calc(100% - 2 * 108px); margin: 0; font-size: min(17rem / 17, 22px); line-height: calc(44 / 17);
     font-weight: 650; letter-spacing: -0.01em; opacity: 0; transition: opacity .2s ease-out; pointer-events: none; }
-  .view-head[data-title-under="true"] .view-title { opacity: 1; }
+  /* Today: its date goes under the small title, which moves up to make room. */
+  .view-head:has(.head-sub) .view-title:not(.view-title-edit) { top: calc(10px + env(safe-area-inset-top) + 2px); line-height: calc(24 / 17); }
+  .view-head .head-sub { display: block; position: absolute; top: calc(10px + env(safe-area-inset-top) + 26px); left: 50%; translate: -50% 0;
+    margin: 0; white-space: nowrap; color: var(--muted); font-size: min(12rem / 17, 20px); line-height: calc(16 / 12);
+    opacity: 0; transition: opacity .2s ease-out; pointer-events: none; }
+  .view-head[data-title-under="true"] :is(.view-title, .head-sub) { opacity: 1; }
   /* Editing goes to the top first: the field takes the large title's place, under the top row. */
   .content:has(.view-title-edit) .large-title { visibility: hidden; }
   .list-body { padding-top: var(--head-top); }
 }
 @media (max-width: 700px) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
-  .view-head .view-title { transition: none; }
+  .view-head :is(.view-title, .head-sub) { transition: none; }
 }
 
 /* A page with no line under its title (a project, the Inbox, a label) starts its tasks (or its empty state) as far below the

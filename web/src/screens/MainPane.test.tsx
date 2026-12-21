@@ -530,6 +530,16 @@ it("a different view opens at the top with the full title", async () => {
   expect(head.getAttribute("data-list-under")).toBe("false");
 });
 
+it("Today's top bar carries its date under the small title; other pages' don't", async () => {
+  const today = await show({ kind: "today" });
+  const sub = today.container.querySelector(".view-head > .head-sub") as HTMLElement;
+  expect(sub.textContent).toBe(today.container.querySelector(".list-body .view-sub")?.textContent);
+  expect(sub.getAttribute("aria-hidden")).toBe("true");
+  today.unmount();
+  const inbox = await show({ kind: "inbox" });
+  expect(inbox.container.querySelector(".head-sub")).toBeNull();
+});
+
 it("draws the large title at the top of the list, hidden from screen readers (the header's is the heading)", async () => {
   const { container } = await show({ kind: "inbox" });
   const large = container.querySelector(".list-body > .large-title") as HTMLElement;
