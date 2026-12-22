@@ -21,7 +21,7 @@ Tap a task to open its view. On iPhone it's a sheet from the bottom; in a deskto
   - **Streak**, on a repeating task (see [Streaks](streaks.md)).
   - **Done with sub-tasks**, once the task has sub-tasks (see below).
   - **Make sub-task of…**
-  - **Delete task**. Deleting a task also deletes its sub-tasks.
+  - **Delete task**. Deleting a task also deletes its sub-tasks. An **Undo** button shows at the bottom for a few seconds, and brings back the task with its sub-tasks, streak and reminders.
 
 On iPhone, swipe down on the sheet's header or tap outside it to close it.
 

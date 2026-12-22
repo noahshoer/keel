@@ -27,6 +27,21 @@ pub struct ApplyResult {
     /// Parents a sub-task's completion completed with it, nearest first.
     #[serde(default)]
     pub auto_completed: Vec<Id>,
+    /// What a `TaskDelete` removed, for `TaskRestore` to bring back; empty
+    /// after any other command.
+    #[serde(default)]
+    pub deleted: Deleted,
+}
+
+/// The rows one `TaskDelete` removed. Anything already deleted before it isn't
+/// listed, so an undo doesn't bring that back too.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct Deleted {
+    /// The task and its sub-tasks, each parent before its children.
+    pub task_ids: Vec<Id>,
+    /// Their reminders.
+    pub reminder_ids: Vec<Id>,
 }
 
 /// A single mutation. Carries a client `uuid` (idempotency) and, for creates,
@@ -293,6 +308,16 @@ pub enum Action {
         #[serde(default)]
         parent_id: Option<Id>,
     },
+    /// Undo a `TaskDelete`: bring back the tasks and reminders it removed
+    /// (`ApplyResult::deleted`) as they were, streaks included. A task whose
+    /// project, section or parent has been deleted since comes back in the
+    /// Inbox, outside any section, or at the top level.
+    TaskRestore {
+        /// The deleted tasks, each parent before its children.
+        task_ids: Vec<Id>,
+        /// The deleted reminders.
+        reminder_ids: Vec<Id>,
+    },
 }
 
 impl Action {
@@ -303,6 +328,7 @@ impl Action {
             Action::TaskComplete { .. } => "task_complete",
             Action::TaskUncomplete { .. } => "task_uncomplete",
             Action::TaskDelete { .. } => "task_delete",
+            Action::TaskRestore { .. } => "task_restore",
             Action::TaskMove { .. } => "task_move",
             Action::SectionAdd { .. } => "section_add",
             Action::SectionUpdate { .. } => "section_update",
@@ -595,16 +621,38 @@ pub fn apply_at<R: Repository>(
             }
         }
         Action::TaskDelete { id } => {
+            let mut gone: Vec<Id> = Vec::new();
+            if repo.get_task(&id)?.is_some_and(|t| !t.is_deleted) {
+                gone.push(id.clone());
+            }
+            gone.extend(descendants(repo, &id)?.into_iter().map(|t| t.id));
             // The task's reminders (and its sub-tasks') go with it.
-            let mut gone: Vec<Id> = descendants(repo, &id)?.into_iter().map(|t| t.id).collect();
-            gone.push(id.clone());
             for mut r in repo.list_reminders()? {
                 if gone.contains(&r.task_id) {
                     r.is_deleted = true;
                     repo.upsert_reminder(&r)?;
+                    result.deleted.reminder_ids.push(r.id);
                 }
             }
+            result.deleted.task_ids = gone;
             repo.soft_delete_task(&id)?;
+        }
+        Action::TaskRestore {
+            task_ids,
+            reminder_ids,
+        } => {
+            for id in &task_ids {
+                restore_task(repo, id)?;
+            }
+            for id in &reminder_ids {
+                let Some(mut r) = repo.get_reminder(id)?.filter(|r| r.is_deleted) else {
+                    continue;
+                };
+                if repo.get_task(&r.task_id)?.is_some_and(|t| !t.is_deleted) {
+                    r.is_deleted = false;
+                    repo.upsert_reminder(&r)?;
+                }
+            }
         }
         Action::ReminderAdd {
             task_id,
@@ -983,6 +1031,46 @@ fn uncomplete_task<R: Repository>(repo: &R, id: &Id, today: NaiveDate) -> Result
     task.updated_at = Utc::now();
     repo.upsert_task(&task)?;
     Ok(())
+}
+
+/// Brings back one deleted task (see `Action::TaskRestore`). Its parent, when
+/// that was deleted with it, must have been restored first.
+fn restore_task<R: Repository>(repo: &R, id: &Id) -> Result<(), RepoError> {
+    let Some(mut task) = repo.get_task(id)?.filter(|t| t.is_deleted) else {
+        return Ok(());
+    };
+    let parent = match &task.parent_id {
+        Some(p) => repo.get_task(p)?.filter(|p| !p.is_deleted),
+        None => None,
+    };
+    match parent {
+        // Its parent may have been moved, or itself come back somewhere else.
+        Some(parent) => {
+            task.project_id = parent.project_id;
+            task.section_id = parent.section_id;
+        }
+        None => {
+            task.parent_id = None;
+            // Only a project known to be deleted: an id with no row is left alone.
+            if repo
+                .get_project(&task.project_id)?
+                .is_some_and(|p| p.is_deleted)
+            {
+                if let Some(inbox) = repo.list_projects()?.into_iter().find(|p| p.is_inbox) {
+                    task.project_id = inbox.id;
+                    task.section_id = None;
+                }
+            }
+            if let Some(section) = &task.section_id {
+                if repo.get_section(section)?.is_some_and(|s| s.is_deleted) {
+                    task.section_id = None;
+                }
+            }
+        }
+    }
+    task.is_deleted = false;
+    task.updated_at = Utc::now();
+    repo.upsert_task(&task)
 }
 
 /// Every task below `id` (children, grandchildren, …), non-deleted.
