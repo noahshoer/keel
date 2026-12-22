@@ -71,6 +71,8 @@ pub trait Repository {
 
     /// Insert the reminder, or replace the one with the same id.
     fn upsert_reminder(&self, reminder: &Reminder) -> Result<(), RepoError>;
+    /// The reminder with this id, deleted or not, or `None`.
+    fn get_reminder(&self, id: &Id) -> Result<Option<Reminder>, RepoError>;
     /// Active (non-deleted) task reminders, oldest first.
     fn list_reminders(&self) -> Result<Vec<Reminder>, RepoError>;
 

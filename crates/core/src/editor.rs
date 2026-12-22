@@ -950,7 +950,9 @@ pub fn apply_pick(
                 v.until = String::new();
             }
             v.repeat = value.clone();
-            v.rule = None;
+            if value != "custom" {
+                v.rule = None;
+            }
             // No repeat, no streak.
             v.streak = value != "none" && (v.streak || typed_streak);
             v.streak_goal = if v.streak {
@@ -1398,11 +1400,21 @@ pub fn editor_view(
                 || recurrence_for(value, &shown.date, None, today).as_ref() != Some(rule)
         });
     }
-    if let (Some(rule), "custom") = (&v.rule, v.repeat.as_str()) {
-        opts.push(("custom".to_string(), repeat_text(rule)));
-    }
-    if let Some(rule) = &typed_repeat {
-        opts.push(("typed".to_string(), repeat_text(rule)));
+    // A typed rule takes over the preset that already offers it.
+    let custom = v
+        .rule
+        .as_ref()
+        .filter(|rule| v.repeat == "custom" && typed_repeat.as_ref() != Some(*rule));
+    let typed_rows = [("custom", custom), ("typed", typed_repeat.as_ref())];
+    for (value, rule) in typed_rows {
+        let Some(rule) = rule else { continue };
+        let preset = opts
+            .iter_mut()
+            .find(|(v, _)| recurrence_for(v, &shown.date, None, today).as_ref() == Some(rule));
+        match preset {
+            Some(row) => row.0 = value.to_string(),
+            None => opts.push((value.to_string(), repeat_text(rule))),
+        }
     }
     let repeat_selected = if typed_repeat.is_some() {
         "typed".to_string()
@@ -3035,6 +3047,66 @@ mod tests {
             .repeat_options
             .iter()
             .any(|(value, _)| value == "typed"));
+    }
+
+    /// The menu rows that read "Every day…" or "Every week…".
+    fn rows_of<'a>(view: &'a EditorView, start: &str) -> Vec<(&'a str, &'a str)> {
+        view.repeat_options
+            .iter()
+            .filter(|(_, label)| label.starts_with(start))
+            .map(|(value, label)| (value.as_str(), label.as_str()))
+            .collect()
+    }
+
+    #[test]
+    fn a_typed_repeat_a_preset_already_offers_is_one_ticked_row() {
+        let view = |title| {
+            editor_view(
+                &typed(title),
+                true,
+                None,
+                None,
+                &[],
+                &[],
+                &[],
+                day19(),
+                None,
+            )
+        };
+        let daily = view("Gym every day");
+        assert_eq!(rows_of(&daily, "Every day"), [("typed", "Every day")]);
+        assert_eq!(daily.repeat_selected, "typed");
+        // Oct 19, 2026 is a Monday.
+        let weekly = view("Gym every week");
+        assert_eq!(
+            rows_of(&weekly, "Every week "),
+            [("typed", "Every week on Monday")]
+        );
+        assert!(rows_of(&weekly, "Every Mon").is_empty());
+        assert_eq!(weekly.repeat_selected, "typed");
+    }
+
+    #[test]
+    fn a_custom_repeat_a_preset_already_offers_is_one_row_that_keeps_it() {
+        let mut v = typed("Gym");
+        let pick = Pick::RepeatText {
+            text: "every day".into(),
+        };
+        apply_pick(&mut v, &pick, false, &[], &[], day19());
+        let view = editor_view(&v, false, None, None, &[], &[], &[], day19(), None);
+        assert_eq!(rows_of(&view, "Every day"), [("custom", "Every day")]);
+        assert_eq!(view.repeat_selected, "custom");
+        // Picking the ticked row changes nothing.
+        let before = v.clone();
+        let pick = Pick::Repeat {
+            value: "custom".into(),
+        };
+        apply_pick(&mut v, &pick, false, &[], &[], day19());
+        assert_eq!(v, before);
+        // The same repeat typed in the title too is still one row.
+        v.content = "Gym every day".into();
+        let view = editor_view(&v, true, None, None, &[], &[], &[], day19(), None);
+        assert_eq!(rows_of(&view, "Every day"), [("typed", "Every day")]);
     }
 
     /// A task due Wed Oct 21 that repeats every Wednesday.

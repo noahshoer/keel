@@ -249,4 +249,12 @@ id: Id,
 /**
  * The new parent; `None` makes it a top-level task.
  */
-parent_id?: Id | null, };
+parent_id?: Id | null, } | { "type": "task_restore", 
+/**
+ * The deleted tasks, each parent before its children.
+ */
+task_ids: Array<Id>, 
+/**
+ * The deleted reminders.
+ */
+reminder_ids: Array<Id>, };

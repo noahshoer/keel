@@ -167,6 +167,13 @@ it("the sub-task card counts, toggles completed, and strikes the checked row", a
   expect(within(done).getByRole("button", { name: "Reopen Find the passport" }).className).toContain("done");
 });
 
+it("with nothing completed, the sub-task head is the count alone", async () => {
+  await show(["t-bag"]);
+  const side = top().querySelector(".tv-sub-head .tv-sub-side") as HTMLElement;
+  expect(side.textContent).toBe("0 of 1");
+  expect(within(side).queryByRole("button")).toBeNull();
+});
+
 it("set fields are rows in order; missing ones are pills", async () => {
   await show(["t-trip"]);
   const rows = [...top().querySelectorAll(".tv-fields > .tv-row")];

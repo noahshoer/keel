@@ -9,6 +9,7 @@ import { isArranged, samePlace } from "../arrange/place";
 import type {
   Action,
   CompletedList,
+  Deleted,
   Due,
   DueEdit,
   Filter,
@@ -100,8 +101,8 @@ function newId(prefix: string): string {
   return `mock-${prefix}-${state.nextId++}`;
 }
 
-/** Applies one action; returns the new row's id for creates. */
-function apply(a: Action): string | null {
+/** Applies one action; returns the new row's id for creates, and lists in `deleted` what a delete removed. */
+function apply(a: Action, deleted: Deleted): string | null {
   const now = new Date().toISOString();
   switch (a.type) {
     case "task_add": {
@@ -167,7 +168,21 @@ function apply(a: Action): string | null {
       return null;
     }
     case "task_delete": {
-      for (const t of subtree(find(state.tasks, a.id).id)) t.is_deleted = true;
+      for (const t of subtree(find(state.tasks, a.id).id)) {
+        if (t.is_deleted) continue;
+        t.is_deleted = true;
+        deleted.task_ids.push(t.id);
+      }
+      for (const r of alive(state.reminders)) {
+        if (!deleted.task_ids.includes(r.task_id)) continue;
+        r.is_deleted = true;
+        deleted.reminder_ids.push(r.id);
+      }
+      return null;
+    }
+    case "task_restore": {
+      for (const t of state.tasks) if (a.task_ids.includes(t.id)) t.is_deleted = false;
+      for (const r of state.reminders) if (a.reminder_ids.includes(r.id)) r.is_deleted = false;
       return null;
     }
     case "task_set_done_with_subtasks": {
@@ -318,10 +333,11 @@ const handlers: Handlers = {
     return query.split(",").map((q) => ({ query: q.trim(), tasks: openById(fx.viewIds.filter) }));
   },
   dispatch: async ({ cmd }) => {
-    const id = apply(cmd.action);
+    const deleted: Deleted = { task_ids: [], reminder_ids: [] };
+    const id = apply(cmd.action, deleted);
     const id_mapping: Record<string, string> = {};
     if (id !== null && cmd.temp_id != null) id_mapping[cmd.temp_id] = id;
-    return { id_mapping, auto_completed: [] };
+    return { id_mapping, auto_completed: [], deleted };
   },
   search: async ({ query, scope }) => {
     const ids = fx.searchResults[query.trim()] ?? {

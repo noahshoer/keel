@@ -1085,7 +1085,7 @@ it("the date card's Repeat row shows a repeat typed in the title", () => {
     name: /^Repeat/,
   });
   expect(row.textContent).not.toContain("No repeat");
-  expect(row.textContent).toContain("Every Fri");
+  expect(row.textContent).toContain("Every week on Friday");
 });
 
 it("the Repeat pill still works on its own", () => {

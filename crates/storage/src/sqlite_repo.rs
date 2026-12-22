@@ -86,6 +86,38 @@ impl SqliteRepo {
         Ok(out)
     }
 
+    fn query_reminders(
+        &self,
+        filter: &str,
+        args: &[&dyn rusqlite::ToSql],
+    ) -> Result<Vec<Reminder>, RepoError> {
+        let conn = self.conn.lock().map_err(backend)?;
+        let sql = format!(
+            "SELECT id, task_id, kind, due_json, minute_offset, is_deleted FROM reminder \
+             {filter} ORDER BY rowid ASC"
+        );
+        let mut stmt = conn.prepare(&sql).map_err(backend)?;
+        let rows = stmt
+            .query_map(args, |row| {
+                let due_json: String = row.get(3)?;
+                let kind: String = row.get(2)?;
+                Ok(Reminder {
+                    id: Id::from(row.get::<_, String>(0)?),
+                    task_id: Id::from(row.get::<_, String>(1)?),
+                    kind: if kind == "absolute" {
+                        ReminderType::Absolute
+                    } else {
+                        ReminderType::Relative
+                    },
+                    due: serde_json::from_str(&due_json).unwrap_or(None),
+                    minute_offset: row.get(4)?,
+                    is_deleted: row.get::<_, i64>(5)? != 0,
+                })
+            })
+            .map_err(backend)?;
+        rows.map(|r| r.map_err(backend)).collect()
+    }
+
     /// A device-local setting (`local_setting`; never synced).
     pub fn get_setting(&self, key: &str) -> Result<Option<String>, RepoError> {
         let conn = self.conn.lock().map_err(backend)?;
@@ -624,37 +656,14 @@ impl Repository for SqliteRepo {
         Ok(())
     }
 
+    fn get_reminder(&self, id: &Id) -> Result<Option<Reminder>, RepoError> {
+        Ok(self
+            .query_reminders("WHERE id = ?1", params![id.as_str()])?
+            .pop())
+    }
+
     fn list_reminders(&self) -> Result<Vec<Reminder>, RepoError> {
-        let conn = self.conn.lock().map_err(backend)?;
-        let mut stmt = conn
-            .prepare(
-                "SELECT id, task_id, kind, due_json, minute_offset, is_deleted FROM reminder \
-                 WHERE is_deleted = 0 ORDER BY rowid ASC",
-            )
-            .map_err(backend)?;
-        let rows = stmt
-            .query_map([], |row| {
-                let due_json: String = row.get(3)?;
-                let kind: String = row.get(2)?;
-                Ok(Reminder {
-                    id: Id::from(row.get::<_, String>(0)?),
-                    task_id: Id::from(row.get::<_, String>(1)?),
-                    kind: if kind == "absolute" {
-                        ReminderType::Absolute
-                    } else {
-                        ReminderType::Relative
-                    },
-                    due: serde_json::from_str(&due_json).unwrap_or(None),
-                    minute_offset: row.get(4)?,
-                    is_deleted: row.get::<_, i64>(5)? != 0,
-                })
-            })
-            .map_err(backend)?;
-        let mut out = Vec::new();
-        for r in rows {
-            out.push(r.map_err(backend)?);
-        }
-        Ok(out)
+        self.query_reminders("WHERE is_deleted = 0", params![])
     }
 
     fn list_labels(&self) -> Result<Vec<Label>, RepoError> {

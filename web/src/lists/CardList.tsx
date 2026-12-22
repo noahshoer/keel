@@ -3,6 +3,7 @@
 import { type ReactNode, useRef } from "react";
 import type { Card, CardRow, Id, Label, Reminder } from "../bindings";
 import { ChevronRightIcon, FlagFilledIcon } from "../shell/icons";
+import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "../taskview/nav-context";
 import { dueChip, FLAG_CLASS } from "./chips";
 import { useFreshIds, useGrowIn } from "./presence";
@@ -18,9 +19,7 @@ function CardHead({ row, today }: { row: CardRow; today: string }) {
   const nav = useTaskNav();
   // Dioxus opens just [id]; the chain open is the same here, as card heads are top-level.
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: same markup as the Dioxus UI.
-    // biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI.
-    <div className="card-head" title="Open task" onClick={() => nav.open(task.id)}>
+    <div className="card-head" title="Open task" {...rowButton(() => nav.open(task.id))}>
       {flag !== null ? (
         <span className={flag}>
           <FlagFilledIcon />

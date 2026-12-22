@@ -2,7 +2,7 @@
 // a fresh uuid makes it idempotent, and creates carry a temp id the backend
 // maps to the new id (`ApplyResult.id_mapping`). The same helpers and temp
 // flags as crates/ui/src/api.rs.
-import type { Action, ApplyResult, Arrangement, Command, Id, ViewPlace } from "../bindings";
+import type { Action, ApplyResult, Arrangement, Command, Deleted, Id, ViewPlace } from "../bindings";
 import { invoke } from "./invoke";
 
 export function command(action: Action, temp: boolean): Command {
@@ -22,7 +22,11 @@ export const arrangeView = (place: ViewPlace, arrangement: Arrangement) =>
 
 export const completeTask = (id: Id) => send({ type: "task_complete", id });
 export const uncompleteTask = (id: Id) => send({ type: "task_uncomplete", id });
+/** Deletes a task and its sub-tasks. A row or a menu uses `deleteWithUndo` (lists/undoDelete.ts). */
 export const deleteTask = (id: Id) => send({ type: "task_delete", id });
+/** Undoes a delete, from what it reported removing (`ApplyResult.deleted`). */
+export const restoreTasks = (d: Deleted) =>
+  send({ type: "task_restore", task_ids: d.task_ids, reminder_ids: d.reminder_ids });
 /** Moves a task (and its sub-tasks) to a project, into a section or out of any. */
 export const moveTask = (id: Id, projectId: Id, sectionId: Id | null) =>
   send({ type: "task_move", id, project_id: projectId, section_id: sectionId });
