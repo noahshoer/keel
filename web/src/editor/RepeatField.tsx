@@ -12,6 +12,8 @@ export type TypedRepeat = {
   onSubmit: (text: string) => void;
   /** The task's own repeat days, for the calendar while nothing typed reads. */
   current: Repeats | null;
+  /** The task's streak switch; without it (the add card, which has its own pill) none shows. */
+  streak?: { on: boolean; onToggle: () => void } | undefined;
   today: string;
 };
 

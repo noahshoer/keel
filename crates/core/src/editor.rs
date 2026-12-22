@@ -1393,12 +1393,17 @@ pub fn editor_view(
             .map(repeat_text)
     });
     let mut opts = repeat_options(&shown.date, own_label.as_deref(), today);
-    // A preset that is the task's own rule would be the same row twice.
+    // A preset that is the task's own rule would be the same row twice: the
+    // task's row takes its place, so the choices keep their order.
     if let Some(rule) = existing.as_ref().filter(|_| own_label.is_some()) {
-        opts.retain(|(value, _)| {
-            value == "keep"
-                || recurrence_for(value, &shown.date, None, today).as_ref() != Some(rule)
+        let preset = opts.iter().position(|(value, _)| {
+            value != "keep"
+                && recurrence_for(value, &shown.date, None, today).as_ref() == Some(rule)
         });
+        // The last row, the task's, moves into the gap.
+        if let Some(at) = preset {
+            opts.swap_remove(at);
+        }
     }
     // A typed rule takes over the preset that already offers it.
     let custom = v
@@ -3056,6 +3061,43 @@ mod tests {
             .filter(|(_, label)| label.starts_with(start))
             .map(|(value, label)| (value.as_str(), label.as_str()))
             .collect()
+    }
+
+    #[test]
+    fn a_tasks_own_repeat_keeps_its_presets_place() {
+        let order = |existing: Recurrence| {
+            let mut v = typed("Gym");
+            v.date = "2026-10-19".into();
+            v.repeat = "keep".into();
+            let view = editor_view(
+                &v,
+                false,
+                None,
+                Some(existing),
+                &[],
+                &[],
+                &[],
+                day19(),
+                None,
+            );
+            view.repeat_options
+                .into_iter()
+                .map(|(value, _)| value)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            order(Recurrence::Daily),
+            ["none", "keep", "weekdays", "weekly", "monthly"]
+        );
+        assert_eq!(
+            order(Recurrence::MonthlyDay(19)),
+            ["none", "daily", "weekdays", "weekly", "keep"]
+        );
+        // One no preset offers is a row of its own, last.
+        assert_eq!(
+            order(Recurrence::MonthlyDay(3)),
+            ["none", "daily", "weekdays", "weekly", "monthly", "keep"]
+        );
     }
 
     #[test]

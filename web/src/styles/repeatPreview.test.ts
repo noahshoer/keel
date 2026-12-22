@@ -34,6 +34,10 @@ describe("the Repeat menu's calendar", () => {
     expect(css).toMatch(/\.repeat-dates-cal \{[^}]*width: 44px; height: 44px;/);
   });
 
+  it("keeps the field's focus ring inside it in the sheet, whose body would cut it off", () => {
+    expect(css).toMatch(/\.picker-sheet \.menu-typed-field:focus-within \{ box-shadow: inset /);
+  });
+
   it("fades the next days into the menu's background", () => {
     expect(css).toMatch(/\.repeat-dates-fade \{[^}]*--pill-fade: var\(--bg\)/);
   });

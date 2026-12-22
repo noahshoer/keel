@@ -195,6 +195,110 @@ it("a row's body opens the task view; the scrim closes it at desktop width", asy
   expect(appClass(container)).toBe("app");
 });
 
+describe("the open task and the keyboard (#67)", () => {
+  /** Today at desktop width with "Do laundry" (one sub-task, "Wash the sheets") opened by Enter. */
+  async function openLaundry() {
+    setWidth(1024);
+    const { container } = render(<App />);
+    await screen.findByText("Do laundry");
+    const row = rowOf(container, "t-laundry").querySelector(".task-body") as HTMLElement;
+    row.focus();
+    fireEvent.keyDown(row, { key: "Enter" });
+    return { container, row, sheet: container.querySelector(".tv-sheet") as HTMLElement };
+  }
+  const pressEscape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  const closed = (c: HTMLElement) => waitFor(() => expect(c.querySelector(".tv-sheet")).toBeNull());
+  const view = (c: HTMLElement, id: string) =>
+    c.querySelector(`.task-view:not(.tv-under)[data-view-id="${id}"]`) as HTMLElement;
+
+  it("Enter on a row moves the focus into the view; Escape closes it and gives the row its focus back", async () => {
+    const { container, row, sheet } = await openLaundry();
+    expect(document.activeElement).toBe(sheet);
+    pressEscape();
+    await closed(container);
+    expect(document.activeElement).toBe(row);
+  });
+
+  it("a click leaves the focus alone, and Escape still closes", async () => {
+    setWidth(1024);
+    const { container } = render(<App />);
+    await screen.findByText("Do laundry");
+    fireEvent.click(rowOf(container, "t-laundry").querySelector(".task-body") as HTMLElement, { detail: 1 });
+    expect(container.querySelector(".tv-sheet")).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
+    pressEscape();
+    await closed(container);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("Escape closes one thing at a time: a menu, a picker, the sub-task editor, then the view", async () => {
+    const { container, sheet } = await openLaundry();
+    fireEvent.click(sheet.querySelector(".tv-more") as HTMLElement);
+    pressEscape();
+    expect(within(sheet).queryByRole("menu")).toBeNull();
+    fireEvent.click(within(sheet).getByText("+ Deadline"));
+    expect(document.querySelector(".scheduler")).not.toBeNull();
+    pressEscape();
+    await waitFor(() => expect(document.querySelector(".scheduler")).toBeNull());
+    fireEvent.click(sheet.querySelector(".tv-add-sub") as HTMLElement);
+    expect(sheet.querySelector(".tv-add-editor .editor")).not.toBeNull();
+    pressEscape();
+    expect(document.querySelector(".tv-add-editor .editor")).toBeNull();
+    expect(container.querySelector(".tv-sheet")).toBe(sheet);
+    pressEscape();
+    await closed(container);
+  });
+
+  it("in a sub-task Escape goes back to the parent, and the focus follows", async () => {
+    const { container, row, sheet } = await openLaundry();
+    const sub = sheet.querySelector(".tv-sub-body") as HTMLElement;
+    sub.focus();
+    fireEvent.keyDown(sub, { key: "Enter" });
+    expect(view(container, "t-sheets")).not.toBeNull();
+    expect(document.activeElement).toBe(sheet);
+    pressEscape();
+    await waitFor(() => expect(view(container, "t-laundry")).not.toBeNull());
+    expect(view(container, "t-sheets")).toBeNull();
+    expect(
+      (document.activeElement as HTMLElement).closest("[data-menu-id]")?.getAttribute("data-menu-id"),
+    ).toBe("t-sheets");
+    pressEscape();
+    await closed(container);
+    expect(document.activeElement).toBe(row);
+  });
+
+  it("Escape in the title saves what was typed", async () => {
+    const { container, sheet } = await openLaundry();
+    const title = sheet.querySelector(".tv-title textarea") as HTMLTextAreaElement;
+    title.focus();
+    fireEvent.change(title, { target: { value: "Do the laundry" } });
+    pressEscape();
+    await closed(container);
+    await screen.findByText("Do the laundry");
+    // As the other tests expect it.
+    fireEvent.click(rowOf(container, "t-laundry").querySelector(".task-body") as HTMLElement);
+    const again = container.querySelector(".tv-title textarea") as HTMLTextAreaElement;
+    fireEvent.change(again, { target: { value: "Do laundry" } });
+    fireEvent.click(container.querySelector(".tv-scrim") as HTMLElement);
+    await screen.findByText("Do laundry");
+  });
+
+  it("Escape in the sidebar's search clears the search and leaves the view open", async () => {
+    stubMediaLive({ wide: true });
+    try {
+      const { container, sheet } = await openLaundry();
+      const search = container.querySelector(".sidebar-search-input") as HTMLInputElement;
+      act(() => search.focus());
+      fireEvent.change(search, { target: { value: "trip" } });
+      pressEscape();
+      expect(search.value).toBe("");
+      expect(container.querySelector(".tv-sheet")).toBe(sheet);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 it("the page under the task view holds still while it's open", async () => {
   // iOS: WebKit scrolls the page to reveal a field focused in the sheet;
   // Swift holds it (keel-ios PageScroll) while the view is open.

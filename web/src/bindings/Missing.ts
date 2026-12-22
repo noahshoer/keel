@@ -4,4 +4,4 @@ import type { Field } from "./Field";
 /**
  * A dotted pill for something without a value.
  */
-export type Missing = { "kind": "Field", "field": Field } | { "kind": "Repeat" };
+export type Missing = { "kind": "Field", "field": Field } | { "kind": "Repeat" } | { "kind": "Streak" };

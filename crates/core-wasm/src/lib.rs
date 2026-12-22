@@ -391,10 +391,11 @@ pub fn progress_long(
 #[wasm_bindgen(js_name = fieldLayout, unchecked_return_type = "import('../../bindings').FieldLayout")]
 pub fn field_layout(
     #[wasm_bindgen(unchecked_param_type = "import('../../bindings').EditorValues")] values: JsValue,
+    streak: bool,
     inbox_id: String,
 ) -> Result<JsValue, JsError> {
     let v: EditorValues = input("values", values)?;
-    output(&task_view::field_layout(&v, &Id::from(inbox_id)))
+    output(&task_view::field_layout(&v, streak, &Id::from(inbox_id)))
 }
 
 /// `task_view::detail`: what one level of the task view renders; `null` for an unknown id.

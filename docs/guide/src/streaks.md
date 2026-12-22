@@ -22,7 +22,7 @@ A goal must be a whole number above zero. Anything else stays in the title.
 
 When the task you're adding repeats, the card also shows a **Streak** pill. Tap it to turn the streak on and set a goal.
 
-**On a task you already have.** Open the task and choose **Streak** from the ••• menu, or long-press the task in a list and choose **Streak**. Both appear only on repeating tasks. Tap **Track streak** to start counting, or **Stop tracking** to stop.
+**On a task you already have.** Open the task and tap **+ Streak**, which appears once the task repeats, or turn on **Track streak** in its Repeat menu. You can also choose **Streak** from the ••• menu, or long-press the task in a list and choose **Streak**, then tap **Track streak** to start counting or **Stop tracking** to stop. All of these appear only on repeating tasks. A streak counts by the task's own repeat, and turning it off keeps its goal.
 
 ## How completions count
 

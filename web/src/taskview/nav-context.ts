@@ -9,6 +9,9 @@ import type { Id, Task } from "../bindings";
  */
 export const CIRCLE_SETTLE_MS = 400;
 
+/** A new object for each open, so opening from the same row again counts. */
+export type OpenedFrom = { row: HTMLElement; id: Id };
+
 export type TaskNav = {
   /** Open tasks, oldest first. The last one is on screen. */
   stack: readonly Id[];
@@ -21,8 +24,15 @@ export type TaskNav = {
    * saves any pending edit, then closes, and clears it.
    */
   closeAsked: boolean;
-  /** Opens a task from a list with its ancestors under it; show-completed starts off. */
-  open(id: Id): void;
+  /** Set by Escape in a sub-task's view: like `closeAsked`, but one level back. */
+  backAsked: boolean;
+  /** The list row the keyboard opened the view from, which gets the focus back; null after a click or tap. */
+  openedFrom: OpenedFrom | null;
+  /**
+   * Opens a task from a list with its ancestors under it; show-completed starts off.
+   * `from` is its row, when a key opened it.
+   */
+  open(id: Id, from?: HTMLElement | null): void;
   /** Opens a task like `open`, with its "Add sub-task" editor open. */
   openAdding(id: Id): void;
   /** Opens a sub-task on top of the current task. */
@@ -32,9 +42,12 @@ export type TaskNav = {
   close(): void;
   /** Asks the open view to close (it saves a pending edit first). */
   askClose(): void;
+  /** Asks the open view to go one level back (it saves a pending edit first). */
+  askBack(): void;
   setShowCompleted(on: boolean): void;
   clearAddSub(): void;
   clearCloseAsked(): void;
+  clearBackAsked(): void;
   /** The task on top was completed from its own circle: same as `back`. */
   completedHere(): void;
   /**

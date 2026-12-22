@@ -2,8 +2,8 @@
 // and in dated views the sub-tasks that match sit inside their parent's card.
 import type { Card, CardRow, Id, Label, Reminder } from "../bindings";
 import { ChevronRightIcon, FlagFilledIcon } from "../shell/icons";
-import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "../taskview/nav-context";
+import { openRow } from "../taskview/openRow";
 import { dueChip, FLAG_CLASS } from "./chips";
 import type { Slide } from "./presence";
 import { type RowLocation, type RowPage, rowLocationOf } from "./rowLayout";
@@ -19,7 +19,7 @@ function CardHead({ row, today }: { row: CardRow; today: string }) {
   const nav = useTaskNav();
   // Dioxus opens just [id]; the chain open is the same here, as card heads are top-level.
   return (
-    <div className="card-head" title="Open task" {...rowButton(() => nav.open(task.id))}>
+    <div className="card-head" title="Open task" {...openRow(nav, task.id)}>
       {flag !== null ? (
         <span className={flag}>
           <FlagFilledIcon />

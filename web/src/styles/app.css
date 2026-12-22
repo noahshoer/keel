@@ -710,11 +710,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .label-row.on[style*="color"] { background: color-mix(in srgb, currentColor 16%, transparent); }
 .menu-icon { display: inline-flex; color: var(--icon); }
 .menu-typed { display: flex; flex-direction: column; gap: 2px; padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid var(--border); }
-.menu-typed-field { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border-radius: var(--r-item); background: var(--hover); }
+.menu-typed-field { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 4px 0 12px; border-radius: var(--r-item); background: var(--hover); }
 .menu-typed-field:focus-within { box-shadow: 0 0 0 3px var(--focus-ring); }
 .menu-typed-icon { color: var(--c-repeat); }
+.menu-typed-icon svg { width: 16px; height: 16px; }
 .menu-typed-input { flex: 1; min-width: 0; height: 36px; padding: 0; border: none; outline: none; background: none; font-size: calc(14rem / 17); }
-.menu-typed-input::placeholder { color: var(--muted); }
+.menu-typed-input::placeholder { color: var(--muted); text-overflow: ellipsis; }
 .menu-item.menu-reading { color: var(--c-repeat); font-weight: 600; }
 .menu-item.menu-reading:disabled { color: var(--muted); font-weight: 400; cursor: default; }
 .menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -781,9 +782,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .repeat-dates-list::-webkit-scrollbar { display: none; }
 .repeat-date { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border-radius: var(--r-full);
   background: var(--active-tint); color: var(--accent-text); font-size: calc(13rem / 17); font-weight: 600; white-space: nowrap; }
-.repeat-dates-none { display: inline-flex; align-items: center; height: 30px; padding: 0 4px; color: var(--muted); font-size: calc(13rem / 17); }
+.repeat-dates-none { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; color: var(--muted); font-size: calc(13rem / 17); }
 .repeat-dates-cal { flex: none; width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--active-tint); color: var(--accent-text); }
 .repeat-dates-cal svg { width: 20px; height: 20px; }
+/* The task view's streak switch, between the next days and the choices. */
+.repeat-streak { min-height: 44px; }
+.repeat-streak .menu-icon { color: var(--accent); }
 .repeat-cal-back { font-weight: 600; }
 .repeat-preview { display: flex; flex-direction: column; padding: 8px 4px 2px; margin-top: 2px; border-top: 1px solid var(--border); }
 .repeat-preview-title { padding: 0 8px 6px; font-size: calc(13rem / 17); font-weight: 600; color: var(--secondary); }
@@ -1062,6 +1066,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   max-height: calc(var(--vv-h, 100dvh) - var(--tv-gap));
   display: flex; flex-direction: column; background: var(--app-bg); border-radius: 26px 26px 0 0;
   box-shadow: 0 -8px 30px rgba(0,0,0,.18); animation: sheet-up .34s var(--ease-sheet); }
+.tv-sheet:focus { outline: none; }
 .tv-grabber, .sheet-grabber { flex: none; display: flex; justify-content: center; padding: 7px 0 1px; }
 .tv-grabber::before, .sheet-grabber::before { content: ''; width: 38px; height: 5px; border-radius: 3px; background: var(--border-strong); }
 .task-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -1454,6 +1459,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .sheet.picker-sheet { background: var(--bg); }
 .picker-sheet > .sheet-body.menu > .menu-item { padding: 0 4px; border-radius: 0; border-bottom: 1px solid var(--border); }
 .picker-sheet > .sheet-body.menu > .menu-item:last-child { border-bottom: 0; }
+/* The Repeat sheet: the rows' own lines stand for the menu's, the calendar has its line, and the field's ring is
+   inside it, where the scrolling body can't cut it off. */
+.picker-sheet > .sheet-body.menu > .menu-divider { display: none; }
+.picker-sheet > .sheet-body.menu > .repeat-cal-back { border-bottom: 0; }
+.picker-sheet > .sheet-body.menu .repeat-dates-none { padding: 0 4px; }
+.picker-sheet .menu-typed-field:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
 .sheet-body.menu { max-height: none; min-width: 0; }
 .sheet-body.scheduler { width: auto; overflow-x: hidden; overflow-y: auto; }
 .filter-panel { padding-bottom: 4px; }
@@ -1543,7 +1554,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   color: var(--p1); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .setting-group { transition: opacity .16s var(--ease); }
 .setting-group.disabled { opacity: .45; }
-.switch { position: relative; width: 40px; height: 24px; flex-shrink: 0; border: none; border-radius: 999px;
+.switch { position: relative; display: inline-block; width: 40px; height: 24px; flex-shrink: 0; border: none; border-radius: 999px;
   background: var(--border-strong); cursor: pointer; padding: 0; transition: background-color .18s var(--ease); }
 .switch .knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
   background: #fff; box-shadow: var(--shadow-sm); transition: transform .18s var(--ease); }

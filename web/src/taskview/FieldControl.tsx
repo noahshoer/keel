@@ -36,6 +36,7 @@ export function FieldControl({
   onToggle,
   onLabelsChanged,
   onOpenDescription,
+  streak,
 }: PopProps & {
   /** A set field's row, or the repeat's own row (`missing` is null), or… */
   field: Field | "Repeat" | null;
@@ -51,6 +52,8 @@ export function FieldControl({
   onLabelsChanged: () => void;
   /** "+ Description": opens an empty description row. */
   onOpenDescription: () => void;
+  /** The task's streak: the Repeat menu's switch and the "+ Streak" pill. */
+  streak: { on: boolean; onToggle: () => void };
 }) {
   // The view's all-day time once the setting is read (`undefined` until then).
   const allDayRead = useAllDayTime() !== undefined;
@@ -63,6 +66,7 @@ export function FieldControl({
     read: (text: string) => readRepeat(text, v.date, today),
     onSubmit: (text: string) => onPick({ type: "repeatText", text }),
     current: view.repeat_days,
+    streak,
     today,
   };
   const repeat = (f: Face) => (
@@ -82,6 +86,12 @@ export function FieldControl({
 
   if (field === "Repeat") return repeat(rowFace("tv-c-repeat", view.repeat_chip_text));
   if (missing?.missing.kind === "Repeat") return repeat(pillFace(missing));
+  if (missing?.missing.kind === "Streak")
+    return (
+      <button type="button" className="tv-pill" onClick={streak.onToggle}>
+        {missing.label}
+      </button>
+    );
   switch (which) {
     case "Description":
       // A set description is typed in place (the view's row); only its pill gets here.

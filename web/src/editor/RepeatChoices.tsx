@@ -1,11 +1,11 @@
 // The Repeat menu's body when it has a typed field (issue #49): the field, the
-// next days the repeat lands on, then the choices. The calendar button swaps
+// next days the repeat lands on, the task view's streak switch, then the choices. The calendar button swaps
 // the choices for the month (RepeatCalendar); Back brings them back as they
 // were. keel-core reads the text and gives the days.
 import { type ReactNode, useState } from "react";
 import type { Repeats } from "../bindings";
 import { repeatNextDays, repeatText } from "../core";
-import { CalendarSmallIcon, ChevronLeftIcon } from "../shell/icons";
+import { CalendarSmallIcon, ChevronLeftIcon, FireIcon } from "../shell/icons";
 import { usePillFade } from "./pillFade";
 import { RepeatCalendar } from "./RepeatCalendar";
 import { RepeatField, type TypedRepeat } from "./RepeatField";
@@ -55,6 +55,27 @@ function RepeatDates({
   );
 }
 
+/** Tracks a streak of the task's own repeat; it saves at once and leaves the menu open. */
+function StreakSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      className="menu-item repeat-streak"
+      onClick={onToggle}
+    >
+      <span className="menu-icon">
+        <FireIcon />
+      </span>
+      <span className="menu-label">Track streak</span>
+      <span className={on ? "switch on" : "switch"} aria-hidden="true">
+        <span className="knob" />
+      </span>
+    </button>
+  );
+}
+
 export function RepeatChoices({
   typed,
   onDone,
@@ -88,6 +109,13 @@ export function RepeatChoices({
       {head}
       <RepeatField typed={typed} onDone={onDone} onText={setText} initialText={text} />
       <RepeatDates repeats={repeats} today={typed.today} onCalendar={() => setCalendar(true)} />
+      {/* With no repeat there's nothing to count. */}
+      {typed.streak !== undefined && typed.current !== null ? (
+        <>
+          <StreakSwitch {...typed.streak} />
+          <hr className="menu-divider" />
+        </>
+      ) : null}
       {children}
     </>
   );

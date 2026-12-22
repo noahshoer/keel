@@ -5,8 +5,8 @@ import { localDateOf } from "../clock";
 import { dueLabel } from "../core";
 import { uncompleteTask } from "../ipc/actions";
 import { CheckIcon, TrashIcon } from "../shell/icons";
-import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "../taskview/nav-context";
+import { openRow } from "../taskview/openRow";
 import { checkLabels } from "./checkName";
 import { deleteWithUndo } from "./undoDelete";
 
@@ -37,7 +37,7 @@ export function CompletedRow({
         >
           <CheckIcon />
         </button>
-        <div className="task-body" title="Open task" {...rowButton(() => nav.open(task.id))}>
+        <div className="task-body" title="Open task" {...openRow(nav, task.id)}>
           <div className="task-content">{task.content}</div>
           <div className="task-meta">
             <span className="done-when">{`Completed · ${when}`}</span>

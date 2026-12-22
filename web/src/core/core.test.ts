@@ -207,7 +207,7 @@ describe("keel-core over wasm", () => {
         timezone: null,
       },
     });
-    const out = fieldLayout(valuesFromTask(t), "p-inbox");
+    const out = fieldLayout(valuesFromTask(t), false, "p-inbox");
     expect(out.fields).toEqual(["Description", "Date", "Priority", "Labels"]);
     expect(out.missing.map((m) => m.label)).toEqual(["+ Repeat", "+ Reminders", "+ Deadline", "+ Project"]);
   });
