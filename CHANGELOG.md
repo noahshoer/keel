@@ -27,9 +27,11 @@ Entries are grouped as **Added**, **Changed**, **Deprecated**, **Removed**, **Fi
 
 - The UI is React + TypeScript, replacing the earlier Dioxus UI
 - Lists are cards: sub-tasks sit under their parent's "x of y" count by default, with a setting to show them in lists
+- Lists close up smoothly when a task leaves them, whether it was completed, deleted or moved, and open for one that arrives
 
 ### Fixed
 
+- Completing the last overdue task no longer makes the rest of the list jump, and completing the first search result no longer hides the others while it goes
 - A parent already shown in one group is no longer repeated as a one-line head in another
 - The keyboard opens tasks and sidebar pages on desktop: Tab reaches them and Enter or Space opens them, and screen readers announce them as buttons
 - The sidebar search field shows when it has focus

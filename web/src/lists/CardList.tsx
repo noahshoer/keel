@@ -1,13 +1,13 @@
 // Lists as cards (crates/ui/src/cards.rs): each top-level task is a card,
 // and in dated views the sub-tasks that match sit inside their parent's card.
-import { type ReactNode, useRef } from "react";
 import type { Card, CardRow, Id, Label, Reminder } from "../bindings";
 import { ChevronRightIcon, FlagFilledIcon } from "../shell/icons";
 import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "../taskview/nav-context";
 import { dueChip, FLAG_CLASS } from "./chips";
-import { useFreshIds, useGrowIn } from "./presence";
+import type { Slide } from "./presence";
 import { type RowLocation, type RowPage, rowLocationOf } from "./rowLayout";
+import { SlideBox, SlideList } from "./SlideList";
 import { SubtaskProgress } from "./SubtaskProgress";
 import { TaskRow } from "./TaskRow";
 
@@ -44,6 +44,7 @@ export function CardList({
   page,
   labels,
   reminders,
+  fresh = false,
   onChanged,
 }: {
   cards: Card[];
@@ -54,47 +55,34 @@ export function CardList({
   page: RowPage;
   labels: Label[];
   reminders: Reminder[];
+  /** The list itself just arrived (a new day's group), so its first cards open too. */
+  fresh?: boolean;
   onChanged: () => void;
 }) {
   const where = (id: Id) => rowLocationOf(locations, id, page);
-  // A card that wasn't here last time (a new task, one moved in) grows in.
-  const fresh = useFreshIds(cards.map((c) => c.head.task.id));
-  return cards.map((card) => (
-    <CardBox key={card.head.task.id} fresh={fresh.has(card.head.task.id)}>
-      {card.head_matches ? (
-        <TaskRow
-          row={card.head}
-          today={today}
-          location={where(card.head.task.id)}
-          labels={labels}
-          reminders={reminders}
-          onChanged={onChanged}
-        />
-      ) : (
-        <CardHead row={card.head} today={today} />
-      )}
-      {card.rows.map((r) => (
-        <TaskRow
-          key={r.task.id}
-          row={r}
-          today={today}
-          location={where(r.task.id)}
-          labels={labels}
-          reminders={reminders}
-          onChanged={onChanged}
-        />
-      ))}
-    </CardBox>
-  ));
-}
-
-/** A card's box; one that's `fresh` when it mounts opens from nothing. */
-function CardBox({ fresh, children }: { fresh: boolean; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useGrowIn(ref, fresh);
+  const taskRow = (row: CardRow, slide?: Slide) => (
+    <TaskRow
+      row={row}
+      today={today}
+      location={where(row.task.id)}
+      labels={labels}
+      reminders={reminders}
+      slide={slide}
+      onChanged={onChanged}
+    />
+  );
   return (
-    <div ref={ref} className="task-card">
-      {children}
-    </div>
+    <SlideList
+      fresh={fresh}
+      items={cards.map((card) => ({
+        key: card.head.task.id,
+        node: (slide) => (
+          <SlideBox slide={slide} className="task-card">
+            {card.head_matches ? taskRow(card.head) : <CardHead row={card.head} today={today} />}
+            <SlideList items={card.rows.map((r) => ({ key: r.task.id, node: (own) => taskRow(r, own) }))} />
+          </SlideBox>
+        ),
+      }))}
+    />
   );
 }

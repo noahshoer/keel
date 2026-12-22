@@ -8,12 +8,19 @@ import type { SearchResults, SearchScope, Task } from "../bindings";
 import { filterReading, progress } from "../core";
 import { invoke } from "../ipc/invoke";
 import { CompletedRow } from "../lists/CompletedRow";
+import { ListScopeContext } from "../lists/presence";
 import { INBOX_LOCATION, locationsOf, locationText, placeOf } from "../lists/rowLayout";
+import { SlideBox, SlideList, SlideOne } from "../lists/SlideList";
 import { TaskRow } from "../lists/TaskRow";
 import { SearchIcon, XSmallIcon } from "../shell/icons";
 import { currentPlatform, searchHint, useWideLayout } from "../shell/platform";
 
-type Found = { query: string; results: SearchResults | null; error: string | null };
+type Found = {
+  query: string;
+  scope: SearchScope | null;
+  results: SearchResults | null;
+  error: string | null;
+};
 
 export function SearchPane({
   query,
@@ -38,7 +45,7 @@ export function SearchPane({
   onChanged: () => void;
 }) {
   const wide = useWideLayout();
-  const [found, setFound] = useState<Found>({ query: "", results: null, error: null });
+  const [found, setFound] = useState<Found>({ query: "", scope: null, results: null, error: null });
   const latest = useRef(0);
   // A project or label that's gone leaves nothing to stay inside.
   const scopeName = scopeLabel(scope, loaded);
@@ -49,10 +56,10 @@ export function SearchPane({
     if (!query.trim()) return;
     invoke("search", { query, scope: live }).then(
       (results) => {
-        if (latest.current === mine) setFound({ query, results, error: null });
+        if (latest.current === mine) setFound({ query, scope: live, results, error: null });
       },
       (e: unknown) => {
-        if (latest.current === mine) setFound({ query, results: null, error: String(e) });
+        if (latest.current === mine) setFound({ query, scope: live, results: null, error: String(e) });
       },
     );
   }, [query, live, reloadKey]);
@@ -98,35 +105,52 @@ export function SearchPane({
     const none = r.open.length === 0 && (!showCompleted || r.completed.length === 0);
     results = (
       <>
-        {none ? (
-          <div className="empty">
-            <div className="big">{`No tasks match “${query}”`}</div>
-            {!showCompleted && r.completed.length > 0 ? (
-              <div>{`${r.completed.length} completed task(s) match — turn on Show completed to see them.`}</div>
-            ) : (
-              <div>Try fewer or shorter words.</div>
+        <ListScopeContext.Provider value={JSON.stringify([found.query, found.scope])}>
+          <SlideOne
+            show={none}
+            node={(slide) => (
+              <SlideBox slide={slide} className="empty">
+                <div className="big">{`No tasks match “${query}”`}</div>
+                {!showCompleted && r.completed.length > 0 ? (
+                  <div>{`${r.completed.length} completed task(s) match — turn on Show completed to see them.`}</div>
+                ) : (
+                  <div>Try fewer or shorter words.</div>
+                )}
+              </SlideBox>
             )}
-          </div>
-        ) : (
-          <p className="view-sub">
-            {`${r.open.length === 1 ? "1 result" : `${r.open.length} results`}${wide ? ` for ${query}` : ""}`}
-          </p>
-        )}
-        {r.open.length > 0 ? (
-          <div className="task-card">
-            {r.open.map((task) => (
-              <TaskRow
-                key={task.id}
-                row={{ task, progress: progress(task.id, loaded.all, today) }}
-                today={today}
-                location={where(task)}
-                labels={loaded.labels}
-                reminders={loaded.reminders}
-                onChanged={onChanged}
-              />
-            ))}
-          </div>
-        ) : null}
+          />
+          <SlideOne
+            show={!none}
+            node={(slide) => (
+              <SlideBox slide={slide} className="view-sub">
+                {`${r.open.length === 1 ? "1 result" : `${r.open.length} results`}${wide ? ` for ${query}` : ""}`}
+              </SlideBox>
+            )}
+          />
+          <SlideOne
+            show={r.open.length > 0}
+            node={(slide) => (
+              <SlideBox slide={slide} className="task-card task-rows">
+                <SlideList
+                  items={r.open.map((task) => ({
+                    key: task.id,
+                    node: (own) => (
+                      <TaskRow
+                        row={{ task, progress: progress(task.id, loaded.all, today) }}
+                        today={today}
+                        location={where(task)}
+                        labels={loaded.labels}
+                        reminders={loaded.reminders}
+                        slide={own}
+                        onChanged={onChanged}
+                      />
+                    ),
+                  }))}
+                />
+              </SlideBox>
+            )}
+          />
+        </ListScopeContext.Provider>
         {showCompleted && r.completed.length > 0 ? (
           <>
             <div className="section-title">

@@ -1,15 +1,22 @@
-// Things that come and go in a list fade and change height instead of
-// jumping: the empty view's message (`usePresence`, collapsing through
-// `.presence` in app.css) and a card that arrives, a new task or one moved in
-// (`useFreshIds` picks it, `growIn` opens it to its own height). A view's
-// first render shows what it has without animating; MainPane keys the list by
-// view, so a switch starts over.
-import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
-import { EASE_SOFT } from "../gestures/sheet-rules";
+// Things that come and go in a list slide instead of jumping, all at one pace
+// (`LEAVE_MS`, `SLIDE_EASE`), so what's around them glides:
+// - the empty view's message (`usePresence`, collapsing through `.presence`);
+// - cards, rows and headings (`useSlides`, drawn by `SlideList`): one that
+//   arrives opens to its own height, and one that goes, for whatever reason
+//   (completed, deleted, moved, re-dated), stays in place, inert, while it closes.
+// Real heights change, not drawn positions, so rows can't overlap however many
+// come and go at once. A view's first render shows what it has without
+// animating; MainPane keys the list by view, so a switch starts over.
+import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { prefersReducedMotion } from "../shell/device";
+import { OFF_MS } from "./completion";
 
-/** How long a collapse or grow takes (`.presence` in app.css matches it). */
-export const LEAVE_MS = 280;
+/** How long a collapse or grow takes (`.presence` and `row-collapse` in app.css match it). */
+export const LEAVE_MS = 320;
+/** Eases in as well as out, so what's below starts moving gently (`--ease-slide` in app.css). */
+export const SLIDE_EASE = "cubic-bezier(.4,0,.2,1)";
+/** How long something that went stays mounted: long enough for a row still switching off, too. */
+export const KEEP_MS = OFF_MS + 60;
 
 type Presence = "out" | "entering" | "shown" | "leaving";
 type PresenceEvent = "show" | "hide" | "frame" | "done";
@@ -53,11 +60,16 @@ export function usePresence(show: boolean): Presence {
 }
 
 /**
- * The ids that weren't in the last render (none on the first), each fresh
- * until its grow is over, so a render in the meantime doesn't drop it.
+ * The ids that weren't in the last render (none on the first, or all with
+ * `first`), each fresh until its grow is over, so a render in the meantime
+ * doesn't drop it.
  */
-export function useFreshIds(ids: readonly string[], now: () => number = Date.now): Set<string> {
-  const seen = useRef<Set<string> | null>(null);
+export function useFreshIds(
+  ids: readonly string[],
+  now: () => number = Date.now,
+  first: boolean = false,
+): Set<string> {
+  const seen = useRef<Set<string> | null>(first ? new Set() : null);
   const until = useRef(new Map<string, number>());
   const t = now();
   if (seen.current !== null) {
@@ -72,33 +84,168 @@ export function useFreshIds(ids: readonly string[], now: () => number = Date.now
   return fresh;
 }
 
-/** Opens `el` from nothing to its own height and bottom margin as it fades in (a fade alone under reduced motion). */
-export function growIn(el: HTMLElement, reduced: boolean): void {
-  if (typeof el.animate !== "function") return;
-  if (reduced) {
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LEAVE_MS, easing: EASE_SOFT });
-    return;
+/** What decides which tasks a list shows (its filter, its sort). When that changes, the list redraws at once. */
+export const ListScopeContext = createContext("");
+
+/** Something a list draws: `node` says how, now or while it leaves. */
+export type SlideItem = { key: string; node: (slide: Slide) => React.ReactNode };
+/** Whether something just arrived, or is on its way out. */
+export type Slide = { fresh: boolean; leaving: boolean };
+/** Neither: a row that comes and goes with what it's in. */
+export const STILL: Slide = { fresh: false, leaving: false };
+type Drawn = Slide & { key: string; node: SlideItem["node"] };
+
+/** `next` with each leaving entry of `last` kept after what it followed. */
+export function keepLeaving<T extends { key: string }>(
+  last: readonly T[],
+  next: readonly T[],
+  stays: (key: string) => boolean,
+): T[] {
+  const here = new Set(next.map((i) => i.key));
+  const after = new Map<string | null, T[]>();
+  let anchor: string | null = null;
+  for (const item of last) {
+    if (here.has(item.key)) anchor = item.key;
+    else if (stays(item.key)) after.set(anchor, [...(after.get(anchor) ?? []), item]);
   }
-  const height = el.getBoundingClientRect().height;
-  const margin = el.ownerDocument.defaultView?.getComputedStyle(el).marginBottom ?? "0px";
-  el.animate(
-    [
-      { height: "0px", marginBottom: "0px", opacity: 0, overflow: "hidden" },
-      { height: `${height}px`, marginBottom: margin, opacity: 1, overflow: "hidden" },
-    ],
-    { duration: LEAVE_MS, easing: EASE_SOFT },
-  );
+  return [...(after.get(null) ?? []), ...next.flatMap((i) => [i, ...(after.get(i.key) ?? [])])];
 }
 
-/** Grows `ref`'s element in when it mounts `fresh`. */
-export function useGrowIn(ref: React.RefObject<HTMLElement | null>, fresh: boolean): void {
+/**
+ * `items`, and for a moment those that were there last time and are gone now,
+ * as they were last drawn. One that comes back while it leaves is a new
+ * element, so nothing it was in the middle of sticks.
+ */
+export function useSlides(items: readonly SlideItem[], first: boolean = false): Drawn[] {
+  const scope = useContext(ListScopeContext);
+  const last = useRef<{ scope: string; items: SlideItem[] }>({ scope, items: [] });
+  const sameScope = last.current.scope === scope;
+  const arrived = useFreshIds(
+    items.map((i) => i.key),
+    Date.now,
+    first,
+  );
+  const settled = useRef(new Set<string>());
+  const until = useRef(new Map<string, number>());
+  const returns = useRef(new Map<string, number>());
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const t = Date.now();
+  const here = new Set(items.map((i) => i.key));
+  const canSlide = sameScope && typeof Element.prototype.animate === "function";
+  if (!canSlide) until.current.clear();
+  // Brought by the new scope, not new themselves.
+  if (!sameScope) settled.current = new Set(arrived);
+  else for (const key of settled.current) if (!arrived.has(key)) settled.current.delete(key);
+  for (const { key } of last.current.items) {
+    if (here.has(key)) {
+      if (until.current.delete(key)) returns.current.set(key, (returns.current.get(key) ?? 0) + 1);
+    } else if (canSlide && !until.current.has(key)) {
+      until.current.set(key, t + KEEP_MS);
+    }
+  }
+  const drawn = keepLeaving(last.current.items, items, (key) => (until.current.get(key) ?? 0) > t);
+  last.current = { scope, items: drawn };
+  // Forgotten once drawn without it, so one that comes back later starts over.
+  for (const [key, end] of until.current) if (end <= t) until.current.delete(key);
+  const next = until.current.size === 0 ? null : Math.min(...until.current.values());
+  useEffect(() => {
+    if (next === null) return;
+    const timer = setTimeout(redraw, Math.max(0, next - Date.now()));
+    return () => clearTimeout(timer);
+  }, [next]);
+  return drawn.map((item) => {
+    const n = returns.current.get(item.key);
+    return {
+      key: n === undefined ? item.key : `${item.key}~${n}`,
+      node: item.node,
+      fresh: arrived.has(item.key) && !settled.current.has(item.key),
+      leaving: !here.has(item.key),
+    };
+  });
+}
+
+/** The parts of an element's height besides its content's, all of which close with it. */
+const EDGES = [
+  "paddingTop",
+  "paddingBottom",
+  "borderTopWidth",
+  "borderBottomWidth",
+  "marginBottom",
+  "minHeight",
+] as const;
+
+/** `el` as it stands now (partway open, if it was still opening) and closed to nothing. Its top margin stays: the first card's passes to the next one. */
+function openAndClosed(el: HTMLElement): { open: Keyframe; closed: Keyframe } {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  const open: Keyframe = { height: `${el.getBoundingClientRect().height}px`, overflow: "hidden" };
+  open["opacity"] = style?.opacity || "1";
+  const closed: Keyframe = { height: "0px", opacity: 0, overflow: "hidden" };
+  // The measured height counts the padding and the border.
+  open["boxSizing"] = closed["boxSizing"] = "border-box";
+  for (const edge of EDGES) {
+    const value = style?.[edge] ?? "";
+    // `auto` (a minimum height that isn't set) can't animate and needn't.
+    if (!/^[\d.]+px$/.test(value)) continue;
+    open[edge] = value;
+    closed[edge] = "0px";
+  }
+  return { open, closed };
+}
+
+/** Opens `el` from nothing to its own height and bottom margin as it fades in (a fade alone under reduced motion). */
+export function growIn(el: HTMLElement, reduced: boolean): Animation | undefined {
+  if (typeof el.animate !== "function") return undefined;
+  if (reduced) {
+    return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LEAVE_MS, easing: "ease" });
+  }
+  const { open, closed } = openAndClosed(el);
+  return el.animate([closed, open], { duration: LEAVE_MS, easing: SLIDE_EASE });
+}
+
+/**
+ * Closes `el` as it fades out, from where it is now, and holds it closed (a fade alone
+ * under reduced motion). One that's switching off is already closing (app.css).
+ */
+export function slideOut(el: HTMLElement, reduced: boolean): Animation | undefined {
+  if (typeof el.animate !== "function" || switchingOff(el)) return undefined;
+  if (reduced) {
+    return el.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: LEAVE_MS,
+      easing: "ease",
+      fill: "forwards",
+    });
+  }
+  const { open, closed } = openAndClosed(el);
+  return el.animate([open, closed], { duration: LEAVE_MS, easing: SLIDE_EASE, fill: "forwards" });
+}
+
+/** Grows `ref`'s element in when it mounts `fresh`, and closes it once it's `leaving`. */
+export function useSlide(ref: React.RefObject<HTMLElement | null>, { fresh, leaving }: Slide): void {
   const first = useRef(fresh);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!first.current || el === null) return;
-    const reduced = prefersReducedMotion();
-    growIn(el, reduced);
+    const grow = growIn(el, prefersReducedMotion());
+    return () => grow?.cancel();
   }, [ref]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!leaving || el === null) return;
+    const close = slideOut(el, prefersReducedMotion());
+    return () => close?.cancel();
+  }, [ref, leaving]);
+}
+
+/** Whether app.css is closing `el` itself, at the end of a completion. */
+function switchingOff(el: HTMLElement): boolean {
+  const names = el.ownerDocument.defaultView?.getComputedStyle(el).animationName ?? "";
+  return /row-collapse|sub-collapse|fade-away/.test(names);
+}
+
+/** What closes when `row` switches off: its whole card, or the row alone. */
+export function switchedOff(row: HTMLElement): HTMLElement {
+  const card = row.closest<HTMLElement>(".task-card");
+  return card !== null && switchingOff(card) ? card : row;
 }
 
 /**

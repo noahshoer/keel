@@ -18,6 +18,7 @@ import { deadlineUrgent, dueLabel, labelGroups, movedNote, reminderLabels } from
 import { labelColorVar } from "../editor/labelColors";
 import { ROW_DRAG, ROW_PRESS } from "../gestures/long-press";
 import { completeTask, moveTask, setParent } from "../ipc/actions";
+import { prefersReducedMotion } from "../shell/device";
 import { haptic } from "../shell/haptics";
 import {
   BellRingingIcon,
@@ -34,11 +35,19 @@ import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "../taskview/nav-context";
 import { checkLabels } from "./checkName";
 import { CHECK_CLASS, dueChip } from "./chips";
-import { CompletionIconContext, FILL_MS, nextOnTap, OFF_MS, type Phase, sleep } from "./completion";
+import {
+  CompletionIconContext,
+  FILL_MS,
+  nextOnTap,
+  OFF_MS,
+  type Phase,
+  RELOAD_MS,
+  sleep,
+} from "./completion";
 import { LocationsContext } from "./locations";
 import { MovePicker } from "./MovePicker";
 import { NestPicker } from "./NestPicker";
-import { markCollapse } from "./presence";
+import { growIn, markCollapse, type Slide, STILL, switchedOff, useSlide } from "./presence";
 import type { RowPlace } from "./rowLayout";
 import { StreakPanel } from "./StreakPanel";
 import { SubtaskProgress } from "./SubtaskProgress";
@@ -86,6 +95,7 @@ export function TaskRow({
   location,
   labels,
   reminders,
+  slide = STILL,
   onChanged,
 }: {
   row: CardRow;
@@ -96,6 +106,8 @@ export function TaskRow({
   labels: Label[];
   /** Every task reminder; the row shows its own. */
   reminders: Reminder[];
+  /** A sub-task's row in its parent's card, arriving or leaving; a card's own row goes with its card. */
+  slide?: Slide | undefined;
   onChanged: () => void;
 }) {
   const { task, progress } = row;
@@ -105,6 +117,7 @@ export function TaskRow({
   const [panel, setPanel] = useState(false);
   // A long press or a right click opens the task's menu, with the row lifted out of the dimmed page.
   const root = useRef<HTMLDivElement>(null);
+  useSlide(root, slide);
   const [menu, setMenu] = useState(false);
   const [moving, setMoving] = useState(false);
   const [nesting, setNesting] = useState(false);
@@ -129,16 +142,16 @@ export function TaskRow({
   // A tap while filled cancels: each start bumps `gen`, and pending steps
   // stop when it has moved on.
   const gen = useRef(0);
-  // Leaving the screen cancels a completion still filling or switching off.
+  // Leaving the screen cancels a completion still filling.
   useEffect(
     () => () => {
       gen.current += 1;
     },
     [],
   );
-  // After completing, the row stays switched off until the reload drops it.
-  // A repeating task stays in project views with a new due date; that new
-  // date brings it back.
+  // The due date it was completed with, once it has switched off. The list
+  // drops the row when the reload lands; a repeating task stays in project
+  // views with a new due date, and that new date brings it back.
   const [doneDue, setDoneDue] = useState<string | null>(null);
   const dueNow = task.due?.date ?? "";
   useEffect(() => {
@@ -147,6 +160,16 @@ export function TaskRow({
       setPhase(0);
     }
   }, [doneDue, dueNow]);
+  // Back on, it opens again from the nothing it closed to.
+  const off = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (phase === 2 && root.current !== null) {
+      off.current = switchedOff(root.current);
+    } else if (off.current !== null) {
+      growIn(off.current, prefersReducedMotion());
+      off.current = null;
+    }
+  }, [phase]);
 
   const complete = async () => {
     const tap = nextOnTap(phase);
@@ -163,18 +186,24 @@ export function TaskRow({
     if (gen.current !== mine) return;
     if (root.current) markCollapse(root.current);
     setPhase(2);
-    await sleep(OFF_MS);
-    if (gen.current !== mine) return;
-    // Hidden before the save so the reload can't flash it back; if the save
-    // fails, the row returns unchecked.
-    setDoneDue(dueNow);
+    // Saved as the row switches off, not after, so the rest of what changes (a
+    // heading left with nothing under it, the Completed list) moves with it.
+    // The list keeps the row until it has closed; if the save fails, the row
+    // returns unchecked.
+    const closing = sleep(RELOAD_MS);
+    const closed = sleep(OFF_MS);
     try {
       await completeTask(task.id);
     } catch {
-      setDoneDue(null);
+      await closed;
       setPhase(0);
+      onChanged();
+      return;
     }
+    await closing;
     onChanged();
+    await closed;
+    setDoneDue(dueNow);
   };
 
   const mine = reminders.filter((r) => r.task_id === task.id);
@@ -230,6 +259,7 @@ export function TaskRow({
     <div
       ref={root}
       className={menu || moving || nesting ? `${PHASE_CLASS[phase]} lifted` : PHASE_CLASS[phase]}
+      inert={slide.leaving}
       data-menu-id={task.id}
       data-project={task.project_id}
       data-section={task.section_id ?? ""}

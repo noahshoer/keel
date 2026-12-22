@@ -11,6 +11,8 @@ import { addFromEditor } from "../editor/save";
 import { TaskEditor } from "../editor/TaskEditor";
 import { AddRow } from "../lists/AddRow";
 import { LocationsContext } from "../lists/locations";
+import { ListScopeContext } from "../lists/presence";
+import { SlideList } from "../lists/SlideList";
 import { SubtaskProgress } from "../lists/SubtaskProgress";
 import { closeAndReturn } from "../shell/focus";
 import { useTaskNav } from "./nav-context";
@@ -69,9 +71,14 @@ export function SubtaskCard({
       </div>
       <div className="tv-card tv-subtasks">
         <LocationsContext.Provider value={locations}>
-          {detail.visible.map((row) => (
-            <SubtaskRow key={row.task.id} row={row} onOpen={onOpen} onChanged={onChanged} />
-          ))}
+          <ListScopeContext.Provider value={String(nav.showCompleted)}>
+            <SlideList
+              items={detail.visible.map((row) => ({
+                key: row.task.id,
+                node: (slide) => <SubtaskRow row={row} slide={slide} onOpen={onOpen} onChanged={onChanged} />,
+              }))}
+            />
+          </ListScopeContext.Provider>
         </LocationsContext.Provider>
         {adding ? (
           <div className="tv-add-editor">

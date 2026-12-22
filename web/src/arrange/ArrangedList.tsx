@@ -6,7 +6,9 @@ import type { CSSProperties } from "react";
 import type { Id, Label, PageGroup, Reminder } from "../bindings";
 import { labelColorVar } from "../editor/labelColors";
 import { CardList } from "../lists/CardList";
+import type { Slide } from "../lists/presence";
 import type { RowLocation, RowPage } from "../lists/rowLayout";
+import { SlideBox, SlideList, SlideOne } from "../lists/SlideList";
 import { TagSmallIcon } from "../shell/icons";
 
 export function ArrangedList({
@@ -27,31 +29,43 @@ export function ArrangedList({
   reminders: Reminder[];
   onChanged: () => void;
 }) {
-  return groups.map((group) => {
+  const draw = (group: PageGroup, { fresh, leaving }: Slide) => {
     const heading = group.heading.kind === "arranged" ? group.heading : null;
+    const sub = heading?.sub ?? null;
     return (
-      <div key={group.key}>
-        {heading?.starts_title && heading.title !== null ? (
-          <div className="section-title">
-            {heading.title}
-            <span className="muted">{group.count}</span>
-          </div>
-        ) : null}
-        {heading?.sub != null ? (
-          <div
-            className="arrange-sub"
-            style={
-              heading.sub.label_color != null
-                ? ({ "--tint": labelColorVar(heading.sub.label_color) } as CSSProperties)
-                : undefined
-            }
-          >
-            {heading.sub.label_color != null ? <TagSmallIcon /> : null}
-            {heading.sub.text}
-          </div>
-        ) : null}
+      <div>
+        <SlideOne
+          fresh={fresh}
+          show={!leaving && heading !== null && heading.starts_title && heading.title !== null}
+          node={(slide) => (
+            <SlideBox slide={slide} className="section-title">
+              {heading?.title}
+              <span className="muted">{group.count}</span>
+            </SlideBox>
+          )}
+        />
+        <SlideOne
+          fresh={fresh}
+          show={!leaving && sub !== null}
+          node={(slide) => (
+            <SlideBox slide={slide}>
+              <div
+                className="arrange-sub"
+                style={
+                  sub?.label_color != null
+                    ? ({ "--tint": labelColorVar(sub.label_color) } as CSSProperties)
+                    : undefined
+                }
+              >
+                {sub?.label_color != null ? <TagSmallIcon /> : null}
+                {sub?.text}
+              </div>
+            </SlideBox>
+          )}
+        />
         <CardList
-          cards={group.cards}
+          fresh={fresh}
+          cards={leaving ? [] : group.cards}
           today={today}
           locations={locations}
           page={page}
@@ -61,5 +75,9 @@ export function ArrangedList({
         />
       </div>
     );
-  });
+  };
+  // A group that empties goes piece by piece: its cards and headings each close.
+  return (
+    <SlideList items={groups.map((group) => ({ key: group.key, node: (slide) => draw(group, slide) }))} />
+  );
 }

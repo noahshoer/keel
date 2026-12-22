@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardRow, Label, Reminder, Task } from "../bindings";
 import { localToday } from "../clock";
 import { ROW_DRAG, ROW_HOLD, ROW_PRESS } from "../gestures/long-press";
@@ -12,7 +12,9 @@ import { useTaskNav } from "../taskview/nav-context";
 import { loadCoreForTests } from "../test/wasm";
 import { CardList } from "./CardList";
 import { CompletedRow } from "./CompletedRow";
+import { FILL_MS, OFF_MS, RELOAD_MS } from "./completion";
 import { LocationsContext } from "./locations";
+import { KEEP_MS, ListScopeContext } from "./presence";
 import type { RowPlace } from "./rowLayout";
 import { TaskRow } from "./TaskRow";
 
@@ -94,13 +96,18 @@ it("completing fills the circle, switches the row off, then completes the task",
   const { container, onChanged } = renderRow(fixture("t-laundry"));
   fireEvent.click(circle(container));
   expect(taskEl(container)?.className).toBe("task completing");
-  await tick(350);
-  expect(taskEl(container)?.className).toBe("task completing switch-off");
+  await tick(FILL_MS - 1);
   expect(await completed()).not.toContain("t-laundry");
+  await tick(1);
+  expect(taskEl(container)?.className).toBe("task completing switch-off");
   // The vibration plays on the tap, not when the save lands.
   expect(mockHaptics()).toEqual(["complete"]);
-  await tick(380);
+  // Saved as it switches off, and the list told before the gap closes, so a heading left empty closes with it.
   expect(await completed()).toContain("t-laundry");
+  expect(onChanged).not.toHaveBeenCalled();
+  await tick(RELOAD_MS);
+  expect(onChanged).toHaveBeenCalledTimes(1);
+  await tick(OFF_MS);
   expect(onChanged).toHaveBeenCalledTimes(1);
   // Stays switched off until the reload drops it.
   expect(taskEl(container)?.className).toBe("task completing switch-off");
@@ -132,7 +139,7 @@ it("a failed save brings the row back unchecked", async () => {
   const ghost = fx.makeTask({ id: "t-ghost", project_id: "p-home", content: "Not in the backend" });
   const { container, onChanged } = renderRow(ghost);
   fireEvent.click(circle(container));
-  await tick(800);
+  await tick(FILL_MS + OFF_MS);
   expect(taskEl(container)?.className).toBe("task");
   expect(onChanged).toHaveBeenCalledTimes(1);
 });
@@ -141,7 +148,7 @@ it("a repeating task comes back on when its next date arrives", async () => {
   const task = fixture("t-laundry");
   const { container, rerender } = renderRow(task);
   fireEvent.click(circle(container));
-  await tick(800);
+  await tick(FILL_MS + OFF_MS);
   const next = structuredClone(task);
   if (next.due) next.due = { ...next.due, date: "2099-01-01", is_recurring: true };
   rerender(
@@ -690,4 +697,104 @@ it("Escape closes the menu and puts the row back", () => {
   fireEvent.keyDown(document, { key: "Escape" });
   expect(taskMenu()).toBeNull();
   expect(taskEl(container)?.classList.contains("lifted")).toBe(false);
+});
+
+describe("cards that come and go", () => {
+  const animate = vi.fn(() => ({ cancel: vi.fn() }));
+  beforeEach(() => {
+    animate.mockClear();
+    Object.defineProperty(Element.prototype, "animate", { value: animate, configurable: true });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, "animate");
+  });
+
+  const list = (ids: string[], scope = "") => (
+    <ListScopeContext.Provider value={scope}>
+      <CardList
+        cards={ids.map((id) => ({
+          head: row(fx.makeTask({ id, project_id: "p-home", content: id })),
+          head_matches: true,
+          rows: [],
+        }))}
+        today={today}
+        locations={new Map()}
+        page={{ names: true, sectionHeads: false }}
+        labels={[]}
+        reminders={[]}
+        onChanged={() => {}}
+      />
+    </ListScopeContext.Provider>
+  );
+  const shown = (c: HTMLElement) =>
+    [...c.querySelectorAll<HTMLElement>(".task-card")].map(
+      (card) =>
+        `${card.querySelector(".task-content")?.textContent}${card.hasAttribute("inert") ? " (leaving)" : ""}`,
+    );
+
+  it("a card that goes stays in its place, inert, while it closes", async () => {
+    const { container, rerender } = render(list(["a", "b", "c"]), { wrapper });
+    expect(animate).not.toHaveBeenCalled();
+    rerender(list(["a", "c"]));
+    expect(shown(container)).toEqual(["a", "b (leaving)", "c"]);
+    expect(animate).toHaveBeenCalledTimes(1);
+    await tick(KEEP_MS);
+    expect(shown(container)).toEqual(["a", "c"]);
+  });
+
+  it("several going one after another each close and leave nothing behind", async () => {
+    const { container, rerender } = render(list(["a", "b", "c"]), { wrapper });
+    rerender(list(["b", "c"]));
+    await tick(100);
+    rerender(list(["c"]));
+    expect(shown(container)).toEqual(["a (leaving)", "b (leaving)", "c"]);
+    await tick(50);
+    rerender(list([]));
+    expect(shown(container)).toEqual(["a (leaving)", "b (leaving)", "c (leaving)"]);
+    await tick(KEEP_MS);
+    expect(shown(container)).toEqual([]);
+  });
+
+  it("one that comes back while it closes is open and usable again", async () => {
+    const { container, rerender } = render(list(["a", "b"]), { wrapper });
+    rerender(list(["b"]));
+    await tick(50);
+    rerender(list(["a", "b"]));
+    expect(shown(container)).toEqual(["a", "b"]);
+    await tick(KEEP_MS);
+    expect(shown(container)).toEqual(["a", "b"]);
+  });
+
+  it("a different filter or sort redraws at once", () => {
+    const { container, rerender } = render(list(["a", "b"], "one"), { wrapper });
+    rerender(list(["b", "c"], "two"));
+    expect(shown(container)).toEqual(["b", "c"]);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("a repeating task's row, back with its next date, opens again from closed", async () => {
+    const task = { ...fixture("t-laundry"), id: "t-laundry" };
+    const draw = (t: Task) => (
+      <TaskRow row={row(t)} today={today} location={null} labels={[]} reminders={[]} onChanged={() => {}} />
+    );
+    const { container, rerender } = render(draw(task), { wrapper });
+    fireEvent.click(circle(container));
+    await tick(FILL_MS + RELOAD_MS);
+    // The next date lands while the row is still switching off: it finishes first.
+    rerender(draw({ ...task, due: task.due && { ...task.due, date: "2099-01-01" } }));
+    expect(taskEl(container)?.className).toBe("task completing switch-off");
+    expect(animate).not.toHaveBeenCalled();
+    await tick(OFF_MS);
+    expect(taskEl(container)?.className).toBe("task");
+    expect(animate).toHaveBeenCalledTimes(1);
+  });
+
+  it("under reduced motion a card that goes only fades", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduced-motion") }));
+    const { rerender } = render(list(["a", "b"]), { wrapper });
+    rerender(list(["b"]));
+    const calls = animate.mock.calls as unknown as [Keyframe[]][];
+    expect(calls.map(([frames]) => frames)).toEqual([[{ opacity: 1 }, { opacity: 0 }]]);
+    vi.unstubAllGlobals();
+  });
 });

@@ -13,7 +13,7 @@ use crate::filter::FilterGroup;
 use crate::ids::Id;
 use crate::model::{Section, Task};
 use crate::views::{
-    card_shapes, date_groups, progress, Card, CardMode, CardRow, DateGroupMode, Shaped,
+    card_shapes, date_groups, due_date_of, progress, Card, CardMode, CardRow, DateGroupMode, Shaped,
 };
 
 /// What kind of list a page is.
@@ -318,6 +318,16 @@ pub(crate) fn draw<R>(
     }
 }
 
+/// A date group's key: what it is, not where it is, so it stays the same group
+/// when one above it goes.
+fn day_key(mode: DateGroupMode, tasks: &[Task], today: NaiveDate) -> String {
+    match tasks.first().and_then(due_date_of) {
+        Some(d) if d < today => "overdue".into(),
+        Some(d) if mode == DateGroupMode::Upcoming => d.to_string(),
+        _ => "today".into(),
+    }
+}
+
 /// A page's own groups: Today's or Upcoming's date groups; a project's
 /// unsectioned tasks, then each of its sections; a label page's one list; a
 /// filter page's comma groups.
@@ -330,9 +340,8 @@ fn own_groups(input: &PageInput, sections: &[Section], today: NaiveDate) -> Vec<
     let days = |mode: DateGroupMode| {
         date_groups(mode, input.tasks.clone(), today)
             .into_iter()
-            .enumerate()
-            .map(|(i, g)| Raw {
-                key: format!("day-{i}"),
+            .map(|g| Raw {
+                key: day_key(mode, &g.tasks, today),
                 heading: PageHeading::Day {
                     title: g.title,
                     muted: g.muted,
@@ -443,6 +452,31 @@ mod tests {
             groups,
             order,
         })
+    }
+
+    /// A list animates what comes and goes by these keys, so a day keeps its own
+    /// when the group above it empties (completing the last overdue task).
+    #[test]
+    fn a_days_group_keeps_its_key_when_the_group_above_goes() {
+        let late = task("late", "a", None, Some("2026-11-18"));
+        let now = task("now", "a", None, Some(TODAY));
+        let next = task("next", "a", None, Some("2026-11-21"));
+        let keys = |kind: PageKind, tasks: &[Task]| -> Vec<String> {
+            let page = Names::new().draw(input(kind, tasks), tasks);
+            page.groups.into_iter().map(|g| g.key).collect()
+        };
+        let all = [late, now, next];
+        assert_eq!(
+            keys(PageKind::Upcoming, &all),
+            ["overdue", "2026-11-20", "2026-11-21"]
+        );
+        assert_eq!(
+            keys(PageKind::Upcoming, &all[1..]),
+            ["2026-11-20", "2026-11-21"]
+        );
+        assert_eq!(keys(PageKind::Upcoming, &all[2..]), ["2026-11-21"]);
+        assert_eq!(keys(PageKind::Today, &all[..2]), ["overdue", "today"]);
+        assert_eq!(keys(PageKind::Today, &all[1..2]), ["today"]);
     }
 
     struct Names {
