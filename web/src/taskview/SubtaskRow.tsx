@@ -16,7 +16,7 @@ import { CompletionIconContext, FILL_MS, nextOnTap, OFF_MS, type Phase, sleep } 
 import { LocationsContext } from "../lists/locations";
 import { MovePicker } from "../lists/MovePicker";
 import { NestPicker } from "../lists/NestPicker";
-import { markCollapse } from "../lists/presence";
+import { markCollapse, type Slide, STILL, useSlide } from "../lists/presence";
 import { StreakPanel } from "../lists/StreakPanel";
 import { SubtaskProgress } from "../lists/SubtaskProgress";
 import { TaskMenu } from "../lists/TaskMenu";
@@ -34,10 +34,13 @@ const PHASE_CLASS: Record<Phase, string> = {
 
 export function SubtaskRow({
   row,
+  slide = STILL,
   onOpen,
   onChanged,
 }: {
   row: SubtaskLine;
+  /** Whether it's arriving in the list or on its way out. */
+  slide?: Slide;
   onOpen: (id: Id) => void;
   onChanged: () => void;
 }) {
@@ -45,6 +48,7 @@ export function SubtaskRow({
   const t = row.task;
   const done = row.done;
   const root = useRef<HTMLDivElement>(null);
+  useSlide(root, slide);
   const locations = useContext(LocationsContext);
   const [menu, setMenu] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -127,6 +131,7 @@ export function SubtaskRow({
       <div
         ref={root}
         className={done ? "tv-sub done" : PHASE_CLASS[phase]}
+        inert={slide.leaving}
         data-menu-id={t.id}
         data-lifted={menu || moving || nesting ? "" : undefined}
       >

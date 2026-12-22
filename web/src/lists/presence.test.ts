@@ -1,6 +1,17 @@
+import { readFileSync } from "node:fs";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { growIn, LEAVE_MS, markCollapse, nextPresence, useFreshIds, usePresence } from "./presence";
+import { OFF_MS } from "./completion";
+import {
+  growIn,
+  keepLeaving,
+  LEAVE_MS,
+  markCollapse,
+  nextPresence,
+  SLIDE_EASE,
+  useFreshIds,
+  usePresence,
+} from "./presence";
 
 describe("nextPresence", () => {
   it("comes in collapsed, then opens", () => {
@@ -99,7 +110,11 @@ describe("growIn", () => {
     const node = {
       animate,
       getBoundingClientRect: () => ({ height }),
-      ownerDocument: { defaultView: { getComputedStyle: () => ({ marginBottom: "8px" }) } },
+      ownerDocument: {
+        defaultView: {
+          getComputedStyle: () => ({ marginBottom: "8px", paddingTop: "22px", minHeight: "auto" }),
+        },
+      },
     } as unknown as HTMLElement;
     return { node, animate };
   };
@@ -108,8 +123,15 @@ describe("growIn", () => {
     const { node, animate } = el(60);
     growIn(node, false);
     const [frames] = animate.mock.calls[0] ?? [];
-    expect(frames[0]).toMatchObject({ height: "0px", marginBottom: "0px", opacity: 0 });
-    expect(frames[1]).toMatchObject({ height: "60px", marginBottom: "8px", opacity: 1 });
+    expect(frames[0]).toMatchObject({ height: "0px", marginBottom: "0px", paddingTop: "0px", opacity: 0 });
+    expect(frames[1]).toMatchObject({
+      height: "60px",
+      marginBottom: "8px",
+      paddingTop: "22px",
+      opacity: "1",
+    });
+    // Nothing to animate from or to.
+    expect(frames[1]).not.toHaveProperty("minHeight");
   });
 
   it("only fades under reduced motion", () => {
@@ -138,4 +160,35 @@ describe("markCollapse", () => {
     expect(row.style.getPropertyValue("--collapse-from")).toBe("70px");
     expect(card.style.getPropertyValue("--collapse-from")).toBe("78px");
   });
+});
+
+describe("keepLeaving", () => {
+  const items = (keys: string) => [...keys].map((key) => ({ key }));
+  const keep = (last: string, next: string, stays = (_: string) => true) =>
+    keepLeaving(items(last), items(next), stays)
+      .map((i) => i.key)
+      .join("");
+
+  it("keeps what went after what it followed", () => {
+    expect(keep("abc", "ac")).toBe("abc");
+    expect(keep("abc", "bc")).toBe("abc");
+    expect(keep("abcd", "ad")).toBe("abcd");
+    expect(keep("abc", "")).toBe("abc");
+  });
+  it("follows its neighbor when the order changes, among new arrivals", () => {
+    expect(keep("abc", "cxa")).toBe("cxab");
+  });
+  it("drops what has finished leaving", () => {
+    expect(keep("abc", "c", (k) => k === "b")).toBe("bc");
+  });
+});
+
+it("app.css closes a switched-off row at the pace everything else does", () => {
+  const css = readFileSync("src/styles/app.css", "utf8");
+  const s = (ms: number) => `${ms / 1000}s`.replace("0.", ".");
+  expect(css).toContain(`--ease-slide: ${SLIDE_EASE};`);
+  const delay = s(OFF_MS - LEAVE_MS);
+  expect(css.split(`row-collapse ${s(LEAVE_MS)} var(--ease-slide) ${delay} forwards`)).toHaveLength(3);
+  expect(css).toContain(`sub-collapse ${s(LEAVE_MS)} var(--ease-slide) ${delay} forwards`);
+  expect(css).toContain(`grid-template-rows ${s(LEAVE_MS)} var(--ease-slide)`);
 });

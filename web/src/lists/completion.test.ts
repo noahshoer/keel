@@ -20,7 +20,7 @@ it("icons round-trip through their keys", () => {
 
 it("the switch-off follows a visible fill", () => {
   expect(FILL_MS).toBe(350);
-  expect(OFF_MS).toBe(380);
+  expect(OFF_MS).toBe(460);
   expect(FILL_MS >= 300 && OFF_MS >= 300).toBe(true);
 });
 

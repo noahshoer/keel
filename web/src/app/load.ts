@@ -37,6 +37,8 @@ export type Loaded = {
   all: Task[];
   /** Empty unless "Show completed" is on for the view. */
   completed: Task[];
+  /** How far back `completed` reaches; null while "Show completed" is off. */
+  completedReach: CompletedRange | null;
   /** The ranges the Completed heading's menu offers (keel-core's); fewer than two hides it. */
   completedRanges: CompletedRange[];
   /** A filter view's lists (one per comma group). */
@@ -126,6 +128,7 @@ export async function loadView(view: View, completed: CompletedRange | null, tod
     tasks,
     all,
     completed: done.tasks,
+    completedReach: completed,
     completedRanges: done.ranges,
     filterGroups,
     filterError,

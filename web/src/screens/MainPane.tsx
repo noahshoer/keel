@@ -37,7 +37,9 @@ import { emptyCompletedText } from "../lists/completedRange";
 import { DropZone } from "../lists/DropZone";
 import { EmptyState } from "../lists/EmptyState";
 import { LocationsContext } from "../lists/locations";
+import { ListScopeContext } from "../lists/presence";
 import { locationsOf, locationText, rowLocationOf, showsSectionHeads } from "../lists/rowLayout";
+import { SlideBox, SlideList, SlideOne } from "../lists/SlideList";
 import { ShowSubtasksContext } from "../lists/showSubtasks";
 import { openAndFocus } from "../shell/focus";
 import { CheckCircleIcon, ChevronLeftIcon, GearIcon, PlusIcon, SearchIcon } from "../shell/icons";
@@ -335,8 +337,9 @@ export function MainPane({
   // A filter that matched nothing says so; the page's own empty text is for pages with no tasks.
   const nothingMatches = page?.nothing_matches ?? false;
   const groups = page?.groups ?? [];
-  const list = (cards: Card[]) => (
+  const list = (cards: Card[], fresh = false) => (
     <CardList
+      fresh={fresh}
       cards={cards}
       today={today}
       locations={locations}
@@ -346,6 +349,9 @@ export function MainPane({
       onChanged={onChanged}
     />
   );
+
+  // Typing a filter or picking a sort redraws the page at once; only its tasks' own comings and goings slide.
+  const scope = JSON.stringify([arranged ? arrangement : null, showSubtasks]);
 
   let body: React.ReactNode;
   if (own) {
@@ -375,27 +381,41 @@ export function MainPane({
   } else if (view.kind === "filter" || view.kind === "today" || view.kind === "upcoming") {
     body = (
       <>
-        {groups.map((group) => {
-          const h = group.heading;
-          const title =
-            h.kind === "query" && h.titled ? (
-              <div className="section-title">
-                <span className="mono">{h.query}</span>
-                <span className="muted">{group.count}</span>
-              </div>
-            ) : h.kind === "day" && h.title !== null ? (
-              <div className="section-title">
-                {h.title}
-                <span className="muted">{h.muted}</span>
-              </div>
-            ) : null;
-          return (
-            <div key={group.key}>
-              {title}
-              {list(group.cards)}
-            </div>
-          );
-        })}
+        <SlideList
+          items={groups.map((group) => ({
+            key: group.key,
+            node: ({ fresh, leaving }) => {
+              const h = group.heading;
+              const title =
+                h.kind === "query" && h.titled ? (
+                  <>
+                    <span className="mono">{h.query}</span>
+                    <span className="muted">{group.count}</span>
+                  </>
+                ) : h.kind === "day" && h.title !== null ? (
+                  <>
+                    {h.title}
+                    <span className="muted">{h.muted}</span>
+                  </>
+                ) : null;
+              // A day that empties goes piece by piece: its cards and its heading each close.
+              return (
+                <div>
+                  <SlideOne
+                    fresh={fresh}
+                    show={!leaving && title !== null}
+                    node={(slide) => (
+                      <SlideBox slide={slide} className="section-title">
+                        {title}
+                      </SlideBox>
+                    )}
+                  />
+                  {list(leaving ? [] : group.cards, fresh)}
+                </div>
+              );
+            },
+          }))}
+        />
         {addRow}
       </>
     );
@@ -601,71 +621,80 @@ export function MainPane({
           </div>
           <div ref={listScroll} className={search && !tabLayout ? "list-scroll" : "list-scroll fab-room"}>
             {/* Keyed by the view, so a view lands as it is: only later changes animate (lists/presence.ts). */}
-            <div key={viewKey(view)} className="list-body">
-              <div ref={largeTitle.ref} className="large-title" aria-hidden="true">
-                {largeTitle.text}
-              </div>
-              {editing?.kind === "filter" ? (
-                <div ref={setQuerySlot} className="view-edit-query" />
-              ) : subtitle ? (
-                <p className={view.kind === "filter" ? "view-sub mono" : "view-sub"}>{subtitle}</p>
-              ) : null}
-              {loaded.filterError === null && queryProblem !== null && editing === null ? (
-                <p className="filter-problem view-problem">{queryProblem}</p>
-              ) : null}
-              <ArrangeBar
-                arrangement={arrangement}
-                problem={page?.filter_problem ?? null}
-                onOpen={(which) => (which === "filter" ? openFilter() : setPanel(which))}
-                onClearFilter={() => saveArrangement({ ...arrangement, filter: "" })}
-                onResetSort={() => saveArrangement(resetSort(arrangement))}
-              />
-              {saveProblem !== null ? (
-                <p className="filter-problem view-problem arrange-save-problem">{saveProblem}</p>
-              ) : null}
-              {loaded.filterError !== null ? (
-                <div className="filter-problem big-problem">{`This filter can’t run: ${loaded.filterError}`}</div>
-              ) : own ? null : (
-                <EmptyState
-                  show={empty && projectSections.length === 0 && !nothingMatches}
-                  big={big}
-                  small={small}
+            <ListScopeContext.Provider value={scope}>
+              <div key={viewKey(view)} className="list-body">
+                <div ref={largeTitle.ref} className="large-title" aria-hidden="true">
+                  {largeTitle.text}
+                </div>
+                {editing?.kind === "filter" ? (
+                  <div ref={setQuerySlot} className="view-edit-query" />
+                ) : subtitle ? (
+                  <p className={view.kind === "filter" ? "view-sub mono" : "view-sub"}>{subtitle}</p>
+                ) : null}
+                {loaded.filterError === null && queryProblem !== null && editing === null ? (
+                  <p className="filter-problem view-problem">{queryProblem}</p>
+                ) : null}
+                <ArrangeBar
+                  arrangement={arrangement}
+                  problem={page?.filter_problem ?? null}
+                  onOpen={(which) => (which === "filter" ? openFilter() : setPanel(which))}
+                  onClearFilter={() => saveArrangement({ ...arrangement, filter: "" })}
+                  onResetSort={() => saveArrangement(resetSort(arrangement))}
                 />
-              )}
-              {body}
-              {showCompleted && toggle ? (
-                <>
-                  <div className="section-title completed-title">
-                    Completed
-                    <span className="muted">{loaded.completed.length}</span>
-                    <CompletedRangeMenu
-                      range={completedRange}
-                      ranges={loaded.completedRanges}
-                      onPick={onCompletedRange}
-                    />
-                  </div>
-                  {loaded.completed.length === 0 ? (
-                    <p className="view-sub">
-                      {/* Project and label pages list only the range picked (issues #47, #53). */}
-                      {loaded.completedRanges.length > 0
-                        ? emptyCompletedText(completedRange)
-                        : "No completed tasks here yet."}
-                    </p>
-                  ) : null}
-                  {/* Today lists a repeating task once per completion, each with its own time. */}
-                  {loaded.completed.map((task) => (
-                    <div key={`done-${task.id}-${task.completed_at}`} className="task-card">
-                      <CompletedRow
-                        task={task}
-                        today={today}
-                        location={completedLocation(task.id)}
-                        onChanged={onChanged}
+                {saveProblem !== null ? (
+                  <p className="filter-problem view-problem arrange-save-problem">{saveProblem}</p>
+                ) : null}
+                {loaded.filterError !== null ? (
+                  <div className="filter-problem big-problem">{`This filter can’t run: ${loaded.filterError}`}</div>
+                ) : own ? null : (
+                  <EmptyState
+                    show={empty && projectSections.length === 0 && !nothingMatches}
+                    big={big}
+                    small={small}
+                  />
+                )}
+                {body}
+                {showCompleted && toggle ? (
+                  <>
+                    <div className="section-title completed-title">
+                      Completed
+                      <span className="muted">{loaded.completed.length}</span>
+                      <CompletedRangeMenu
+                        range={completedRange}
+                        ranges={loaded.completedRanges}
+                        onPick={onCompletedRange}
                       />
                     </div>
-                  ))}
-                </>
-              ) : null}
-            </div>
+                    {loaded.completed.length === 0 ? (
+                      <p className="view-sub">
+                        {/* Project and label pages list only the range picked (issues #47, #53). */}
+                        {loaded.completedRanges.length > 0
+                          ? emptyCompletedText(completedRange)
+                          : "No completed tasks here yet."}
+                      </p>
+                    ) : null}
+                    {/* Today lists a repeating task once per completion, each with its own time. */}
+                    <ListScopeContext.Provider value={String(loaded.completedReach)}>
+                      <SlideList
+                        items={loaded.completed.map((task) => ({
+                          key: `done-${task.id}-${task.completed_at}`,
+                          node: (slide) => (
+                            <SlideBox slide={slide} className="task-card">
+                              <CompletedRow
+                                task={task}
+                                today={today}
+                                location={completedLocation(task.id)}
+                                onChanged={onChanged}
+                              />
+                            </SlideBox>
+                          ),
+                        }))}
+                      />
+                    </ListScopeContext.Provider>
+                  </>
+                ) : null}
+              </div>
+            </ListScopeContext.Provider>
           </div>
         </div>
       </main>
