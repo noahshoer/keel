@@ -27,6 +27,10 @@ describe("step 11 menus", () => {
     expect(value(".popover.action-menu", "padding", touch)).toBe("8px");
   });
 
+  it("a picker scrolled to its end doesn't scroll the page behind", () => {
+    expect(value(".popover", "overscroll-behavior", desk)).toBe("contain");
+  });
+
   it("a long label wraps instead of being cut off (large text sizes)", () => {
     expect(value(".action-menu .menu-label", "white-space")).toBe("normal");
   });

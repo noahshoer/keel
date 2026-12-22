@@ -5,7 +5,7 @@
 import { type RefObject, useLayoutEffect } from "react";
 import { isTouch } from "../shell/device";
 import { layoutRect } from "./glide";
-import { keyboardUp, placeAboveCard, textRoomUnderPicker } from "./keyboardAnchor";
+import { keyboardUp, MIN_TEXT, placeAboveCard, textRoomUnderPicker } from "./keyboardAnchor";
 
 export type Rect = { top: number; bottom: number; left: number; width: number; height: number };
 
@@ -45,12 +45,40 @@ function visibleTop(): number {
   return safeInset("--safe-top") + MARGIN;
 }
 
+/** Its laid-out size: its rect is drawn smaller while its entrance scales it up. */
+function laidOutSize(pop: HTMLElement): Rect {
+  const { offsetWidth: width, offsetHeight: height } = pop;
+  return { top: 0, left: 0, width, height, bottom: height };
+}
+
+/**
+ * The inline `max-height` for `room`, never past the picker's own limit in
+ * app.css: it was measured and placed at that height. Read it with no inline
+ * `max-height` set.
+ */
+function heightLimit(pop: HTMLElement, room: number): string {
+  const own = Number.parseFloat(getComputedStyle(pop).maxHeight);
+  return `${Number.isNaN(own) ? room : Math.min(own, room)}px`;
+}
+
+/** The title's line and the description's first, whole, at the text size in use. */
+function leastText(text: Element): number {
+  const title = text.querySelector(".title-input");
+  const desc = text.querySelector(".desc");
+  if (!title || !desc) return MIN_TEXT;
+  const d = getComputedStyle(desc);
+  const lines = [getComputedStyle(title).lineHeight, d.paddingTop, d.lineHeight].map(Number.parseFloat);
+  const sum = lines.reduce((a, b) => a + b, 0);
+  return Number.isNaN(sum) ? MIN_TEXT : Math.ceil(sum);
+}
+
 /** Shrinks the card's text as far as the open picker needs. Set only on a change: observers watch the card. */
 function fitText(card: HTMLElement, picker: number, minTop: number): void {
   const text = card.querySelector(".editor-text");
   if (!text) return;
   const box = layoutRect(card);
-  const room = `${textRoomUnderPicker(box.bottom, minTop, picker, box.height - text.clientHeight)}px`;
+  const chrome = box.height - text.clientHeight;
+  const room = `${textRoomUnderPicker(box.bottom, minTop, picker, chrome, leastText(text))}px`;
   if (card.style.getPropertyValue("--picker-text") !== room) card.style.setProperty("--picker-text", room);
 }
 
@@ -68,21 +96,16 @@ function followCard(pop: HTMLElement, card: HTMLElement): () => void {
     const scrolled = pop.scrollTop;
     Object.assign(pop.style, { position: "fixed", right: "auto", margin: "0", maxHeight: "" });
     const minTop = visibleTop();
-    // Its laid-out size: its rect is drawn smaller while its entrance scales it up.
-    const size = {
-      top: 0,
-      left: 0,
-      width: pop.offsetWidth,
-      height: pop.offsetHeight,
-      bottom: pop.offsetHeight,
-    };
+    const size = laidOutSize(pop);
     fitText(card, size.height, minTop);
     const box = layoutRect(card);
-    const at = placeAboveCard(box, size, innerWidth, minTop);
+    const chip = pop.previousElementSibling?.getBoundingClientRect();
+    const at = placeAboveCard(box, size, innerWidth, minTop, chip);
+    const maxHeight = heightLimit(pop, at.maxHeight);
     Object.assign(pop.style, {
       top: `${at.top - box.top - card.clientTop}px`,
       left: `${at.left - box.left - card.clientLeft}px`,
-      maxHeight: `${at.maxHeight}px`,
+      maxHeight,
       overflowY: "auto",
     });
     pop.scrollTop = scrolled;
@@ -133,11 +156,18 @@ export function usePlacedPopover(
       if (v && keyboardUp(v)) {
         Object.assign(pop.style, { position: "fixed", right: "auto", margin: "0", maxHeight: "" });
         const keyboard = { top: v.height, bottom: v.height, left: 0, width: innerWidth, height: 0 };
-        const at = placeAboveCard(keyboard, pop.getBoundingClientRect(), innerWidth, visibleTop());
+        const at = placeAboveCard(
+          keyboard,
+          laidOutSize(pop),
+          innerWidth,
+          visibleTop(),
+          chip.getBoundingClientRect(),
+        );
+        const maxHeight = heightLimit(pop, at.maxHeight);
         Object.assign(pop.style, {
           top: `${at.top + v.offsetTop}px`,
           left: `${at.left}px`,
-          maxHeight: `${at.maxHeight}px`,
+          maxHeight,
           overflowY: "auto",
         });
         pop.scrollTop = scrolled;
@@ -145,9 +175,10 @@ export function usePlacedPopover(
       }
       Object.assign(pop.style, { maxHeight: "" });
       const bottom = safeInset("--safe-bottom");
+      const maxHeight = heightLimit(pop, innerHeight - bottom - MARGIN * 2);
       const { top, left } = placePopover(
         chip.getBoundingClientRect(),
-        pop.getBoundingClientRect(),
+        laidOutSize(pop),
         innerWidth,
         innerHeight,
         bottom,
@@ -159,7 +190,7 @@ export function usePlacedPopover(
         left: `${left}px`,
         right: "auto",
         margin: "0",
-        maxHeight: `${innerHeight - bottom - MARGIN * 2}px`,
+        maxHeight,
         overflowY: "auto",
       });
       pop.scrollTop = scrolled;

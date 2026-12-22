@@ -24,6 +24,12 @@ describe("the Repeat menu's calendar", () => {
     expect(css).not.toMatch(/(^|[\s,}])\.menu:has\(\.repeat/);
   });
 
+  it("is as wide as the other pickers on touch", () => {
+    expect(coarseCalendarBlock()).toMatch(
+      /\.popover\.menu:has\(\.repeat-dates, \.repeat-preview\) \{ width: var\(--picker-w\); \}/,
+    );
+  });
+
   it("draws the calendar button at 44pt, a full tap target", () => {
     expect(css).toMatch(/\.repeat-dates-cal \{[^}]*width: 44px; height: 44px;/);
   });
