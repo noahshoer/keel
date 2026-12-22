@@ -34,6 +34,7 @@ import { watchDayChange } from "./dayChange";
 import { useHeldNames } from "./heldNames";
 import { type Loaded, useLoaded } from "./load";
 import { holdPage } from "./pageHold";
+import { useSearchFocus } from "./searchFocus";
 import { isSearchShortcut, isTyping } from "./shortcuts";
 import {
   backOf,
@@ -114,7 +115,6 @@ export function App() {
       v.kind === "search" ? beforeSearch.current : tabLayoutNow.current ? backOf(v) : null,
     [],
   );
-  const focusTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const openSearchNow = useRef<() => void>(() => {});
   const goBackNow = useRef<() => void>(() => {});
   goBackNow.current = () => {
@@ -199,19 +199,11 @@ export function App() {
 
   // Opens Search and focuses the box: the screen's, or the sidebar's on
   // desktop, where the screen has none.
+  const focusSearch = useSearchFocus(view, loaded);
   const openSearch = useCallback(() => {
     setView({ kind: "search" });
-    // Kept so a second open replaces it and leaving the app cancels it (below).
-    clearTimeout(focusTimer.current);
-    focusTimer.current = setTimeout(
-      () =>
-        document
-          .querySelector<HTMLInputElement>(".search-input, .sidebar-search-input:not([readonly])")
-          ?.focus(),
-      60,
-    );
-  }, [setView]);
-  useEffect(() => () => clearTimeout(focusTimer.current), []);
+    focusSearch();
+  }, [setView, focusSearch]);
   openSearchNow.current = openSearch;
   // "/" (when not typing) or Ctrl/Cmd+K does too.
   useEffect(() => {
