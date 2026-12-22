@@ -45,8 +45,10 @@ describe("textRoomUnderPicker", () => {
     expect(538 - room(298) - 84 - 8 - 298).toBe(70);
   });
 
-  it("keeps two lines of text, whatever the picker's height", () => {
-    expect(room(900)).toBe(48);
+  it("keeps the title's line and the description's whole, whatever the picker's height", () => {
+    expect(room(900)).toBe(52);
+    // Taller lines at a larger text size.
+    expect(textRoomUnderPicker(538, 70, 900, 84, 96)).toBe(96);
   });
 });
 
@@ -55,6 +57,13 @@ describe("placeAboveCard", () => {
 
   it("sits 8px above the card, inside the side margins", () => {
     expect(placeAboveCard(card, rect(0, 0, 386, 200), 402)).toEqual({ top: 292, left: 8, maxHeight: 484 });
+  });
+
+  it("lines up with its chip when it's narrower than the screen (iPad)", () => {
+    const left = (x: number) => placeAboveCard(card, rect(0, 0, 344, 200), 1194, 8, { left: x }).left;
+    expect(left(300)).toBe(300);
+    expect(left(1100)).toBe(842);
+    expect(left(-40)).toBe(8);
   });
 
   it("clamps to the top of the screen when the picker is tall", () => {

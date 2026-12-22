@@ -57,13 +57,19 @@ export function ChipPicker({ align }: { align?: "start" | "end" }) {
   );
 }
 
+/** Gives the picker a laid-out size, which jsdom doesn't. */
+function laidOut(pop: HTMLElement, width: number, height: number): void {
+  Object.defineProperty(pop, "offsetWidth", { value: width, configurable: true });
+  Object.defineProperty(pop, "offsetHeight", { value: height, configurable: true });
+}
+
 describe("usePlacedPopover by its chip", () => {
   it("places again when a step makes it taller, so it stays on screen", async () => {
     const { container } = render(<ChipPicker />);
     const chip = container.querySelector("button") as HTMLElement;
     const pop = container.querySelector(".popover") as HTMLElement;
     chip.getBoundingClientRect = () => rect(20, 500, 80, 30) as DOMRect;
-    pop.getBoundingClientRect = () => rect(0, 0, 280, 400) as DOMRect;
+    laidOut(pop, 280, 400);
     pop.appendChild(document.createElement("div"));
     await act(async () => {
       await Promise.resolve();
@@ -77,7 +83,7 @@ describe("usePlacedPopover by its chip", () => {
     const chip = container.querySelector("button") as HTMLElement;
     const pop = container.querySelector(".popover") as HTMLElement;
     chip.getBoundingClientRect = () => rect(700, 100, 44, 44) as DOMRect;
-    pop.getBoundingClientRect = () => rect(0, 0, 250, 170) as DOMRect;
+    laidOut(pop, 250, 170);
     pop.appendChild(document.createElement("div"));
     await act(async () => {
       await Promise.resolve();
@@ -91,6 +97,15 @@ describe("usePlacedPopover by its chip", () => {
     expect(pop.style.maxHeight).toBe(`${innerHeight - 16}px`);
     expect(pop.style.overflowY).toBe("auto");
   });
+
+  it("keeps its own height limit, which it was measured and placed at", () => {
+    const style = document.createElement("style");
+    style.textContent = ".popover { max-height: 360px; }";
+    document.head.append(style);
+    const { container } = render(<ChipPicker />);
+    expect((container.querySelector(".popover") as HTMLElement).style.maxHeight).toBe("360px");
+    style.remove();
+  });
 });
 
 describe("usePlacedPopover by its chip, when the keyboard comes up", () => {
@@ -103,7 +118,7 @@ describe("usePlacedPopover by its chip, when the keyboard comes up", () => {
     const chip = container.querySelector("button") as HTMLElement;
     const pop = container.querySelector(".popover") as HTMLElement;
     chip.getBoundingClientRect = () => rect(20, 400, 80, 30) as DOMRect;
-    pop.getBoundingClientRect = () => rect(0, 0, 386, 200) as DOMRect;
+    laidOut(pop, 386, 200);
     const move = (h: number) => {
       viewport.height = h;
       act(() => {
@@ -174,9 +189,7 @@ describe("usePlacedPopover on the keyboard", () => {
     const card = container.querySelector("form") as HTMLElement;
     const pop = container.querySelector(".popover") as HTMLElement;
     card.getBoundingClientRect = () => rect(0, 339, 402, 139) as DOMRect;
-    pop.getBoundingClientRect = () => rect(0, 0, 386, 100) as DOMRect;
-    Object.defineProperty(pop, "offsetWidth", { value: 386 });
-    Object.defineProperty(pop, "offsetHeight", { value: 100 });
+    laidOut(pop, 386, 100);
     card.style.bottom = "0px";
     await act(async () => {
       await Promise.resolve();
@@ -188,6 +201,27 @@ describe("usePlacedPopover on the keyboard", () => {
     expect(pop.style.maxHeight).toBe("323px");
   });
 
+  it("keeps its own height limit, so it doesn't grow over the card", async () => {
+    const style = document.createElement("style");
+    style.textContent = ".popover { max-height: 360px; }";
+    document.head.append(style);
+    const { container } = render(
+      <form className="on-keyboard">
+        <Picker />
+      </form>,
+    );
+    const card = container.querySelector("form") as HTMLElement;
+    const pop = container.querySelector(".popover") as HTMLElement;
+    card.getBoundingClientRect = () => rect(0, 500, 402, 136) as DOMRect;
+    pop.appendChild(document.createElement("div"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    // There's room for 484.
+    expect(pop.style.maxHeight).toBe("360px");
+    style.remove();
+  });
+
   it("places again when a step changes what's inside", async () => {
     const { container } = render(
       <form className="on-keyboard">
@@ -197,9 +231,7 @@ describe("usePlacedPopover on the keyboard", () => {
     const card = container.querySelector("form") as HTMLElement;
     const pop = container.querySelector(".popover") as HTMLElement;
     card.getBoundingClientRect = () => rect(0, 500, 402, 136) as DOMRect;
-    pop.getBoundingClientRect = () => rect(0, 0, 386, 200) as DOMRect;
-    Object.defineProperty(pop, "offsetWidth", { value: 386 });
-    Object.defineProperty(pop, "offsetHeight", { value: 200 });
+    laidOut(pop, 386, 200);
     pop.appendChild(document.createElement("div"));
     await act(async () => {
       await Promise.resolve();
@@ -217,9 +249,7 @@ describe("usePlacedPopover on the keyboard", () => {
     const pop = container.querySelector(".popover") as HTMLElement;
     // Laid out with its top at 600, drawn 294 higher as it starts down with the keyboard.
     card.getBoundingClientRect = () => rect(0, 306, 402, 136) as DOMRect;
-    pop.getBoundingClientRect = () => rect(0, 0, 386, 400) as DOMRect;
-    Object.defineProperty(pop, "offsetWidth", { value: 386 });
-    Object.defineProperty(pop, "offsetHeight", { value: 400 });
+    laidOut(pop, 386, 400);
     card.style.transform = "matrix(1, 0, 0, 1, 0, -294)";
     await act(async () => {
       await Promise.resolve();
@@ -248,7 +278,7 @@ describe("usePlacedPopover following text being typed", () => {
     const pop = container.querySelector(".popover") as HTMLElement;
     let top = 100;
     chip.getBoundingClientRect = () => rect(20, top, 80, 30) as DOMRect;
-    pop.getBoundingClientRect = () => rect(0, 0, 280, 50) as DOMRect;
+    laidOut(pop, 280, 50);
     rerender(<Following typed="@e" />);
     expect(pop.style.top).toBe("136px");
     top = 140;
