@@ -40,7 +40,7 @@ await until(1);
 [...document.querySelectorAll('.tab-btn')].find((b) => b.textContent.includes('Browse')).click();
 await sleep(1200);
 const btnInfo = (b) => `{class="${b.className}" title="${b.title}" aria-label="${b.getAttribute('aria-label')}"}`;
-check(`Browse open: title "${document.querySelector('.view-title')?.textContent}", Settings row ${document.querySelector('.sidebar.browse .browse-settings') ? 'present' : 'MISSING'}`);
+check(`Browse open: title "${document.querySelector('.view-title')?.textContent}", Settings button ${document.querySelector('.view-head .settings-btn') ? 'present' : 'MISSING'}`);
 check('section-head buttons: ' + [...document.querySelectorAll('.sidebar .section-head button')].map(btnInfo).join(' '));
 
 const addButton = (title) => document.querySelector(`.sidebar .section-head button[title="${title}"]`);

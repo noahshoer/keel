@@ -165,7 +165,7 @@ export function SearchIcon() {
   return <Ph icon={MagnifyingGlass} size={20} heavier />;
 }
 
-/** The Browse tab (HIG step 14): projects, labels, filters and Settings. */
+/** The Browse tab (HIG step 14): projects, labels and filters. */
 export function BrowseIcon() {
   return <Ph icon={SquaresFour} size={20} />;
 }

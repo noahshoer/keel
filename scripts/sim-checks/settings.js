@@ -9,7 +9,7 @@ const browse = [...document.querySelectorAll('.tab-btn')].find((b) => b.textCont
 if (browse) {
   browse.click();
   await sleep(1000);
-  q('.browse-settings')?.click();
+  q('.view-head .settings-btn')?.click();
 } else q('.settings-btn')?.click();
 await sleep(1500);
 const pass = (ok) => (ok ? 'PASS' : 'FAIL');

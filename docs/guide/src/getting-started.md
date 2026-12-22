@@ -16,7 +16,7 @@ Below those are your own **projects**, **labels** and **filters**, each with a *
 
 Where these live depends on how wide the screen is:
 
-- **On iPhone**, a tab bar floats at the bottom: Inbox, Today, Upcoming and Browse, with a round Search button at its end. Browse lists your projects, labels and filters, with Settings at the end.
+- **On iPhone**, a tab bar floats at the bottom: Inbox, Today, Upcoming and Browse, with a round Search button at its end. Browse lists your projects, labels and filters, with the gear for Settings at the top right.
 - **On a desktop window**, the sidebar on the left holds everything: the three lists, your projects, labels and filters, a search field, and the gear for [Settings](settings.md). In a narrower window the sidebar becomes a drawer you open from the header.
 
 ## Adding your first task

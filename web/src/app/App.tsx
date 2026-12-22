@@ -3,6 +3,7 @@
 // bar on the phone layout (HIG step 14; the sidebar from 701 px up), the
 // Search and Browse push / pop motion, and the task view's sheet.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { CompletedRange, SearchScope } from "../bindings";
 import { localToday } from "../clock";
 import { installDrag } from "../gestures/drag";
@@ -18,6 +19,7 @@ import { ghost, ghostGo } from "../screens/ghost";
 import { MainPane } from "../screens/MainPane";
 import { SearchPane } from "../screens/SearchPane";
 import { clearPush, installSearchDrag } from "../screens/searchDrag";
+import { Settings } from "../settings/Settings";
 import { prefersReducedMotion } from "../shell/device";
 import { useTabLayout } from "../shell/platform";
 import { Sidebar } from "../shell/Sidebar";
@@ -62,6 +64,8 @@ export function App() {
   const [showSubtasks, setShowSubtasks] = useState(savedShowSubtasks);
   const subtasks = useMemo(() => ({ show: showSubtasks, setShow: setShowSubtasks }), [showSubtasks]);
   const [theme, setTheme] = useState<Theme>(savedTheme);
+  // Opened from the sidebar's gear, or the one in Browse's header on the phone.
+  const [showSettings, setShowSettings] = useState(false);
   // Applied and remembered on every change (main.tsx applies the saved one before the first paint).
   // iOS paints past the page's end (under the keyboard's corners) in the list's color.
   const underPage = useRef<ReturnType<typeof installUnderPage> | null>(null);
@@ -312,10 +316,7 @@ export function App() {
         renameView={renameView}
         holdName={holdName}
         loaded={held.sidebar ?? loaded}
-        theme={theme}
-        setTheme={setTheme}
-        icon={icon}
-        setIcon={setIcon}
+        onOpenSettings={() => setShowSettings(true)}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         onChanged={reload}
@@ -337,6 +338,7 @@ export function App() {
           tabLayout={tabLayout}
           onBack={back === null ? null : () => setView(back)}
           onOpenSearch={openSearch}
+          onOpenSettings={() => setShowSettings(true)}
           setView={setView}
           renameView={renameView}
           holdName={holdName}
@@ -361,6 +363,22 @@ export function App() {
           ) : null}
         </MainPane>
         {tabLayout ? <TabBar current={tabOf(view)} day={new Date().getDate()} onTab={onTab} /> : null}
+        {/* In body, not the page: iOS WebKit clips a fixed element to a scrolling
+            ancestor once it overflows (a long drawer, or large text), and Settings
+            showed only as wide as the drawer. */}
+        {showSettings
+          ? createPortal(
+              <Settings
+                onClose={() => setShowSettings(false)}
+                onImported={reload}
+                icon={icon}
+                setIcon={setIcon}
+                theme={theme}
+                setTheme={setTheme}
+              />,
+              document.body,
+            )
+          : null}
       </>
     );
   }

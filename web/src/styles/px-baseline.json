@@ -651,7 +651,7 @@
     "media": ["(pointer: coarse)"],
     "selector": ".nav-item",
     "prop": "font-size",
-    "px": 16
+    "px": 17
   },
   {
     "media": ["(pointer: coarse)"],
@@ -663,7 +663,7 @@
     "media": ["(pointer: coarse)"],
     "selector": ".nav-item .count",
     "prop": "font-size",
-    "px": 15
+    "px": 17
   },
   {
     "media": ["(pointer: coarse)"],
@@ -687,7 +687,7 @@
     "media": ["(pointer: coarse)"],
     "selector": ".project-form .project-input, .sidebar > .filter-form .project-input",
     "prop": "font-size",
-    "px": 16
+    "px": 17
   },
   {
     "media": ["(pointer: coarse)"],

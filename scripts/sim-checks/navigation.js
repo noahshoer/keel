@@ -63,7 +63,7 @@ await until(6);
 tab('Browse').click();
 await sleep(1500);
 const cards = [...document.querySelectorAll('.sidebar.browse .nav-card')];
-await check(`browse "${title()}" current ${current()}; cards ${cards.length}: ${cards.map((c) => c.querySelectorAll('.nav-item').length).join('/')}; ${r('.browse-settings')}; fab ${!!document.querySelector('.fab')}; counts ${[...document.querySelectorAll('.sidebar.browse .nav-item .count')].map((c) => c.textContent).join(',')}`);
+await check(`browse "${title()}" current ${current()}; cards ${cards.length}: ${cards.map((c) => c.querySelectorAll('.nav-item').length).join('/')}; ${r('.view-head .settings-btn')}; fab ${!!document.querySelector('.fab')}; counts ${[...document.querySelectorAll('.sidebar.browse .nav-item .count')].map((c) => c.textContent).join(',')}`);
 await hold('browse');
 
 // 3. Search dragged in from Today, held part way.
@@ -137,7 +137,7 @@ await hold('edge');
 
 // 8. Settings from Browse (it covers the bar).
 await until(43);
-document.querySelector('.browse-settings')?.click();
+document.querySelector('.view-head .settings-btn')?.click();
 await sleep(1500);
 await check(`settings: ${r('.modal-title')}; ${r('.modal-head .back-btn')}; at the bar: ${atBar()}`);
 await hold('settings');
@@ -180,7 +180,7 @@ await sleep(1200);
 await check(`place search: 1 tap (the Search button) or a swipe left; on Search ${!!document.querySelector('.search-input')}`);
 await fromToday();
 const toSettings = (await browseRoot()) + 1;
-document.querySelector('.browse-settings')?.click();
+document.querySelector('.view-head .settings-btn')?.click();
 await sleep(1200);
 await check(`place settings: ${toSettings} taps (Browse, Settings); open ${!!document.querySelector('.modal-title')}`);
 document.querySelector('.modal-head .back-btn')?.click();

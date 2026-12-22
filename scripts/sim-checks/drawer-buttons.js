@@ -4,8 +4,8 @@
 const box = (el) => { const r = el?.getBoundingClientRect(); return r ? `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}` : 'none'; };
 [...document.querySelectorAll('.tab-btn')].find((b) => b.textContent.includes('Browse')).click();
 await sleep(1500);
-const row = document.querySelector('.sidebar.browse .browse-settings');
-check(`Browse: Settings row ${box(row)}, tag ${row?.tagName}, name "${row?.textContent.trim()}"`);
+const row = document.querySelector('.view-head .settings-btn');
+check(`Browse: Settings button ${box(row)}, tag ${row?.tagName}, name "${row?.textContent.trim()}"`);
 await sleep(2000);
 row.click();
 await sleep(50);

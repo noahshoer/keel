@@ -1,4 +1,4 @@
-// The Settings window (the sidebar's gear): grouped cards of notification
+// The Settings window (the gear in the sidebar, or in Browse's header on the phone): grouped cards of notification
 // preferences, the completion mark, the Todoist import and diagnostics
 // logging. A full screen on the phone, a dialog on desktop. Notifications are
 // per device, so these never sync.

@@ -86,10 +86,10 @@ await sleep(1000);
 escape();
 await sleep(1000);
 
-// Browse (HIG step 14), then Settings from its row.
+// Browse (HIG step 14), then Settings from its gear.
 [...document.querySelectorAll('.tab-btn')].find((b) => b.textContent.includes('Browse'))?.click();
 await sleep(1500);
 await snap('browse');
-document.querySelector('.browse-settings')?.click();
+document.querySelector('.view-head .settings-btn')?.click();
 await sleep(1500);
 await snap('settings');
