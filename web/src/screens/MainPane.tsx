@@ -40,7 +40,7 @@ import { LocationsContext } from "../lists/locations";
 import { locationsOf, locationText, rowLocationOf, showsSectionHeads } from "../lists/rowLayout";
 import { ShowSubtasksContext } from "../lists/showSubtasks";
 import { openAndFocus } from "../shell/focus";
-import { CheckCircleIcon, ChevronLeftIcon, PlusIcon, SearchIcon } from "../shell/icons";
+import { CheckCircleIcon, ChevronLeftIcon, GearIcon, PlusIcon, SearchIcon } from "../shell/icons";
 import { type ListContext, type PageEditing, pageActions } from "../shell/listActions";
 import { currentPlatform, searchTooltip } from "../shell/platform";
 import { attachHeadScroll } from "./headScroll";
@@ -71,6 +71,7 @@ export function MainPane({
   tabLayout,
   onBack,
   onOpenSearch,
+  onOpenSettings,
   setView,
   renameView,
   holdName,
@@ -90,6 +91,8 @@ export function MainPane({
   /** The header's Back, where the page has one (app/tabs.ts `backOf`, or Search on the wider layouts). */
   onBack: (() => void) | null;
   onOpenSearch: () => void;
+  /** The gear in Browse's header; the wider layouts have it in the sidebar. */
+  onOpenSettings: () => void;
   setView: (v: View) => void;
   renameView: (v: View) => void;
   holdName: ListContext["holdName"];
@@ -453,7 +456,7 @@ export function MainPane({
       <main className={motion === "push" ? "main view-push" : "main"}>
         <div className={contentClass(motion, swap)}>
           <div ref={head} className="view-head">
-            {/* Holds the top row's height on a page with no buttons in it (Browse), so every title starts in the same place. */}
+            {/* Holds the top row's height even with no buttons in it, so every title starts in the same place. */}
             <span className="head-row" aria-hidden="true" />
             {onBack !== null ? (
               <button type="button" className="icon-btn back-btn" aria-label="Back" onClick={onBack}>
@@ -572,6 +575,17 @@ export function MainPane({
                     : undefined
                 }
               />
+            ) : null}
+            {view.kind === "browse" ? (
+              <button
+                type="button"
+                className="icon-btn settings-btn"
+                title="Settings"
+                aria-label="Settings"
+                onClick={onOpenSettings}
+              >
+                <GearIcon />
+              </button>
             ) : null}
             {search || tabLayout ? null : (
               <button

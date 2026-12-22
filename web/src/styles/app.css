@@ -894,7 +894,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .task-when, .task-bottom, .task-deadline { font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); }
   .streak { font-size: min(14rem / 17, 22px); line-height: calc(19 / 14); }
   .card-head { font-size: calc(14rem / 17); padding: 11px 16px 10px; }
-  /* Sidebar: bigger rows, icons and logo to match the task rows. */
+  /* Sidebar: bigger rows, icons and logo to match the task rows; names and numbers at a task name's size. */
   .brand { padding: 0 0 16px; }
   .brand-name { font-size: min(20rem / 17, 20px); }
   .search-btn { width: 44px; height: 44px; margin-right: -8px; }
@@ -904,11 +904,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .brand .icon-btn svg { width: 24px; height: 24px; }
   .sidebar-search { margin-bottom: 16px; }
   .sidebar-search-input { height: 44px; border-radius: 14px; font-size: calc(16rem / 17); }
-  .nav-item { min-height: 44px; gap: 12px; padding: 8px 16px; font-size: calc(16rem / 17); border-radius: 16px; }
+  .nav-item { min-height: 44px; gap: 12px; padding: 8px 16px; font-size: calc(17rem / 17); border-radius: 16px; }
   .nav-icon { width: 20px; height: 20px; }
   .nav-icon svg { width: 20px; height: 20px; }
   .nav-icon.hash { font-size: calc(18rem / 17); }
-  .nav-item .count { font-size: calc(15rem / 17); }
+  .nav-item .count { font-size: calc(17rem / 17); }
   /* Spaced like the completed toggle beside it. */
   .view-more { width: 44px; height: 44px; margin-right: -12px; }
   .view-more svg { width: 24px; height: 24px; }
@@ -924,7 +924,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   /* The custom scrollbar draws nothing on iOS but still takes 10px from some of the sidebar's rows. */
   .sidebar { scrollbar-width: none; }
   .sidebar::-webkit-scrollbar { display: none; }
-  .project-form .project-input, .sidebar > .filter-form .project-input { height: 44px; padding: 0 16px; font-size: calc(16rem / 17); }
+  .project-form .project-input, .sidebar > .filter-form .project-input { height: 44px; padding: 0 16px; font-size: calc(17rem / 17); }
   .sidebar > .filter-form .filter-hint, .sidebar > .filter-form .filter-problem { padding: 0 16px; }
   .nav-card .project-form .project-input { height: 44px; border-radius: 16px; }
   .name-row { gap: 12px; padding-left: 16px; }
@@ -1579,8 +1579,6 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   /* Browse: the sidebar's sections in the page's list; the list scrolls, and a
      focused field gets the keyboard's height as room (drawerKeyboard.ts). */
   .sidebar.browse { width: auto; padding: 4px 0 var(--keyboard-inset, 0px); background: none; overflow: visible; }
-  .sidebar.browse > .nav-card:last-child { margin-top: 24px; }
-  .sidebar.browse .browse-settings { width: 100%; border: none; background: none; font: inherit; color: inherit; text-align: left; }
   /* The tab bar (shell/TabBar.tsx): a capsule floating over the list, and
      Search round at its end. Under the task view, sheets, menus, pickers, the
      long-press dim and Settings; hidden while the keyboard is up. */
@@ -1627,6 +1625,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .view-toggle-label { display: none; }
   .arrange-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; }
   .arrange-btn svg { width: 24px; height: 24px; }
+  /* Browse's gear, over its sections' plus icons. */
+  .view-head .settings-btn { width: 44px; height: 44px; }
+  .view-head .settings-btn svg { width: 24px; height: 24px; }
   /* With no ••• beside it (Today, Inbox, Upcoming), View options is the last icon and keeps the •••'s edge. */
   .view-head:not(:has(.view-more)) .view-options { margin-right: -12px; }
   .section-title, .section-name { padding-left: 8px; padding-right: 8px; }

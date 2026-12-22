@@ -2,11 +2,10 @@
 // so app.css applies unchanged: the fixed views, then projects, labels and
 // filters, each with its add form and row actions. The gear opens Settings.
 // On the phone layout it is the Browse tab's page instead (`browse`, HIG step
-// 14): no brand row, fixed views or search field (those are tabs), and a
-// Settings row at the end; the main pane's list is what scrolls.
+// 14): no brand row, fixed views or search field (those are tabs), and the
+// gear is in the page's header (MainPane); the main pane's list is what scrolls.
 
 import { Children, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import type { Loaded } from "../app/load";
 import { holdWhileFieldFocused } from "../app/pageHold";
 import { UPCOMING_DAYS, type View } from "../app/view";
@@ -15,9 +14,7 @@ import { localToday } from "../clock";
 import { existingLabel, labelNameProblem, sidebarCounts } from "../core";
 import { labelTagColor } from "../editor/labelColors";
 import { addFilter, addLabel, addProject } from "../ipc/actions";
-import type { CompletionIcon } from "../lists/completion";
 import { ShowSubtasksContext } from "../lists/showSubtasks";
-import { Settings } from "../settings/Settings";
 import { FORM_TOGGLE } from "./clickOutside";
 import { useDrawerKeyboard } from "./drawerKeyboard";
 import { FilterForm, FilterRow } from "./FilterForm";
@@ -39,7 +36,6 @@ import { ManagedRow } from "./ManagedRow";
 import { NameForm, type NameNote } from "./NameForm";
 import { currentPlatform, searchTooltip, useWideLayout } from "./platform";
 import { rowButton } from "./rowButton";
-import type { Theme } from "./theme";
 
 /** What a label form says about a typed name: taken (adding waits, renaming merges), or one no label can have. */
 const labelNote =
@@ -79,10 +75,7 @@ export function Sidebar({
   renameView,
   holdName,
   loaded,
-  theme,
-  setTheme,
-  icon,
-  setIcon,
+  onOpenSettings,
   searchQuery,
   setSearchQuery,
   onChanged,
@@ -93,12 +86,7 @@ export function Sidebar({
   renameView: (v: View) => void;
   holdName: ListContext["holdName"];
   loaded: Loaded;
-  theme: Theme;
-  /** Picked in Settings; App applies it. */
-  setTheme: (t: Theme) => void;
-  /** The completion mark, chosen in Settings. */
-  icon: CompletionIcon;
-  setIcon: (i: CompletionIcon) => void;
+  onOpenSettings: () => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   onChanged: () => void;
@@ -116,7 +104,6 @@ export function Sidebar({
   // On Browse the page holds still while one of its fields has the keyboard, as it did
   // while the drawer was open, so WebKit revealing the field doesn't shift the page.
   useEffect(() => (browse && aside.current ? holdWhileFieldFocused(aside.current) : undefined), [browse]);
-  const [showSettings, setShowSettings] = useState(false);
   const [adding, setAdding] = useState<"project" | "label" | "filter" | null>(null);
   const projectField = useRef<HTMLInputElement>(null);
   const labelField = useRef<HTMLInputElement>(null);
@@ -186,32 +173,11 @@ export function Sidebar({
             <Logo size={36} />
           </div>
           <span className="brand-name">Keel</span>
-          <button
-            type="button"
-            className="icon-btn settings-btn"
-            title="Settings"
-            onClick={() => setShowSettings(true)}
-          >
+          <button type="button" className="icon-btn settings-btn" title="Settings" onClick={onOpenSettings}>
             <GearIcon />
           </button>
         </div>
       )}
-      {/* In body, not the drawer: iOS WebKit clips a fixed element to a scrolling
-          ancestor once it overflows (a long drawer, or large text), and Settings
-          showed only as wide as the drawer. */}
-      {showSettings
-        ? createPortal(
-            <Settings
-              onClose={() => setShowSettings(false)}
-              onImported={onChanged}
-              icon={icon}
-              setIcon={setIcon}
-              theme={theme}
-              setTheme={setTheme}
-            />,
-            document.body,
-          )
-        : null}
       {wide && !browse ? (
         <div className="sidebar-search">
           <span className="sidebar-search-icon">
@@ -355,16 +321,6 @@ export function Sidebar({
           );
         })}
       </NavCard>
-      {browse ? (
-        <div className="nav-card">
-          <button type="button" className="nav-item browse-settings" onClick={() => setShowSettings(true)}>
-            <span className="nav-icon gear">
-              <GearIcon />
-            </span>
-            <span className="nav-name">Settings</span>
-          </button>
-        </div>
-      ) : null}
     </aside>
   );
 }

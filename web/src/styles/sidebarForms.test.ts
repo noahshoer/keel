@@ -16,6 +16,12 @@ describe("step 9 styles", () => {
     expect(value(".nav-item .count", "font-variant-numeric")).toBe("tabular-nums");
   });
 
+  it("on touch a row's name, its number and its rename field are a task name's size", () => {
+    const task = value(".task-content", "font-size", touch);
+    for (const s of [".nav-item", ".nav-item .count", ".project-form .project-input"])
+      expect(value(s, "font-size", touch), s).toBe(task);
+  });
+
   it("the theme's segments are 44 pt tall on touch", () => {
     expect(value(".theme-choice", "min-height", touch)).toBe("44px");
   });

@@ -13,7 +13,7 @@ export type View =
   | { kind: "label"; name: string }
   | { kind: "filter"; id: Id; name: string; query: string }
   | { kind: "search" }
-  // The narrow layout's Browse tab: projects, labels, filters and Settings (app/tabs.ts).
+  // The narrow layout's Browse tab: projects, labels and filters, with Settings in its header (app/tabs.ts).
   | { kind: "browse" };
 
 export type Motion = "fade" | "push" | "pop" | "still";

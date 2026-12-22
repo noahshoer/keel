@@ -54,6 +54,7 @@ function Harness({
           renameView={() => {}}
           holdName={() => {}}
           onOpenSearch={() => {}}
+          onOpenSettings={() => {}}
           motion="fade"
           swap={0}
           onChanged={() => setReloadKey((k) => k + 1)}

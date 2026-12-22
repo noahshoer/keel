@@ -35,7 +35,7 @@ describe("the phone layout's tab bar (HIG step 14)", () => {
   const tab = (name: string) =>
     within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("button", { name });
 
-  it("replaces the sidebar and its menu button; Browse lists the places and Settings", async () => {
+  it("replaces the sidebar and its menu button; Browse lists the places, with Settings a gear in its header", async () => {
     phone();
     try {
       const { container } = render(<App />);
@@ -50,8 +50,19 @@ describe("the phone layout's tab bar (HIG step 14)", () => {
       expect(browse.textContent).toContain("Home");
       expect(browse.querySelector(".brand")).toBeNull();
       expect(within(browse).queryByText("Upcoming")).toBeNull();
-      expect(within(browse).getByRole("button", { name: "Settings" })).toBeTruthy();
+      expect(within(browse).queryByRole("button", { name: "Settings" })).toBeNull();
+      const gear = within(container.querySelector(".view-head") as HTMLElement).getByRole("button", {
+        name: "Settings",
+      });
+      expect(gear.textContent).toBe("");
+      fireEvent.click(gear);
+      await screen.findByText("Task reminders");
+      fireEvent.click(document.querySelector(".modal-head .back-btn") as HTMLElement);
+      await waitFor(() => expect(document.querySelector(".modal")).toBeNull());
       expect(container.querySelector(".fab")).toBeNull();
+      fireEvent.click(tab("Today"));
+      await waitFor(() => expect(titleOf(container)).toBe("Today"));
+      expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
     } finally {
       done();
     }

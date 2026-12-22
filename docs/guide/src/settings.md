@@ -1,6 +1,6 @@
 # Settings
 
-Open Settings with the gear in the sidebar. On iPhone it fills the screen; swipe right or tap Back to close it. On desktop it opens as a dialog.
+Open Settings with the gear in the sidebar, or at the top right of Browse on iPhone. On iPhone it fills the screen; swipe right or tap Back to close it. On desktop it opens as a dialog.
 
 Every setting here belongs to the device you change it on. Your phone and your computer can be set up differently.
 
