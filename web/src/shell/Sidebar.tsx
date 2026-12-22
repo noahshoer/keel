@@ -38,6 +38,7 @@ import { filterActions, type ListContext, labelActions, projectActions } from ".
 import { ManagedRow } from "./ManagedRow";
 import { NameForm, type NameNote } from "./NameForm";
 import { currentPlatform, searchTooltip, useWideLayout } from "./platform";
+import { rowButton } from "./rowButton";
 import type { Theme } from "./theme";
 
 /** What a label form says about a typed name: taken (adding waits, renaming merges), or one no label can have. */
@@ -162,9 +163,11 @@ export function Sidebar({
   const countOf = { inbox: ofProject(loaded.inbox.id), today: counts.today, upcoming: counts.upcoming };
 
   const fixed = (kind: "inbox" | "today" | "upcoming", icon: React.ReactNode, label: string) => (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: same markup as the Dioxus sidebar (div rows); "/" and Cmd+K open Search.
-    // biome-ignore lint/a11y/noStaticElementInteractions: see above.
-    <div className={navClass(view.kind === kind)} onClick={() => setView({ kind })}>
+    <div
+      className={navClass(view.kind === kind)}
+      aria-current={view.kind === kind ? "page" : undefined}
+      {...rowButton(() => setView({ kind }))}
+    >
       <span className={`nav-icon ${kind}`}>{icon}</span>
       {label}
       {countOf[kind] > 0 ? <span className="count">{countOf[kind]}</span> : null}
