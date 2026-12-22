@@ -53,6 +53,7 @@ export function HighlightedTitle({
 }) {
   return (
     <div className={className ? `title-wrap ${className}` : "title-wrap"}>
+      {/* Sizes the field: the text, or the hint while there is none, so a long hint wraps rather than being cut off. */}
       <div className="title-mirror" aria-hidden="true">
         {segments.map((s, i) =>
           s.kind === null ? (
@@ -65,6 +66,7 @@ export function HighlightedTitle({
             </mark>
           ),
         )}
+        {value === "" ? placeholder : null}
         {/* Holds the line while the title is empty; nothing after text (issue #45). */}
         {mirrorEnd(value)}
       </div>

@@ -271,7 +271,7 @@
   },
   {
     "media": [],
-    "selector": ".streak-panel input",
+    "selector": ".streak-panel .stat input",
     "prop": "font-size",
     "px": 20
   },
@@ -853,7 +853,7 @@
   },
   {
     "media": ["(min-width: 900px)"],
-    "selector": ".streak-panel .stat b, .streak-panel input",
+    "selector": ".streak-panel .stat b, .streak-panel .stat input",
     "prop": "font-size",
     "px": 18
   },
@@ -997,7 +997,7 @@
   },
   {
     "media": ["(pointer: coarse)"],
-    "selector": ".section-name-input",
+    "selector": "input.section-name-input",
     "prop": "font-size",
     "px": 17
   },

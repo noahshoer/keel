@@ -43,6 +43,9 @@
   --accent: #268366;
   --accent-hover: #1e6b53;
   --accent-text: #1f6f55;
+  /* Behind white words (Add task, Save), the same in both themes: white on the dark theme's brighter --accent is only 3.76:1. */
+  --accent-fill: #268366;
+  --accent-fill-hover: #1e6b53;
   --focus-ring: rgba(38,131,102,.2);
   --shadow-sm: 0 1px 2px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.04);
   --shadow-md: 0 4px 14px rgba(0,0,0,.07), 0 1px 3px rgba(0,0,0,.05);
@@ -481,7 +484,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .streak-panel > .btn { justify-self: center; }
 .streak-panel .stat { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-width: 0; font-size: calc(13rem / 17); line-height: calc(18rem / 17); color: var(--secondary); }
 .streak-panel .stat b { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; font-size: calc(20rem / 17); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
-.streak-panel input { width: 64px; min-height: 36px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--r-item);
+.streak-panel .stat input { width: 64px; min-height: 36px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--r-item);
   font-size: calc(20rem / 17); font-weight: 600; text-align: center; outline: none; background: var(--field-fill); color: var(--text); }
 .streak-panel input:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--focus-ring); }
 
@@ -646,8 +649,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn-cancel { background: var(--btn-cancel); color: var(--btn-cancel-text); }
 @media (hover: hover) { .btn-cancel:hover { background: var(--btn-cancel-hover); } }
-.btn-add { background: var(--accent); color: #fff; box-shadow: var(--shadow-sm); }
-@media (hover: hover) { .btn-add:hover { background: var(--accent-hover); box-shadow: var(--shadow-md); } }
+.btn-add { background: var(--accent-fill); color: #fff; box-shadow: var(--shadow-sm); }
+@media (hover: hover) { .btn-add:hover { background: var(--accent-fill-hover); box-shadow: var(--shadow-md); } }
 .btn-add:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 .btn-danger { background: var(--p1); color: var(--bg); box-shadow: var(--shadow-sm); }
 
@@ -881,9 +884,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .check { position: relative; width: 26px; height: 26px; min-width: 26px; margin-top: 0; border-width: 1.75px; }
   .check::after { content: ''; position: absolute; inset: -9px; }
   /* Tap targets reach 44pt whatever the visible size. */
-  .icon-btn, .view-toggle, .tv-toggle, .btn { position: relative; }
-  .icon-btn::after, .search-clear::after, .view-toggle::after, .tv-toggle::after, .btn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
-  .view-toggle::after, .tv-toggle::after, .btn::after { width: max(100%, 44px); }
+  .icon-btn, .view-toggle, .tv-toggle, .btn, .completed-range, .scope-chip:not(.arrange-chip) { position: relative; }
+  .icon-btn::after, .search-clear::after, .view-toggle::after, .tv-toggle::after, .btn::after, .completed-range::after, .scope-chip:not(.arrange-chip)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  .view-toggle::after, .tv-toggle::after, .btn::after, .completed-range::after, .scope-chip:not(.arrange-chip)::after { width: max(100%, 44px); }
+  /* Above the first completed card, which would otherwise cover the bottom of its target. */
+  .completed-range { z-index: 1; }
   .chip-btn, .tv-pill, .menu-item, .label-opt, .label-color-btn { min-height: 44px; }
   /* Settings' menus keep the 44 pt target inside their row's padding, so a row is 44 pt like iOS's. */
   .settings-card .chip-btn { margin-block: -8px; }
@@ -931,9 +936,6 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .name-note { padding: 0 16px; font-size: calc(14rem / 17); line-height: calc(19 / 14); }
   /* On the drawer's page the grey pill would vanish: Cancel is card-colored there, like the rows. */
   .sidebar { --btn-cancel: var(--bg); }
-  .switch { width: 51px; height: 31px; }
-  .switch .knob { width: 27px; height: 27px; top: 2px; left: 2px; }
-  .switch.on .knob { transform: translateX(20px); }
   .label-new { min-height: 44px; }
   .label-new.bad { border: 1px solid var(--due-overdue); }
   .label-row { border-radius: 14px; }
@@ -1129,11 +1131,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .tv-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); }
 .tv-titleline { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 16px; }
-.tv-desc-line { margin: -12px 0 16px 36px; }
+.tv-desc-line { margin: -12px 0 16px 32px; }
 .tv-titleline .check { margin-top: 4px; }
 .tv-titleline.done .tv-title textarea { text-decoration: line-through; color: var(--muted); }
 .tv-grow { display: grid; flex: 1; min-width: 0; }
-.tv-grow > * { grid-area: 1 / 1; font: inherit; line-height: inherit; padding: 0; margin: 0; white-space: pre-wrap;
+.tv-grow > * { grid-area: 1 / 1; font: inherit; letter-spacing: inherit; line-height: inherit; padding: 0; margin: 0; white-space: pre-wrap;
   overflow-wrap: anywhere; }
 .tv-grow-mirror { visibility: hidden; }
 .tv-grow-marks { color: transparent; pointer-events: none; user-select: none; }
@@ -1209,7 +1211,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .tv-field-btn { padding: 6px 12px; gap: 10px; font-size: calc(14rem / 17); border-radius: var(--r-item); }
   .streak-panel { padding: 12px; font-size: calc(14rem / 17); }
   .streak-panel .stat { font-size: calc(12rem / 17); }
-  .streak-panel .stat b, .streak-panel input { min-height: 30px; font-size: calc(18rem / 17); }
+  .streak-panel .stat b, .streak-panel .stat input { min-height: 30px; font-size: calc(18rem / 17); }
   .tv-round { width: 36px; height: 36px; }
   .tv-round svg { width: 20px; height: 20px; }
   .tv-head { padding: 8px 12px; }
@@ -1303,7 +1305,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .section-more svg { width: 22px; height: 22px; }
   .section-name:not(.section-name-new) { padding-top: 0; }
   .section-name:not(.section-name-new) .section-name-input { height: 44px; }
-  .section-name-input { font-size: calc(17rem / 17); }
+  input.section-name-input { font-size: calc(17rem / 17); }
 }
 
 /* Filters */
@@ -1380,7 +1382,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .scope-chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 10px; border: none;
   border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text);
   font: inherit; font-weight: 600; cursor: pointer; }
-.scope-chip svg { width: 14px; height: 14px; }
+.scope-chip svg { flex: none; width: 14px; height: 14px; }
+/* A long project name ends in an ellipsis inside the search's chip. */
+.search-scope > .muted { flex: none; }
+.search-scope .scope-chip { min-width: 0; height: auto; min-height: 28px; }
+.scope-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-problem { color: var(--muted); }
 .arrange-btn.on { background: var(--active-tint); color: var(--accent-text); }
 .arrange-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
@@ -1521,6 +1527,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   background: #fff; box-shadow: var(--shadow-sm); transition: transform .18s var(--ease); }
 .switch.on { background: var(--accent); }
 .switch.on .knob { transform: translateX(16px); }
+/* iOS's size on touch. After the rules above, which it would lose to otherwise. */
+@media (pointer: coarse) {
+  .switch { width: 51px; height: 31px; }
+  .switch .knob { width: 27px; height: 27px; top: 2px; left: 2px; }
+  .switch.on .knob { transform: translateX(20px); }
+}
 .upcoming-list { list-style: none; margin: 6px 0 0; padding: 0; }
 .upcoming-list li { display: flex; gap: 12px; padding: 6px 0; font-size: calc(13rem / 17); }
 .upcoming-when { width: 110px; flex-shrink: 0; color: var(--due-today); font-variant-numeric: tabular-nums; }
@@ -1800,7 +1812,11 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
    (data-title-under, headScroll.ts), the small title fades in at the bar's middle. The large title's
    row is as tall for it as 42px is for 34px (Dynamic Type), which is where the list started before. */
 @media (max-width: 700px) and (pointer: coarse) {
-  .content { --title-row: calc(min(34rem / 17, 40px) * 42 / 34); --head-top: calc(10px + env(safe-area-inset-top) + 44px); }
+  .content { --title-row: calc(min(34rem / 17, 40px) * 42 / 34);
+    /* The top bar is 44px, or as tall as Today's small title and date at larger text; on every page, so titles start in the same place. */
+    --head-title-line: calc(min(17rem / 17, 22px) * 24 / 17); --head-date-line: calc(min(12rem / 17, 20px) * 16 / 12);
+    --head-bar: max(44px, 2px + var(--head-title-line) + var(--head-date-line));
+    --head-top: calc(10px + env(safe-area-inset-top) + var(--head-bar)); }
   .view-head { position: absolute; top: 0; left: 0; right: 0; max-width: none; align-content: flex-start; min-height: var(--head-top); }
   .large-title { display: block; height: var(--title-row); margin: 0; font-size: min(34rem / 17, 40px); line-height: calc(40 / 34);
     font-weight: 700; letter-spacing: -0.02em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1810,7 +1826,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
     font-weight: 650; letter-spacing: -0.01em; opacity: 0; transition: opacity .2s ease-out; pointer-events: none; }
   /* Today: its date goes under the small title, which moves up to make room. */
   .view-head:has(.head-sub) .view-title:not(.view-title-edit) { top: calc(10px + env(safe-area-inset-top) + 2px); line-height: calc(24 / 17); }
-  .view-head .head-sub { display: block; position: absolute; top: calc(10px + env(safe-area-inset-top) + 26px); left: 50%; translate: -50% 0;
+  .view-head .head-sub { display: block; position: absolute; top: calc(10px + env(safe-area-inset-top) + 2px + var(--head-title-line)); left: 50%; translate: -50% 0;
     margin: 0; white-space: nowrap; color: var(--muted); font-size: min(12rem / 17, 20px); line-height: calc(16 / 12);
     opacity: 0; transition: opacity .2s ease-out; pointer-events: none; }
   .view-head[data-title-under="true"] :is(.view-title, .head-sub) { opacity: 1; }
@@ -1857,6 +1873,12 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .task-row > .check { margin-top: max(0px, calc((23rem / 17 - clamp(26px, 26rem / 17, 44px)) / 2)); }
   /* The task view's title line; today the check sits 2.5px under its centre (4px down). */
   .tv-titleline .check { margin-top: max(0px, calc((min(24rem / 17, 40px) * 29 / 24 - clamp(26px, 26rem / 17, 44px)) / 2 + 2.5px)); }
+  /* What lines up with the check circle grows with it: the description under the title, the add row's dotted circle. */
+  .tv-desc-line { margin-left: calc(clamp(26px, 26rem / 17, 44px) + 10px); }
+  .add-row .plus { width: clamp(26px, 26rem / 17, 44px); height: clamp(26px, 26rem / 17, 44px); min-width: clamp(26px, 26rem / 17, 44px); }
+  /* A Settings row reads at a task name's size, its value too, as iOS's rows do. */
+  .setting-row .setting-name { font-size: calc(17rem / 17); }
+  .settings-card .setting-row .chip-btn { font-size: min(17rem / 17, 22px); }
   /* The 360px panel at 900px and up (an iPad) starts from its own smaller icons. */
   @media (min-width: 900px) {
     .tv-field-btn svg { width: min(18rem / 17, 28px); height: min(18rem / 17, 28px); }
@@ -1893,6 +1915,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   [data-text-size] .mark-choices { flex-wrap: wrap; }
   /* A long name breaks inside its column rather than running under the switch. */
   [data-text-size="ax"] .setting-name { overflow-wrap: anywhere; hyphens: auto; }
+  /* The search's scope chip goes under "Searching in" rather than being squeezed beside it. */
+  [data-text-size="ax"] .search-scope { flex-wrap: wrap; }
   /* Settings rows with a menu put its value under the name; a switch stays beside it. */
   [data-text-size="ax"] .setting-row:not(:has(> .switch)) { flex-direction: column; align-items: flex-start; gap: 4px; }
   /* Stacked, the menu's chip keeps its own 44 pt rather than reaching over the name above it. */

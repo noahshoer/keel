@@ -197,7 +197,7 @@ export function SearchPane({
             aria-label={`Searching in ${scopeName}. Remove to search everything`}
             onClick={() => setScope(null)}
           >
-            {scopeName}
+            <span className="scope-chip-name">{scopeName}</span>
             <XSmallIcon />
           </button>
         </div>

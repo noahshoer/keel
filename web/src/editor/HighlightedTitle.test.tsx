@@ -34,6 +34,7 @@ it("mirrors a title that ends in a space with nothing after it", () => {
   expect(mirror("Call mom at ", [plain("Call mom at ")]).textContent).toBe("Call mom at ");
 });
 
-it("keeps one line's height for an empty title", () => {
-  expect(mirror("", []).textContent).toBe("​");
+// The mirror sizes the field, so an empty one holds the hint: a long hint wraps rather than being cut off.
+it("sizes an empty title to its hint", () => {
+  expect(mirror("", []).textContent).toBe("Task name​");
 });

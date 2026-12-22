@@ -430,3 +430,18 @@ describe("the reminder color", () => {
     for (const t of ["--due-tomorrow", "--due-today", "--p2-text"]) expect(pink).not.toBe(tokens[t]);
   });
 });
+
+// White words on a filled button (Add task, Save): the dark theme's brighter
+// accent is only 3.76:1, so the fill has its own token.
+describe.each(THEMES)("a filled green button, %s", (_theme, tokens) => {
+  const light = block(":root {");
+  it.each(["--accent-fill", "--accent-fill-hover"])("white on %s is at least 4.5:1", (t) => {
+    const fill = tokens[t] ?? light[t];
+    expect(fill, t).toBeDefined();
+    expect(contrast("#ffffff", fill as string)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("is what .btn-add is filled with", () => {
+    expect(css).toMatch(/\.btn-add \{ background: var\(--accent-fill\); color: #fff;/);
+    expect(css).toMatch(/\.btn-add:hover \{ background: var\(--accent-fill-hover\);/);
+  });
+});
