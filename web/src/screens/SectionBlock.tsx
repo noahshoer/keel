@@ -92,7 +92,7 @@ export function SectionBlock({
         </form>
       ) : (
         <div ref={row} className="section-title section-row">
-          {section.name}
+          <span className="section-label">{section.name}</span>
           <span className="muted">{count}</span>
           <ViewMenu
             className="icon-btn section-more"
