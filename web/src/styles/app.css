@@ -1724,7 +1724,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* Pickers on touch: the desktop look above at the phone's sizes (spec "Task
    creation pickers"). Last in the file so these win over the rules above. */
 @media (pointer: coarse) {
-  .popover { width: calc(100vw - 16px); max-width: none; min-width: 0; padding: 12px; border-radius: 24px; animation: fade-in .16s var(--ease); }
+  /* The phone's width; wider screens (iPad) keep a picker by its chip instead of across the page. */
+  .popover { --picker-w: calc(100vw - 16px); width: var(--picker-w); max-width: none; min-width: 0; padding: 12px; border-radius: 24px; animation: fade-in .16s var(--ease); }
+  @media (min-width: 701px) { .popover { --picker-w: 360px; } }
+  .popover.menu:has(.repeat-dates, .repeat-preview) { width: var(--picker-w); }
   .popover.row-menu { width: 240px; }
   .popover.action-menu { width: 250px; padding: 8px; }
   .row-menu .confirm-text { font-size: calc(15rem / 17); }

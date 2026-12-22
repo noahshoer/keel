@@ -17,40 +17,43 @@ const MIN_ROOM = 120;
 /**
  * Where a picker sits: above the task card, inside the side margins. It never
  * rises past `minTop`, the top of what's visible; `maxHeight` is its room, in
- * which a taller picker scrolls.
+ * which a taller picker scrolls. One narrower than the screen (iPad) lines up
+ * with its `chip`; without one it's centered.
  */
 export function placeAboveCard(
   card: Rect,
   pop: Rect,
   vw: number,
   minTop: number = MARGIN,
+  chip?: Pick<Rect, "left">,
 ): { top: number; left: number; maxHeight: number } {
   const bottom = card.top - MARGIN;
   return {
     top: Math.max(minTop, bottom - pop.height),
-    left: Math.max(MARGIN, (vw - pop.width) / 2),
+    left: Math.max(MARGIN, chip ? Math.min(chip.left, vw - MARGIN - pop.width) : (vw - pop.width) / 2),
     maxHeight: Math.max(bottom - minTop, MIN_ROOM),
   };
 }
 
 /** The most of the card's text that stays in view under a picker. */
 const MAX_TEXT = 84;
-/** Two lines of title: what's left of the text above the tallest picker. */
-const MIN_TEXT = 48;
+/** A line of title and the description's first, at the usual text size: what's left above the tallest picker. */
+export const MIN_TEXT = 52;
 
 /**
  * How tall the card's text may be while a picker is open: `MAX_TEXT`, less
  * whatever the picker needs to fit between the card and `minTop`. `chrome`
- * is the card's height without its text.
+ * is the card's height without its text, and `min` the least that stays.
  */
 export function textRoomUnderPicker(
   cardBottom: number,
   minTop: number,
   picker: number,
   chrome: number,
+  min: number = MIN_TEXT,
 ): number {
   const left = cardBottom - minTop - MARGIN - picker - chrome;
-  return Math.max(MIN_TEXT, Math.min(MAX_TEXT, left));
+  return Math.max(min, Math.min(MAX_TEXT, left));
 }
 
 /** `room` is the height of what's visible, which the task card has to fit in. */
