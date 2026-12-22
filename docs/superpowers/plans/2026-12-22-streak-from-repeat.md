@@ -15,3 +15,10 @@ The add card offers a streak as soon as a task repeats. In the task view it was 
 - [x] `RepeatChoices`: the switch, from `TypedRepeat.streak`, which only the task view gives.
 - [x] `TaskView`: both turn it on or off through `setStreak`, then reload.
 - [x] Guide: Streaks, "On a task you already have".
+
+**Review of the Repeat menu** (Noah asked for one before merging)
+
+- [x] The task's own repeat takes its preset's place in the choices; it used to move to the end once set.
+- [x] The switch is set off from the choices by a line on desktop.
+- [x] In the phone's sheet: the field's focus ring is inside it, where it isn't cut off, and one line, not two, sits under the calendar's Back.
+- [x] On desktop the field's icon is the switch's size, so their texts line up, as does "No repeat yet" with the choices.

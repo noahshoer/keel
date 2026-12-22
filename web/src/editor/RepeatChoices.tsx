@@ -110,7 +110,12 @@ export function RepeatChoices({
       <RepeatField typed={typed} onDone={onDone} onText={setText} initialText={text} />
       <RepeatDates repeats={repeats} today={typed.today} onCalendar={() => setCalendar(true)} />
       {/* With no repeat there's nothing to count. */}
-      {typed.streak !== undefined && typed.current !== null ? <StreakSwitch {...typed.streak} /> : null}
+      {typed.streak !== undefined && typed.current !== null ? (
+        <>
+          <StreakSwitch {...typed.streak} />
+          <hr className="menu-divider" />
+        </>
+      ) : null}
       {children}
     </>
   );
