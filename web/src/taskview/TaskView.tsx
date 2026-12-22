@@ -340,13 +340,16 @@ function TaskViewBody({
       setAdding(true);
     }
   }, [active, nav]);
-  // A tap on the scrim or a drag that pulled the sheet down.
+  // A tap on the scrim, a drag that pulled the sheet down, or Escape.
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
   useEffect(() => {
     if (active && nav.closeAsked) {
       nav.clearCloseAsked();
       navigateRef.current("close");
+    } else if (active && nav.backAsked) {
+      nav.clearBackAsked();
+      navigateRef.current("back");
     }
   }, [active, nav]);
 

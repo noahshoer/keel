@@ -1065,6 +1065,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   max-height: calc(var(--vv-h, 100dvh) - var(--tv-gap));
   display: flex; flex-direction: column; background: var(--app-bg); border-radius: 26px 26px 0 0;
   box-shadow: 0 -8px 30px rgba(0,0,0,.18); animation: sheet-up .34s var(--ease-sheet); }
+.tv-sheet:focus { outline: none; }
 .tv-grabber, .sheet-grabber { flex: none; display: flex; justify-content: center; padding: 7px 0 1px; }
 .tv-grabber::before, .sheet-grabber::before { content: ''; width: 38px; height: 5px; border-radius: 3px; background: var(--border-strong); }
 .task-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }

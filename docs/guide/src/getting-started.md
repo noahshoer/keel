@@ -44,7 +44,7 @@ The Inbox, Today, and each project and label can show what you've completed: ope
 
 ## Opening a task
 
-Tap a task to open its view, where you can change anything about it. On iPhone (and in windows under 900 points wide) it opens as a sheet from the bottom: swipe down on its header or tap outside it to close it. In a desktop window at least 900 wide it opens as a panel on the right, next to the list. See [The task view](tasks-projects-labels.md#the-task-view).
+Tap a task to open its view, where you can change anything about it. On iPhone (and in windows under 900 points wide) it opens as a sheet from the bottom: swipe down on its header or tap outside it to close it. In a desktop window at least 900 wide it opens as a panel on the right, next to the list; press **Escape** to close it (in a sub-task, to go back to its parent). See [The task view](tasks-projects-labels.md#the-task-view).
 
 ## Bringing tasks in from Todoist
 

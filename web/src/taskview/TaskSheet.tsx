@@ -3,15 +3,17 @@
 // when a sub-task is on top. app.css makes it a sheet on the phone and a
 // right panel on wide windows. The scrim and sheet stay mounted while views
 // push and pop inside, so the entrance plays once per open.
-import { useMemo } from "react";
+import { type ReactNode, useMemo, useRef } from "react";
 import type { Loaded } from "../app/load";
 import type { Id, Task, TaskDetail } from "../bindings";
 import { localToday } from "../clock";
 import { taskDetail } from "../core";
 import { slideClose } from "../gestures/sheet";
+import { useLayer } from "../shell/layers";
 import { useTaskNav } from "./nav-context";
 import { prune, top, under } from "./stack";
 import { TaskView } from "./TaskView";
+import { useViewFocus } from "./viewFocus";
 
 /**
  * Each task's detail, computed once per (id, `all`, `showCompleted`): the
@@ -32,6 +34,30 @@ function useDetails(all: Task[], showCompleted: boolean): (id: Id | null) => Tas
     }
     return d;
   };
+}
+
+/**
+ * The sheet's element, mounted while a task is open. It's one layer under anything the views open,
+ * whichever view is on top: Escape goes back from a sub-task, else closes, saving as Back and Close
+ * do. It isn't modal beside the list, so a text field outside keeps its own Escape.
+ */
+function Sheet({ stack, children }: { stack: readonly Id[]; children: ReactNode }) {
+  const nav = useTaskNav();
+  const ref = useRef<HTMLElement>(null);
+  useLayer(
+    true,
+    () => {
+      if (stack.length > 1) nav.askBack();
+      else if (!slideClose(document, window)) nav.askClose();
+    },
+    ref,
+  );
+  useViewFocus(ref, stack, nav.openedFrom);
+  return (
+    <section ref={ref} className="tv-sheet" aria-label="Open task" tabIndex={-1}>
+      {children}
+    </section>
+  );
 }
 
 export function TaskSheet({ loaded, onChanged }: { loaded: Loaded; onChanged: () => void }) {
@@ -58,7 +84,7 @@ export function TaskSheet({ loaded, onChanged }: { loaded: Loaded; onChanged: ()
           if (!slideClose(document, window)) nav.askClose();
         }}
       />
-      <div className="tv-sheet">
+      <Sheet stack={stack}>
         <div className="tv-grabber" aria-hidden="true" />
         <div className="tv-stack">
           {/* Keyed by task, in stack order: a push or a Back keeps the views that stay mounted. */}
@@ -73,7 +99,7 @@ export function TaskSheet({ loaded, onChanged }: { loaded: Loaded; onChanged: ()
             />
           ))}
         </div>
-      </div>
+      </Sheet>
     </>
   );
 }
