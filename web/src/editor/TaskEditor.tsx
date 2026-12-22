@@ -14,6 +14,7 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { holdPage } from "../app/pageHold";
+import { holdTouches } from "../app/touchHold";
 import type {
   EditorPick,
   EditorValues,
@@ -141,6 +142,7 @@ export function TaskEditor({
   const [touch] = useState(isTouch);
   const keyboard = useHeldKeyboard(useKeyboard(touch, true), open === "streak-goal");
   useEffect(() => (touch ? holdPage() : undefined), [touch]);
+  useEffect(() => (touch ? holdTouches() : undefined), [touch]);
   const title = titleRef;
   // The date's calendar needs more room than the keyboard leaves, so it lowers
   // the keyboard; whatever replaces it brings the keyboard back, inside the tap.
