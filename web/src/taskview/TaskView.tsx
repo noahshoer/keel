@@ -38,6 +38,7 @@ import {
   completeTask,
   setDoneWithSubtasks,
   setParent,
+  setStreak,
   uncompleteTask,
 } from "../ipc/actions";
 import { checkLabels } from "../lists/checkName";
@@ -410,7 +411,7 @@ function TaskViewBody({
   const allDay = useAllDayTime();
   const view = editorView(draft, true, keepLabel, rule, projects, sections, labels, today, allDay ?? null);
   const v: EditorValues = { ...view.shown, content: base.content, description: desc };
-  const { fields, missing } = fieldsShown(fieldLayout(v, loaded.inbox.id), descOpen);
+  const { fields, missing } = fieldsShown(fieldLayout(v, task.streak_enabled, loaded.inbox.id), descOpen);
   const rows = fields.filter((f) => f !== "Description");
   const pillRow = usePillFade(missing.length);
   const titleField = useRef<HTMLTextAreaElement>(null);
@@ -435,6 +436,11 @@ function TaskViewBody({
     onToggle: toggle,
     onLabelsChanged: onChanged,
     onOpenDescription: () => flushSync(() => setDescOpen(true)),
+    streak: {
+      on: task.streak_enabled,
+      // Its goal stays, for when it's turned on again.
+      onToggle: () => void settle(setStreak(id, !task.streak_enabled, task.streak_goal)).then(onChanged),
+    },
   };
 
   return (

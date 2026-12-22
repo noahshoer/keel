@@ -784,6 +784,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .repeat-dates-none { display: inline-flex; align-items: center; height: 30px; padding: 0 4px; color: var(--muted); font-size: calc(13rem / 17); }
 .repeat-dates-cal { flex: none; width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--active-tint); color: var(--accent-text); }
 .repeat-dates-cal svg { width: 20px; height: 20px; }
+/* The task view's streak switch, between the next days and the choices. */
+.repeat-streak { min-height: 44px; }
+.repeat-streak .menu-icon { color: var(--accent); }
 .repeat-cal-back { font-weight: 600; }
 .repeat-preview { display: flex; flex-direction: column; padding: 8px 4px 2px; margin-top: 2px; border-top: 1px solid var(--border); }
 .repeat-preview-title { padding: 0 8px 6px; font-size: calc(13rem / 17); font-weight: 600; color: var(--secondary); }
@@ -1543,7 +1546,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   color: var(--p1); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .setting-group { transition: opacity .16s var(--ease); }
 .setting-group.disabled { opacity: .45; }
-.switch { position: relative; width: 40px; height: 24px; flex-shrink: 0; border: none; border-radius: 999px;
+.switch { position: relative; display: inline-block; width: 40px; height: 24px; flex-shrink: 0; border: none; border-radius: 999px;
   background: var(--border-strong); cursor: pointer; padding: 0; transition: background-color .18s var(--ease); }
 .switch .knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
   background: #fff; box-shadow: var(--shadow-sm); transition: transform .18s var(--ease); }

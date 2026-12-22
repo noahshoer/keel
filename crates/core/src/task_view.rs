@@ -49,6 +49,8 @@ pub enum Missing {
     Field(Field),
     /// Only while the task doesn't repeat; a rule shows in Date's row.
     Repeat,
+    /// Only while the task repeats and keeps no streak.
+    Streak,
 }
 
 impl Missing {
@@ -63,6 +65,7 @@ impl Missing {
             Missing::Field(Field::Reminders) => "+ Reminders",
             Missing::Field(Field::Location) => "+ Project",
             Missing::Repeat => "+ Repeat",
+            Missing::Streak => "+ Streak",
         }
     }
 }
@@ -102,8 +105,9 @@ pub struct FieldLayout {
 }
 
 /// The set fields in order, then the missing ones in the same order, with
-/// Repeat right after Date.
-pub fn field_layout(v: &EditorValues, inbox_id: &Id) -> FieldLayout {
+/// Repeat right after Date, or Streak there once the task repeats. `streak`
+/// is whether it keeps one already (its row isn't one of the fields).
+pub fn field_layout(v: &EditorValues, streak: bool, inbox_id: &Id) -> FieldLayout {
     let mut fields = Vec::new();
     let mut missing = Vec::new();
     let mut pill = |m: Missing| {
@@ -118,8 +122,12 @@ pub fn field_layout(v: &EditorValues, inbox_id: &Id) -> FieldLayout {
         } else {
             pill(Missing::Field(f));
         }
-        if f == Field::Date && v.repeat == "none" {
-            pill(Missing::Repeat);
+        if f == Field::Date {
+            if v.repeat == "none" {
+                pill(Missing::Repeat);
+            } else if !streak {
+                pill(Missing::Streak);
+            }
         }
     }
     FieldLayout { fields, missing }
@@ -331,7 +339,7 @@ mod tests {
 
     #[test]
     fn layout_fixed_order() {
-        let FieldLayout { fields, missing } = field_layout(&fixture(), &inbox());
+        let FieldLayout { fields, missing } = field_layout(&fixture(), false, &inbox());
         assert_eq!(
             fields,
             vec![
@@ -363,7 +371,7 @@ mod tests {
             at: None,
         }];
         assert_eq!(
-            field_layout(&v, &inbox()).fields,
+            field_layout(&v, false, &inbox()).fields,
             vec![
                 Field::Date,
                 Field::Reminders,
@@ -376,9 +384,28 @@ mod tests {
     }
 
     #[test]
+    fn a_repeating_task_without_a_streak_offers_one_where_repeat_was() {
+        let mut v = fixture();
+        v.repeat = "daily".into();
+        let layout = field_layout(&v, false, &inbox());
+        assert_eq!(layout.missing[0].missing, Missing::Streak);
+        assert_eq!(layout.missing[0].label, "+ Streak");
+        assert!(!kinds(&layout.missing).contains(&Missing::Repeat));
+        // One that's kept already isn't offered again.
+        let kept = field_layout(&v, true, &inbox());
+        assert!(!kinds(&kept.missing).contains(&Missing::Streak));
+    }
+
+    #[test]
+    fn no_repeat_offers_no_streak() {
+        let layout = field_layout(&fixture(), false, &inbox());
+        assert!(!kinds(&layout.missing).contains(&Missing::Streak));
+    }
+
+    #[test]
     fn an_inbox_tasks_pill_says_project() {
         let v = EditorValues::blank(inbox(), None, String::new(), vec![]);
-        let layout = field_layout(&v, &inbox());
+        let layout = field_layout(&v, false, &inbox());
         let pill = layout
             .missing
             .iter()
@@ -391,20 +418,22 @@ mod tests {
     fn layout_location_row_outside_inbox() {
         let mut v = fixture();
         v.project_id = Id::from("X");
-        let FieldLayout { fields, missing } = field_layout(&v, &inbox());
+        let FieldLayout { fields, missing } = field_layout(&v, false, &inbox());
         assert!(fields.contains(&Field::Location));
         assert!(!kinds(&missing).contains(&Missing::Field(Field::Location)));
         // A section in the Inbox counts too.
         let mut s = fixture();
         s.section_id = Some(Id::from("S"));
-        assert!(field_layout(&s, &inbox()).fields.contains(&Field::Location));
+        assert!(field_layout(&s, false, &inbox())
+            .fields
+            .contains(&Field::Location));
     }
 
     #[test]
     fn layout_repeat_inside_date() {
         let mut v = fixture();
         v.repeat = "weekly".into();
-        let FieldLayout { fields, missing } = field_layout(&v, &inbox());
+        let FieldLayout { fields, missing } = field_layout(&v, false, &inbox());
         assert!(fields.contains(&Field::Date));
         assert!(!kinds(&missing).contains(&Missing::Repeat));
     }
@@ -414,7 +443,7 @@ mod tests {
         let mut v = fixture();
         v.date = String::new();
         v.repeat = "weekly".into();
-        let FieldLayout { fields, missing } = field_layout(&v, &inbox());
+        let FieldLayout { fields, missing } = field_layout(&v, false, &inbox());
         assert!(fields.contains(&Field::Date));
         assert!(!kinds(&missing).contains(&Missing::Field(Field::Date)));
         assert!(!kinds(&missing).contains(&Missing::Repeat));
@@ -424,7 +453,7 @@ mod tests {
     fn newly_set_field_lands_in_order() {
         let mut v = fixture();
         v.deadline = "2026-10-30".into();
-        let FieldLayout { fields, missing } = field_layout(&v, &inbox());
+        let FieldLayout { fields, missing } = field_layout(&v, false, &inbox());
         assert_eq!(
             fields,
             vec![
@@ -442,7 +471,7 @@ mod tests {
     fn empty_description_whitespace_is_missing() {
         let mut v = fixture();
         v.description = "  ".into();
-        let FieldLayout { fields, missing } = field_layout(&v, &inbox());
+        let FieldLayout { fields, missing } = field_layout(&v, false, &inbox());
         assert!(!fields.contains(&Field::Description));
         assert_eq!(
             kinds(&missing).first(),

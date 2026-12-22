@@ -148,4 +148,6 @@ Under the field, a strip shows the next four days the repeat lands on, so you ca
 
 The calendar button beside the strip swaps the field and choices for a scrolling calendar with each day the repeat lands on marked, from the task's date (or today) up to the repeat's end. **Back** returns to the field and choices as you left them.
 
+On a task you already have, once it repeats, a **Track streak** switch sits under the strip. See [Streaks](streaks.md).
+
 The date picker's calendar marks the repeat's days too.

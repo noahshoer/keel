@@ -650,6 +650,65 @@ function streakTrip() {
   );
 }
 
+/** Sets "Pack for the trip" to repeat every day through the Repeat pill. */
+async function repeatTrip() {
+  fireEvent.click(within(top()).getByText("+ Repeat"));
+  fireEvent.click(within(picker("Repeat")).getByText("Every day"));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Repeat" })).toBeNull());
+  await waitFor(async () => expect((await task("t-trip"))?.due?.is_recurring).toBe(true));
+}
+/** Puts the trip back as the other tests expect it. */
+async function unrepeatTrip() {
+  await setStreak("t-trip", false, null);
+  fireEvent.click(top().querySelector(".tv-c-repeat") as HTMLElement);
+  fireEvent.click(within(picker("Repeat")).getByText("No repeat"));
+  await waitFor(async () => expect((await task("t-trip"))?.due?.is_recurring).toBe(false));
+}
+
+it("+ Streak takes + Repeat's place once a repeat is set, and one tap tracks it", async () => {
+  await show(["t-trip"]);
+  expect(within(top()).queryByText("+ Streak")).toBeNull();
+  await repeatTrip();
+  const sent = spyActions();
+  fireEvent.click(within(top()).getByText("+ Streak"));
+  await waitFor(() => expect(top().querySelector(".tv-streak")?.textContent).toContain("0 day streak"));
+  expect(within(top()).queryByText("+ Streak")).toBeNull();
+  expect(sent).toEqual([{ type: "task_set_streak", id: "t-trip", enabled: true, goal: null }]);
+  await unrepeatTrip();
+});
+
+it("the Repeat menu's Track streak switch saves at once, keeps the goal and leaves the menu open", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByText("+ Repeat"));
+  // Nothing to count before there's a repeat.
+  expect(within(picker("Repeat")).queryByRole("switch")).toBeNull();
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Repeat" })).toBeNull());
+  await repeatTrip();
+  await setStreak("t-trip", false, 30);
+  fireEvent.click(top().querySelector(".tv-c-repeat") as HTMLElement);
+  const toggle = () => within(picker("Repeat")).getByRole("switch", { name: "Track streak" });
+  expect(toggle().getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(toggle());
+  await waitFor(() => expect(toggle().getAttribute("aria-checked")).toBe("true"));
+  expect((await task("t-trip"))?.streak_enabled).toBe(true);
+  fireEvent.click(toggle());
+  await waitFor(() => expect(toggle().getAttribute("aria-checked")).toBe("false"));
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Repeat" })).toBeNull());
+  await unrepeatTrip();
+});
+
+it("the date card's Repeat step has the streak switch too", async () => {
+  streakTrip();
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByText("Today"));
+  fireEvent.click(within(picker("Date")).getByText("Pick a date and time"));
+  fireEvent.click(within(picker("Date")).getByText("Repeat"));
+  const toggle = within(picker("Date")).getByRole("switch", { name: "Track streak" });
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+});
+
 const moveToTomorrow = () => {
   fireEvent.click(within(top()).getByText("Today"));
   fireEvent.click(within(document.querySelector(".scheduler") as HTMLElement).getByText("Tomorrow"));
