@@ -1849,6 +1849,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   /* What lines up with the check circle grows with it: the description under the title, the add row's dotted circle. */
   .tv-desc-line { margin-left: calc(clamp(26px, 26rem / 17, 44px) + 10px); }
   .add-row .plus { width: clamp(26px, 26rem / 17, 44px); height: clamp(26px, 26rem / 17, 44px); min-width: clamp(26px, 26rem / 17, 44px); }
+  /* A Settings row reads at a task name's size, its value too, as iOS's rows do. */
+  .setting-row .setting-name { font-size: calc(17rem / 17); }
+  .settings-card .setting-row .chip-btn { font-size: min(17rem / 17, 22px); }
   /* The 360px panel at 900px and up (an iPad) starts from its own smaller icons. */
   @media (min-width: 900px) {
     .tv-field-btn svg { width: min(18rem / 17, 28px); height: min(18rem / 17, 28px); }

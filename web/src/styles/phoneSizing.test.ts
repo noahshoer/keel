@@ -123,3 +123,17 @@ it("the search's scope chip grows with its text, on its own line at accessibilit
 it("Past week's target sits above the card under it", () => {
   expect(winner([".completed-range"], "z-index", onTouch)).toBe("1");
 });
+
+// Noah, 2026-12-22: the text beside the switches read small. iOS sets a row's name and value at 17pt.
+it("on touch, a Settings row's name and value are the size of a task's name", () => {
+  const task = winner([".task-content"], "font-size", onTouch);
+  expect(winner([".setting-name", ".setting-row .setting-name"], "font-size", onTouch)).toBe(task);
+  const value = winner(
+    [".settings-card .chip-btn", ".settings-card .setting-row .chip-btn"],
+    "font-size",
+    onTouch,
+  ) as string;
+  expect(resolvePx(value, 17)).toBe(17);
+  // Capped where the other pills stop.
+  expect(resolvePx(value, 53)).toBe(22);
+});
