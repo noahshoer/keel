@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type Decl, readDecls } from "./cssDecls";
+import { type Decl, readDecls, resolvePx } from "./cssDecls";
 
 // From disk: Vitest empties CSS imports, `?raw` included.
 const decls = readDecls(readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8"));
@@ -28,7 +28,8 @@ describe("the shared add row", () => {
   it("on touch: grey 17 pt text beside a 26 pt dotted circle", () => {
     expect(value(".add-row", "color")).toBe("var(--muted)");
     expect(value(".add-row", "font-size", touch)).toBe("calc(17rem / 17)");
-    expect(value(".add-row .plus", "width", touch)).toBe("26px");
+    // At the default 17px root; it grows with the check circle above it (phoneSizing.test.ts).
+    expect(resolvePx(value(".add-row .plus", "width", touch) as string, 17)).toBe(26);
     expect(value(".add-row .plus", "border", touch)).toMatch(/^2px dotted/);
   });
 

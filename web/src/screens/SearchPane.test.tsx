@@ -190,6 +190,8 @@ it("opened from a project, the search stays inside it until the chip is removed"
   fireEvent.click(document.querySelector(".search-btn") as HTMLElement);
   const chip = await screen.findByRole("button", { name: /Searching in #Home/ });
   expect(chip.textContent).toBe("#Home");
+  // In its own span, so a long name can end in an ellipsis (app.css).
+  expect(chip.querySelector(".scope-chip-name")?.textContent).toBe("#Home");
   // Leaving and opening from Today searches everything again.
   fireEvent.click(chip);
   expect(r.container.querySelector(".scope-chip")).toBeNull();

@@ -278,6 +278,27 @@ describe("on touch", () => {
     expect(container.querySelector("form")).toBeNull();
   });
 
+  // The long hint was cut at "Call mom tomorrow", before the part that teaches anything.
+  it("on the phone layout, hints with an example that fits a line", () => {
+    stubMedia({ coarse: true, other: true });
+    render(
+      <TaskEditor
+        initial={blankValues("p-inbox", null, "", [])}
+        projects={fx.projects}
+        sections={fx.sections}
+        labels={fx.labels}
+        submitText="Add task"
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        onChanged={() => {}}
+        titleRef={createRef()}
+      />,
+    );
+    expect(document.querySelector(".title-input")?.getAttribute("placeholder")).toBe(
+      "Try “Call mom 5pm p1 #Home @phone”",
+    );
+  });
+
   describe("when a phrase fills a pill out of view", () => {
     const rect = (left: number, right: number) => ({ left, right }) as DOMRect;
     const row = () => document.querySelector<HTMLElement>(".chips") as HTMLElement;

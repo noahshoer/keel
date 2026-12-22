@@ -41,6 +41,7 @@ import { isTouch, prefersReducedMotion } from "../shell/device";
 import { type ClosedBy, closedBy } from "../shell/focus";
 import { ArrowUpIcon, FlagFilledIcon, RepeatSmallIcon } from "../shell/icons";
 import { useLayer } from "../shell/layers";
+import { useTabLayout } from "../shell/platform";
 import { useAllDayTime } from "./allDayTime";
 import { DatePicker } from "./DatePicker";
 import { DeadlinePicker } from "./DeadlinePicker";
@@ -139,6 +140,7 @@ export function TaskEditor({
   const [values, setValues] = useState(initial);
   const [open, setOpen] = useState<Pop>(null);
   const [touch] = useState(isTouch);
+  const phone = useTabLayout() && touch;
   const keyboard = useHeldKeyboard(useKeyboard(touch, true), open === "streak-goal");
   useEffect(() => (touch ? holdPage() : undefined), [touch]);
   const title = titleRef;
@@ -462,7 +464,12 @@ export function TaskEditor({
           segments={view.segments}
           labels={labels}
           value={values.content}
-          placeholder="Task name — try “Call mom tomorrow 5pm p1 #Home @phone”"
+          // On a phone the long hint would not fit the card's one line.
+          placeholder={
+            phone
+              ? "Try “Call mom 5pm p1 #Home @phone”"
+              : "Task name — try “Call mom tomorrow 5pm p1 #Home @phone”"
+          }
           onInput={(text) => {
             closeForField();
             setValues((v) => withTitle(v, text));
