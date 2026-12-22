@@ -9,6 +9,7 @@ import { openAndFocus } from "./focus";
 import { FunnelIcon, WarningIcon } from "./icons";
 import type { Ask } from "./listActions";
 import { RowMenu } from "./RowMenu";
+import { rowButton } from "./rowButton";
 
 /**
  * Name + query. Save is enabled only for a non-empty name and a query the
@@ -114,14 +115,13 @@ export function FilterRow({
     );
   }
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: same markup as the Dioxus sidebar (div rows).
-    // biome-ignore lint/a11y/noStaticElementInteractions: see above.
     <div
       ref={row}
       className={active ? "nav-item active" : "nav-item"}
       data-menu-id={`filter:${filter.id}`}
       title={filter.query}
-      onClick={onOpen}
+      aria-current={active ? "page" : undefined}
+      {...rowButton(onOpen)}
     >
       {problem !== undefined ? (
         // Leading, in the funnel's place, as the filter sheet shows it.

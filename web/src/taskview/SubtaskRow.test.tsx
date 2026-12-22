@@ -143,7 +143,11 @@ const stubNav = (completedHere: () => void): TaskNav => ({
 async function completeWith(autoCompleted: string[]) {
   vi.useFakeTimers();
   vi.mocked(invoke).mockImplementation(() =>
-    Promise.resolve({ id_mapping: {}, auto_completed: autoCompleted }),
+    Promise.resolve({
+      id_mapping: {},
+      auto_completed: autoCompleted,
+      deleted: { task_ids: [], reminder_ids: [] },
+    }),
   );
   const completedHere = vi.fn();
   const onChanged = vi.fn();

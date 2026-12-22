@@ -36,7 +36,6 @@ import {
   addLabel,
   addProjectGetId,
   completeTask,
-  deleteTask,
   setDoneWithSubtasks,
   setParent,
   uncompleteTask,
@@ -44,6 +43,7 @@ import {
 import { checkLabels } from "../lists/checkName";
 import { CHECK_CLASS } from "../lists/chips";
 import { NestPicker } from "../lists/NestPicker";
+import { deleteWithUndo } from "../lists/undoDelete";
 import { PickerHost } from "../sheets/pickerHost";
 import { isTouch } from "../shell/device";
 import { openAndFocus } from "../shell/focus";
@@ -513,7 +513,7 @@ function TaskViewBody({
                 onDelete={() => {
                   setMoreOpen(false);
                   // The reload prunes the stack: this view and any above it close.
-                  void settle(deleteTask(id)).then(onChanged);
+                  void settle(deleteWithUndo(task)).then(onChanged);
                 }}
                 close={() => setMoreOpen(false)}
                 opener={moreButton}

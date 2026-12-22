@@ -471,6 +471,14 @@ it("a row's body opens its task with its ancestors under it", () => {
   expect(opened()).toBe("t-trip,t-bag|");
 });
 
+it("a row's body is a button, named by its task, that Enter opens", () => {
+  renderRow(fixture("t-laundry"));
+  const body = screen.getByRole("button", { name: /^Do laundry/ });
+  expect(body.className).toBe("task-body");
+  fireEvent.keyDown(body, { key: "Enter" });
+  expect(opened()).toBe("t-laundry|");
+});
+
 it("Add sub-task opens the task with its sub-task editor", () => {
   renderRow(fixture("t-laundry"));
   fireEvent.click(screen.getByTitle("Add sub-task"));

@@ -153,6 +153,8 @@ pub struct TaskDetail {
     pub visible: Vec<SubtaskLine>,
     /// It has a sub-task, done or not.
     pub has_subtasks: bool,
+    /// It has a done sub-task, so there is something to show or hide.
+    pub has_completed: bool,
 }
 
 /// What the view of task `id` renders, from every task in `all`; `None` when the task isn't there. Done sub-tasks are listed only with `show_completed`.
@@ -165,6 +167,7 @@ pub fn detail(id: &Id, all: &[Task], show_completed: bool, today: NaiveDate) -> 
         .cloned();
     let children = views::children(id, all);
     let has_subtasks = !children.is_empty();
+    let has_completed = children.iter().any(|c| views::is_done(c, today));
     let visible = children
         .into_iter()
         .map(|c| SubtaskLine {
@@ -181,6 +184,7 @@ pub fn detail(id: &Id, all: &[Task], show_completed: bool, today: NaiveDate) -> 
         parent,
         visible,
         has_subtasks,
+        has_completed,
     })
 }
 
@@ -492,6 +496,20 @@ mod tests {
                 .unwrap()
                 .has_subtasks
         );
+    }
+
+    #[test]
+    fn detail_has_completed_only_with_a_done_subtask() {
+        let has = |all: &[Task]| {
+            detail(&id("P"), all, false, some_day())
+                .unwrap()
+                .has_completed
+        };
+        let open = vec![task("P", None, 0), task("S", Some("P"), 1)];
+        assert!(!has(&open));
+        let mut c = task("C", Some("P"), 0);
+        c.checked = true;
+        assert!(has(&[task("P", None, 0), c]));
     }
 
     fn some_day() -> NaiveDate {

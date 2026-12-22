@@ -256,6 +256,7 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .sidebar-search-icon svg { width: 16px; height: 16px; }
 .sidebar-search-input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: none; border-radius: var(--r-item); outline: none;
   background: var(--field-fill); font: inherit; font-size: calc(14rem / 17); color: var(--text); }
+.sidebar-search-input:focus { background: var(--field-fill-focus); box-shadow: 0 0 0 3px var(--focus-ring); }
 .sidebar-search-input::placeholder { color: var(--secondary); }
 .sidebar-search-input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .nav-card { background: var(--bg); border-radius: var(--r-card); }
@@ -271,6 +272,9 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .nav-card > .nav-item:first-child { border-top-left-radius: var(--r-card); border-top-right-radius: var(--r-card); }
 .nav-card > .nav-item:last-child { margin-bottom: 0; border-bottom-left-radius: var(--r-card); border-bottom-right-radius: var(--r-card); }
 .nav-item.pressed { background: var(--hover); }
+/* The keyboard's place, inside the row's edges, on rows that open a page or a task (shell/rowButton.ts). */
+.nav-item:focus-visible, .card-head:focus-visible, .task-row:has(> .task-body:focus-visible), .tv-sub:has(> .tv-sub-body:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.task-body:focus-visible, .tv-sub-body:focus-visible { outline: none; }
 .nav-item:active { transform: scale(.985); }
 .nav-item.active { background: var(--active-tint); color: var(--active-text); font-weight: 600; }
 .nav-item .count { margin-left: auto; color: var(--secondary); font-size: calc(13rem / 17); font-variant-numeric: tabular-nums; }
@@ -1088,6 +1092,29 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
    the web view), so the web button under it takes the click. */
 .native-glass .tv-sheet.glass-head .tv-head .tv-round { will-change: opacity; background: transparent; }
 .native-glass .tv-sheet.glass-head .tv-head .tv-round > * { visibility: hidden; }
+/* "Task deleted · Undo" (lists/UndoToast.tsx): over the page, the task view and
+   the keyboard, clear of the + button beside it. */
+.undo-region { position: fixed; z-index: 62; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none;
+  bottom: calc(max(var(--kb, 0px), env(safe-area-inset-bottom)) + 26px); }
+.undo-toast { pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: min(440px, calc(100vw - 184px)); min-height: 58px;
+  padding: 7px 7px 7px 18px; border: 1px solid var(--border); border-radius: 29px; background: var(--bg); color: var(--text);
+  box-shadow: 0 8px 22px rgba(0,0,0,.18); animation: fade-up .2s var(--ease); }
+.undo-text { flex: 1; min-width: 0; line-height: 1.35; }
+.undo-title { display: flex; gap: 4px; }
+.undo-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.undo-note { color: var(--secondary); font-size: calc(12rem / 17); }
+.undo-btn { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px; border: none; border-radius: var(--r-full); background: none;
+  color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.undo-btn:active { opacity: .45; }
+@media (hover: hover) { .undo-btn:hover { background: var(--hover); } }
+@media (prefers-reduced-motion: reduce) { .undo-toast { animation: none; } }
+@media (max-width: 700px) {
+  /* Level with the + button, or on the keyboard. */
+  .undo-region { left: 16px; right: 86px; bottom: max(calc(max(8px, env(safe-area-inset-bottom) - 10px) + 62px + 14px), calc(var(--kb, 0px) + 8px)); }
+  .undo-toast { flex: 1; min-width: 0; max-width: none; }
+  /* Over the task view there's neither the + nor the tab bar to clear. */
+  .app.view-open .undo-region { right: 16px; bottom: max(calc(env(safe-area-inset-bottom) + 8px), calc(var(--kb, 0px) + 8px)); }
+}
 /* Color only on a menu item's icon: Delete's trash, a lead action's plus. */
 .menu-item.danger .menu-icon { color: var(--p1); }
 .menu-item.lead .menu-icon { color: var(--accent-text); }

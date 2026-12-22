@@ -9,7 +9,7 @@
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Id, SubtaskLine } from "../bindings";
 import { ROW_PRESS } from "../gestures/long-press";
-import { completeTask, deleteTask, moveTask, setParent, uncompleteTask } from "../ipc/actions";
+import { completeTask, moveTask, setParent, uncompleteTask } from "../ipc/actions";
 import { checkLabels } from "../lists/checkName";
 import { CHECK_CLASS } from "../lists/chips";
 import { CompletionIconContext, FILL_MS, nextOnTap, OFF_MS, type Phase, sleep } from "../lists/completion";
@@ -20,8 +20,10 @@ import { markCollapse } from "../lists/presence";
 import { StreakPanel } from "../lists/StreakPanel";
 import { SubtaskProgress } from "../lists/SubtaskProgress";
 import { TaskMenu } from "../lists/TaskMenu";
+import { deleteWithUndo } from "../lists/undoDelete";
 import { haptic } from "../shell/haptics";
 import { CheckIcon, ChevronRightIcon, DoneMark, FireIcon } from "../shell/icons";
+import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "./nav-context";
 
 const PHASE_CLASS: Record<Phase, string> = {
@@ -136,9 +138,7 @@ export function SubtaskRow({
         >
           {done ? <CheckIcon /> : <DoneMark icon={icon} />}
         </button>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: the Dioxus row body is a plain div (app.css styles it). */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI. */}
-        <div className="tv-sub-body" title="Open task" onClick={() => onOpen(t.id)}>
+        <div className="tv-sub-body" title="Open task" {...rowButton(() => onOpen(t.id))}>
           <span className="task-content">{t.content}</span>
           {t.streak_enabled ? (
             <span className="streak" title="Current streak">
@@ -163,7 +163,7 @@ export function SubtaskRow({
           onMove={locations.projects.length > 0 ? () => setMoving(true) : undefined}
           onNest={() => setNesting(true)}
           onDelete={() => {
-            deleteTask(t.id).then(onChanged, onChanged);
+            deleteWithUndo(t).then(onChanged, onChanged);
           }}
           close={closeMenu}
         />
