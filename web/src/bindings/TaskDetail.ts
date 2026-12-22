@@ -30,4 +30,8 @@ visible: Array<SubtaskLine>,
 /**
  * It has a sub-task, done or not.
  */
-has_subtasks: boolean, };
+has_subtasks: boolean, 
+/**
+ * It has a done sub-task, so there is something to show or hide.
+ */
+has_completed: boolean, };

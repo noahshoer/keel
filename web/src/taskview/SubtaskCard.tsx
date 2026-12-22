@@ -51,17 +51,19 @@ export function SubtaskCard({
     <div className="tv-section">
       <div className="tv-sub-head">
         <b>Sub-tasks</b>
-        {progress !== null ? (
+        {progress !== null || detail.has_completed ? (
           <span className="tv-sub-side">
-            <SubtaskProgress progress={progress} />
-            {" · "}
-            <button
-              type="button"
-              className="tv-toggle"
-              onClick={() => nav.setShowCompleted(!nav.showCompleted)}
-            >
-              {nav.showCompleted ? "Hide completed" : "Show completed"}
-            </button>
+            {progress !== null ? <SubtaskProgress progress={progress} /> : null}
+            {progress !== null && detail.has_completed ? " · " : null}
+            {detail.has_completed ? (
+              <button
+                type="button"
+                className="tv-toggle"
+                onClick={() => nav.setShowCompleted(!nav.showCompleted)}
+              >
+                {nav.showCompleted ? "Hide completed" : "Show completed"}
+              </button>
+            ) : null}
           </span>
         ) : null}
       </div>
