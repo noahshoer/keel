@@ -118,3 +118,8 @@ it("the search's scope chip grows with its text, on its own line at accessibilit
   expect(winner([".search-scope .scope-chip"], "min-height", unscoped)).toBe("28px");
   expect(winner(['[data-text-size="ax"] .search-scope'], "flex-wrap", onTouch)).toBe("wrap");
 });
+
+// The first completed card is drawn later, so without this it covers the bottom of the target.
+it("Past week's target sits above the card under it", () => {
+  expect(winner([".completed-range"], "z-index", onTouch)).toBe("1");
+});

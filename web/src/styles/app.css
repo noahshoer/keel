@@ -883,6 +883,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   .icon-btn, .view-toggle, .tv-toggle, .btn, .completed-range, .scope-chip:not(.arrange-chip) { position: relative; }
   .icon-btn::after, .search-clear::after, .view-toggle::after, .tv-toggle::after, .btn::after, .completed-range::after, .scope-chip:not(.arrange-chip)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
   .view-toggle::after, .tv-toggle::after, .btn::after, .completed-range::after, .scope-chip:not(.arrange-chip)::after { width: max(100%, 44px); }
+  /* Above the first completed card, which would otherwise cover the bottom of its target. */
+  .completed-range { z-index: 1; }
   .chip-btn, .tv-pill, .menu-item, .label-opt, .label-color-btn { min-height: 44px; }
   /* Settings' menus keep the 44 pt target inside their row's padding, so a row is 44 pt like iOS's. */
   .settings-card .chip-btn { margin-block: -8px; }
