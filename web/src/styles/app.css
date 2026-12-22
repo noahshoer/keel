@@ -256,6 +256,7 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .sidebar-search-icon svg { width: 16px; height: 16px; }
 .sidebar-search-input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: none; border-radius: var(--r-item); outline: none;
   background: var(--field-fill); font: inherit; font-size: calc(14rem / 17); color: var(--text); }
+.sidebar-search-input:focus { background: var(--field-fill-focus); box-shadow: 0 0 0 3px var(--focus-ring); }
 .sidebar-search-input::placeholder { color: var(--secondary); }
 .sidebar-search-input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .nav-card { background: var(--bg); border-radius: var(--r-card); }
@@ -271,6 +272,9 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .nav-card > .nav-item:first-child { border-top-left-radius: var(--r-card); border-top-right-radius: var(--r-card); }
 .nav-card > .nav-item:last-child { margin-bottom: 0; border-bottom-left-radius: var(--r-card); border-bottom-right-radius: var(--r-card); }
 .nav-item.pressed { background: var(--hover); }
+/* The keyboard's place, inside the row's edges, on rows that open a page or a task (shell/rowButton.ts). */
+.nav-item:focus-visible, .card-head:focus-visible, .task-row:has(> .task-body:focus-visible), .tv-sub:has(> .tv-sub-body:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.task-body:focus-visible, .tv-sub-body:focus-visible { outline: none; }
 .nav-item:active { transform: scale(.985); }
 .nav-item.active { background: var(--active-tint); color: var(--active-text); font-weight: 600; }
 .nav-item .count { margin-left: auto; color: var(--secondary); font-size: calc(13rem / 17); font-variant-numeric: tabular-nums; }

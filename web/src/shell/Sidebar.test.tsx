@@ -778,3 +778,16 @@ it("a label name with spaces can't be added, and the form says why", async () =>
   expect(within(openForm()).getByText("A label is one word, without spaces.")).toBeTruthy();
   expect((openForm().querySelector(".btn-add") as HTMLButtonElement).disabled).toBe(true);
 });
+
+it.each([/^Upcoming/, /^Home/, /^errand/, /^Important/])(
+  "the keyboard opens the sidebar's %s, which is then the current page",
+  async (name) => {
+    await start();
+    const row = () => within(sidebar()).getByRole("button", { name });
+    expect(row().tabIndex).toBe(0);
+    expect(row().getAttribute("aria-current")).toBeNull();
+    fireEvent.keyDown(row(), { key: "Enter" });
+    await waitFor(() => expect(title()).toMatch(name));
+    expect(row().getAttribute("aria-current")).toBe("page");
+  },
+);

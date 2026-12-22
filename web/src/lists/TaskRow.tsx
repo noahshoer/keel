@@ -30,6 +30,7 @@ import {
   TagSmallIcon,
   TrashIcon,
 } from "../shell/icons";
+import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "../taskview/nav-context";
 import { checkLabels } from "./checkName";
 import { CHECK_CLASS, dueChip } from "./chips";
@@ -242,9 +243,7 @@ export function TaskRow({
         >
           <DoneMark icon={icon} />
         </button>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: same markup as the Dioxus UI. */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI. */}
-        <div className="task-body" title="Open task" onClick={() => nav.open(task.id)}>
+        <div className="task-body" title="Open task" {...rowButton(() => nav.open(task.id))}>
           <div className="task-title">
             <span className="task-content">{task.content}</span>
             {task.streak_enabled ? (

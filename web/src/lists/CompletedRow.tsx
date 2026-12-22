@@ -5,6 +5,7 @@ import { localDateOf } from "../clock";
 import { dueLabel } from "../core";
 import { deleteTask, uncompleteTask } from "../ipc/actions";
 import { CheckIcon, TrashIcon } from "../shell/icons";
+import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "../taskview/nav-context";
 import { checkLabels } from "./checkName";
 
@@ -35,9 +36,7 @@ export function CompletedRow({
         >
           <CheckIcon />
         </button>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: same markup as the Dioxus UI. */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI. */}
-        <div className="task-body" title="Open task" onClick={() => nav.open(task.id)}>
+        <div className="task-body" title="Open task" {...rowButton(() => nav.open(task.id))}>
           <div className="task-content">{task.content}</div>
           <div className="task-meta">
             <span className="done-when">{`Completed · ${when}`}</span>

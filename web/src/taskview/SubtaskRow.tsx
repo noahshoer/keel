@@ -22,6 +22,7 @@ import { SubtaskProgress } from "../lists/SubtaskProgress";
 import { TaskMenu } from "../lists/TaskMenu";
 import { haptic } from "../shell/haptics";
 import { CheckIcon, ChevronRightIcon, DoneMark, FireIcon } from "../shell/icons";
+import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "./nav-context";
 
 const PHASE_CLASS: Record<Phase, string> = {
@@ -136,9 +137,7 @@ export function SubtaskRow({
         >
           {done ? <CheckIcon /> : <DoneMark icon={icon} />}
         </button>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: the Dioxus row body is a plain div (app.css styles it). */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: same markup as the Dioxus UI. */}
-        <div className="tv-sub-body" title="Open task" onClick={() => onOpen(t.id)}>
+        <div className="tv-sub-body" title="Open task" {...rowButton(() => onOpen(t.id))}>
           <span className="task-content">{t.content}</span>
           {t.streak_enabled ? (
             <span className="streak" title="Current streak">

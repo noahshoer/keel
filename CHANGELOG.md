@@ -31,5 +31,7 @@ Entries are grouped as **Added**, **Changed**, **Deprecated**, **Removed**, **Fi
 ### Fixed
 
 - A parent already shown in one group is no longer repeated as a one-line head in another
+- The keyboard opens tasks and sidebar pages on desktop: Tab reaches them and Enter or Space opens them, and screen readers announce them as buttons
+- The sidebar search field shows when it has focus
 
 [Unreleased]: https://github.com/noahshoer/keel/commits/main

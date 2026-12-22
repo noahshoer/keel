@@ -5,6 +5,7 @@ import { openAndFocus } from "./focus";
 import type { Ask } from "./listActions";
 import { NameForm, type NameNote } from "./NameForm";
 import { RowMenu } from "./RowMenu";
+import { rowButton } from "./rowButton";
 
 export function ManagedRow({
   name,
@@ -57,9 +58,13 @@ export function ManagedRow({
     );
   }
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: same markup as the Dioxus sidebar (div rows).
-    // biome-ignore lint/a11y/noStaticElementInteractions: see above.
-    <div ref={row} className={active ? "nav-item active" : "nav-item"} data-menu-id={menuId} onClick={onOpen}>
+    <div
+      ref={row}
+      className={active ? "nav-item active" : "nav-item"}
+      data-menu-id={menuId}
+      aria-current={active ? "page" : undefined}
+      {...rowButton(onOpen)}
+    >
       <span className={`nav-icon ${iconClass}`}>{icon}</span>
       <span className="nav-name">{name}</span>
       {count !== undefined && count > 0 ? <span className="count">{count}</span> : null}
