@@ -77,7 +77,7 @@ function LabelMenu({
               <span className="label-tag-icon" style={{ color: labelColorVar(l.color) }}>
                 <TagSmallIcon />
               </span>
-              {l.name}
+              <span className="menu-label">{l.name}</span>
             </label>
             <button
               type="button"

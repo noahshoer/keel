@@ -1,14 +1,16 @@
 // Completing a task (crates/ui/src/completion.rs): the circle fills with a
 // Keel mark, then the row switches off like an old TV (squashes to a line,
-// shrinks to a dot) before the task is actually completed. The mark is a
+// shrinks to a dot) as the task is completed. The mark is a
 // per-device preference, kept through shell/devicePref.ts.
 import { createContext } from "react";
 import { devicePref, saveDevicePref } from "../shell/devicePref";
 
 /** How long the filled circle shows before the row switches off. */
 export const FILL_MS = 350;
-/** The switch-off animation (`.task.switch-off` in app.css). */
-export const OFF_MS = 380;
+/** The switch-off (`.task.switch-off` in app.css): the squash, and the gap closing from .14s into it. */
+export const OFF_MS = 460;
+/** When, into the switch-off, the list reloads: just before the gap starts closing, so what else changes closes with it. */
+export const RELOAD_MS = 100;
 
 export const COMPLETION_ICONS = ["wave", "pine", "reflection"] as const;
 export type CompletionIcon = (typeof COMPLETION_ICONS)[number];

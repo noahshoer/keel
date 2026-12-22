@@ -218,7 +218,7 @@
   --label-slate: #a3b1c6;
 }
 
-:root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --r: 8px; --r-md: 10px; --r-lg: 14px; --r-card: 20px; --r-panel: 20px; --r-item: 12px; --r-full: 999px; --ease: cubic-bezier(.2,.8,.2,1); --ease-sheet: cubic-bezier(.32,.72,0,1); }
+:root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --r: 8px; --r-md: 10px; --r-lg: 14px; --r-card: 20px; --r-panel: 20px; --r-item: 12px; --r-full: 999px; --ease: cubic-bezier(.2,.8,.2,1); --ease-sheet: cubic-bezier(.32,.72,0,1); --ease-slide: cubic-bezier(.4,0,.2,1); }
 @media (min-width: 900px) { :root { --r-card: 16px; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -694,7 +694,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .pop-backdrop { position: fixed; inset: 0; z-index: 19; }
 /* Above the backdrop: a click on them closes the picker and starts typing at once. */
 .editor .title-wrap, .editor .desc { position: relative; z-index: 20; }
-.popover { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; padding: 8px;
+.popover { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; padding: 8px; overscroll-behavior: contain;
   background: var(--bg); border-radius: 20px;
   box-shadow: var(--shadow-lg); animation: pop-in .16s var(--ease); transform-origin: top left; }
 .menu { display: flex; flex-direction: column; gap: 2px; min-width: 260px; max-height: 360px; overflow-y: auto; }
@@ -1372,9 +1372,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 
 .empty { text-align: center; color: var(--muted); padding: 56px 0 24px; }
 .empty .big { font-size: calc(15rem / 17); color: var(--text); font-weight: 600; margin-bottom: 4px; }
-/* Comes and goes by collapsing its row while it fades (lists/presence.ts; .28s is LEAVE_MS). */
+/* Comes and goes by collapsing its row while it fades (lists/presence.ts; .32s is LEAVE_MS). */
 .presence { display: grid; grid-template-rows: 1fr; opacity: 1;
-  transition: grid-template-rows .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
+  transition: grid-template-rows .32s var(--ease-slide), opacity .2s ease; }
 .presence.entering, .presence.leaving { grid-template-rows: 0fr; opacity: 0; }
 .presence-inner { min-height: 0; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .presence { transition: opacity .2s ease; } }
@@ -1710,33 +1710,37 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .task.completing .task-content, .tv-sub.completing .task-content { color: var(--muted); transition: color .3s .1s; }
 @keyframes check-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.14); } 100% { transform: scale(1); } }
 .task.switch-off { overflow: hidden; transform-origin: center; pointer-events: none;
-  animation: tv-off .38s cubic-bezier(.6, .05, .4, 1) forwards, row-collapse .18s ease .2s forwards; }
+  animation: tv-off .38s cubic-bezier(.6, .05, .4, 1) forwards, row-collapse .32s var(--ease-slide) .14s forwards; }
 @keyframes tv-off {
   0%   { transform: scale(1, 1);     filter: brightness(1);   opacity: 1; }
   45%  { transform: scale(1, .03);   filter: brightness(2.6); opacity: 1; }
   80%  { transform: scale(.25, .03); filter: brightness(3);   opacity: .9; }
   100% { transform: scale(0, .03);   filter: brightness(3);   opacity: 0; }
 }
-/* From the row's own height (`markCollapse`), so what's below rises the whole time. */
-@keyframes row-collapse { from { max-height: var(--collapse-from, 400px); } to { max-height: 0; margin-top: 0; margin-bottom: 0; } }
+/* From the row's own height (`markCollapse`), so what's below rises the whole time, at the pace
+   everything else in a list opens and closes (LEAVE_MS and SLIDE_EASE in lists/presence.ts). It ends
+   with OFF_MS. The top margin stays: the first card has one, and the next card takes it over. */
+@keyframes row-collapse { from { max-height: var(--collapse-from, 400px); }
+  to { max-height: 0; margin-bottom: 0; border-top-width: 0; } }
 /* A sub-task in the task view (SubtaskRow) switches off the same way; its
    padding and minimum height close with it. */
 .tv-sub.switch-off { overflow: hidden; transform-origin: center; pointer-events: none;
-  animation: tv-off .38s cubic-bezier(.6, .05, .4, 1) forwards, sub-collapse .18s ease .2s forwards; }
+  animation: tv-off .38s cubic-bezier(.6, .05, .4, 1) forwards, sub-collapse .32s var(--ease-slide) .14s forwards; }
 @keyframes sub-collapse { from { max-height: var(--collapse-from, 400px); }
   to { max-height: 0; min-height: 0; padding-top: 0; padding-bottom: 0; } }
 /* A card that goes with its row switches off whole: the row is its head (its
    sub-tasks complete with it) or the only row under a head that's just
-   context. A sub-task with others beside it goes alone. */
-.task-card:has(> .task.switch-off:first-child),
+   context. A sub-task with others beside it goes alone, and so does a search
+   result: its card (.task-rows) is just a list of rows. */
+.task-card:not(.task-rows):has(> .task.switch-off:first-child),
 .task-card:has(> .card-head + .task.switch-off:last-child) { overflow: hidden; transform-origin: center; pointer-events: none;
-  animation: tv-off .38s cubic-bezier(.6, .05, .4, 1) forwards, row-collapse .18s ease .2s forwards; }
-.task-card > .task.switch-off:first-child,
+  animation: tv-off .38s cubic-bezier(.6, .05, .4, 1) forwards, row-collapse .32s var(--ease-slide) .14s forwards; }
+.task-card:not(.task-rows) > .task.switch-off:first-child,
 .task-card > .card-head + .task.switch-off:last-child { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .task.completing .check, .tv-sub.completing .check { animation: none; }
   .task.switch-off, .tv-sub.switch-off { animation: fade-away .4s ease forwards; }
-  .task-card:has(> .task.switch-off:first-child),
+  .task-card:not(.task-rows):has(> .task.switch-off:first-child),
   .task-card:has(> .card-head + .task.switch-off:last-child) { animation: fade-away .4s ease forwards; }
   @keyframes fade-away { to { opacity: 0; } }
 }
@@ -1791,7 +1795,10 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* Pickers on touch: the desktop look above at the phone's sizes (spec "Task
    creation pickers"). Last in the file so these win over the rules above. */
 @media (pointer: coarse) {
-  .popover { width: calc(100vw - 16px); max-width: none; min-width: 0; padding: 12px; border-radius: 24px; animation: fade-in .16s var(--ease); }
+  /* The phone's width; wider screens (iPad) keep a picker by its chip instead of across the page. */
+  .popover { --picker-w: calc(100vw - 16px); width: var(--picker-w); max-width: none; min-width: 0; padding: 12px; border-radius: 24px; animation: fade-in .16s var(--ease); }
+  @media (min-width: 701px) { .popover { --picker-w: 360px; } }
+  .popover.menu:has(.repeat-dates, .repeat-preview) { width: var(--picker-w); }
   .popover.row-menu { width: 240px; }
   .popover.action-menu { width: 250px; padding: 8px; }
   .row-menu .confirm-text { font-size: calc(15rem / 17); }
