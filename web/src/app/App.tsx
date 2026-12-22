@@ -13,6 +13,7 @@ import { installSwipe } from "../gestures/swipe";
 import { DEFAULT_RANGE } from "../lists/completedRange";
 import { CompletionIconContext, savedIcon } from "../lists/completion";
 import { ShowSubtasksContext, savedShowSubtasks } from "../lists/showSubtasks";
+import { UndoToast } from "../lists/UndoToast";
 import { ghost, ghostGo } from "../screens/ghost";
 import { MainPane } from "../screens/MainPane";
 import { SearchPane } from "../screens/SearchPane";
@@ -368,7 +369,10 @@ export function App() {
     <CompletionIconContext value={icon}>
       <ShowSubtasksContext value={subtasks}>
         <TaskNavProvider all={loaded?.all ?? []}>
-          <Frame loaded={loaded}>{body}</Frame>
+          <Frame loaded={loaded}>
+            {body}
+            <UndoToast onChanged={reload} />
+          </Frame>
         </TaskNavProvider>
       </ShowSubtasksContext>
     </CompletionIconContext>

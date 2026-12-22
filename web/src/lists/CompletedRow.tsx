@@ -3,11 +3,12 @@
 import type { Task } from "../bindings";
 import { localDateOf } from "../clock";
 import { dueLabel } from "../core";
-import { deleteTask, uncompleteTask } from "../ipc/actions";
+import { uncompleteTask } from "../ipc/actions";
 import { CheckIcon, TrashIcon } from "../shell/icons";
 import { rowButton } from "../shell/rowButton";
 import { useTaskNav } from "../taskview/nav-context";
 import { checkLabels } from "./checkName";
+import { deleteWithUndo } from "./undoDelete";
 
 export function CompletedRow({
   task,
@@ -48,7 +49,7 @@ export function CompletedRow({
             className="icon-btn"
             title="Delete task"
             onClick={() => {
-              deleteTask(task.id).then(onChanged, onChanged);
+              deleteWithUndo(task).then(onChanged, onChanged);
             }}
           >
             <TrashIcon />

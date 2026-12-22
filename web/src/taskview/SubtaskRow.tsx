@@ -9,7 +9,7 @@
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Id, SubtaskLine } from "../bindings";
 import { ROW_PRESS } from "../gestures/long-press";
-import { completeTask, deleteTask, moveTask, setParent, uncompleteTask } from "../ipc/actions";
+import { completeTask, moveTask, setParent, uncompleteTask } from "../ipc/actions";
 import { checkLabels } from "../lists/checkName";
 import { CHECK_CLASS } from "../lists/chips";
 import { CompletionIconContext, FILL_MS, nextOnTap, OFF_MS, type Phase, sleep } from "../lists/completion";
@@ -20,6 +20,7 @@ import { markCollapse } from "../lists/presence";
 import { StreakPanel } from "../lists/StreakPanel";
 import { SubtaskProgress } from "../lists/SubtaskProgress";
 import { TaskMenu } from "../lists/TaskMenu";
+import { deleteWithUndo } from "../lists/undoDelete";
 import { haptic } from "../shell/haptics";
 import { CheckIcon, ChevronRightIcon, DoneMark, FireIcon } from "../shell/icons";
 import { rowButton } from "../shell/rowButton";
@@ -162,7 +163,7 @@ export function SubtaskRow({
           onMove={locations.projects.length > 0 ? () => setMoving(true) : undefined}
           onNest={() => setNesting(true)}
           onDelete={() => {
-            deleteTask(t.id).then(onChanged, onChanged);
+            deleteWithUndo(t).then(onChanged, onChanged);
           }}
           close={closeMenu}
         />

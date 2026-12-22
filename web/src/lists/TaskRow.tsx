@@ -17,7 +17,7 @@ import type { CardRow, Label, LabelGroup, Reminder } from "../bindings";
 import { deadlineUrgent, dueLabel, labelGroups, movedNote, reminderLabels } from "../core";
 import { labelColorVar } from "../editor/labelColors";
 import { ROW_DRAG, ROW_PRESS } from "../gestures/long-press";
-import { completeTask, deleteTask, moveTask, setParent } from "../ipc/actions";
+import { completeTask, moveTask, setParent } from "../ipc/actions";
 import { haptic } from "../shell/haptics";
 import {
   BellRingingIcon,
@@ -43,6 +43,7 @@ import type { RowPlace } from "./rowLayout";
 import { StreakPanel } from "./StreakPanel";
 import { SubtaskProgress } from "./SubtaskProgress";
 import { TaskMenu } from "./TaskMenu";
+import { deleteWithUndo } from "./undoDelete";
 import { useHiddenCount } from "./useHiddenCount";
 
 /** The labels on a row: one tag per color, then "+N" for any cut off. */
@@ -289,7 +290,7 @@ export function TaskRow({
             className="icon-btn danger"
             title="Delete task"
             onClick={() => {
-              deleteTask(task.id).then(onChanged, onChanged);
+              deleteWithUndo(task).then(onChanged, onChanged);
             }}
           >
             <TrashIcon />
@@ -307,7 +308,7 @@ export function TaskRow({
           onMove={locations.projects.length > 0 ? () => setMoving(true) : undefined}
           onNest={() => setNesting(true)}
           onDelete={() => {
-            deleteTask(task.id).then(onChanged, onChanged);
+            deleteWithUndo(task).then(onChanged, onChanged);
           }}
           close={closeMenu}
         />
