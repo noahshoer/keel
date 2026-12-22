@@ -400,6 +400,8 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .task-deadline { margin-top: 2px; font-size: min(13rem / 17, 22px); line-height: calc(18 / 13); font-weight: 600; }
 .task-deadline .deadline { color: var(--due-overdue); font-weight: 600; }
 .row-shrink { flex: 0 1 auto; min-width: 0; }
+/* Labels and project grow from nothing up to their own widths: two that are too long get half the line each. */
+.task-bottom .row-shrink { flex: 1 1 0; max-width: max-content; }
 .task-subtasks { display: inline-flex; align-items: center; gap: 4px; }
 .subtask-icon { display: inline-flex; color: var(--icon); }
 .subtask-icon[data-progress="all"] { color: var(--accent); }
@@ -429,6 +431,12 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 /* A long-pressed task: lifted out of a dimmed page (the huge shadow dims what's around it), with its menu beside it. */
 .task.lifted { z-index: 2; box-shadow: 0 0 0 100vmax rgba(0,0,0,.55); }
 .task.lifted .task-actions { opacity: 0; pointer-events: none; }
+/* The hover buttons float over the row's top right corner: the title's first line stops short of them. A 1px float only reaches that line. */
+@media (hover: hover) {
+  .task-row:has(> .task-actions) .task-title::before { content: ''; float: right; width: 54px; height: 1px; }
+  .task-row:has(> .task-actions > :nth-child(3)) .task-title::before { width: 84px; }
+  .task.completed .task-body > .task-content::before { content: ''; float: right; width: 24px; height: 1px; }
+}
 /* A sidebar row or a section's header whose popup is open (RowMenu): lifted the same way. */
 .nav-item[data-lifted], .section-row[data-lifted] { position: relative; z-index: 2; border-radius: var(--r-item); box-shadow: 0 0 0 100vmax rgba(0,0,0,.55); }
 .nav-item[data-lifted]:not(.active) { background: var(--bg); }
@@ -443,6 +451,13 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .app:has(.main .section-row[data-lifted]) :is(.tab-tabs, .tab-search)::before,
 .app:has(.main .nav-item[data-lifted]) :is(.tab-tabs, .tab-search)::before {
   content: ''; position: absolute; inset: 0; z-index: 10; border-radius: inherit; background: rgba(0,0,0,.55); pointer-events: none; }
+/* A row lifted in the list also dims what's outside it: the main panel's shadow covers the sidebar and the frame, the header's dim runs the panel's whole width, and the task panel dims itself. */
+.app:has(.main :is(.task.lifted, .section-row[data-lifted])) .main { box-shadow: 0 0 0 100vmax rgba(0,0,0,.55); }
+.app:has(.main :is(.task.lifted, .section-row[data-lifted])) .view-head::before { inset: 0 -100vmax; }
+@media (min-width: 900px) {
+  .app:has(.main :is(.task.lifted, .section-row[data-lifted])) .tv-sheet::before {
+    content: ''; position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,.55); pointer-events: none; }
+}
 /* The header's scroll fade would lie bright over the dimmed list: it goes while a row is lifted. */
 .main:has(.task.lifted, .section-row[data-lifted], .nav-item[data-lifted]) .view-head::after { opacity: 0; }
 /* Dragging a task to another section (gestures/drag.ts): its ghost follows the finger, its place stays as an outline, and the zone it will land in is outlined. */
@@ -838,6 +853,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
     color-mix(in srgb, var(--page-bg) 4%, transparent) 90%,
     transparent); }
 .view-head[data-list-under="true"]::after { transform: scaleY(1); }
+/* A mouse's scrollbar takes room in the list, on both edges (.list-scroll): the header leaves the same, so the title lines up with the tasks. */
+@media (pointer: fine) { .view-head { width: calc(100% - 2 * var(--scrollbar)); } }
 @media (prefers-reduced-motion: reduce) { .view-head::after { transition: none; } }
 /* The phone's large title, in the list (below); not drawn elsewhere, where the header holds the title. */
 .large-title { display: none; }
@@ -965,6 +982,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .chip-icon:not([class*="pri-"]):not(.pill-tag) .icon { color: var(--icon); }
 .search-btn { flex: none; }
 .search-btn svg { width: 22px; height: 22px; }
+/* The header's icons at one size wherever the sidebar is; the phone's are its own (below). */
+@media (min-width: 701px), (pointer: fine) { .view-head :is(.view-options, .view-more, .search-btn) svg { width: 22px; height: 22px; } }
 .streak-count { display: inline-flex; align-items: center; gap: 4px; }
 .streak-count .icon { color: var(--accent); }
 .back-btn { display: none; margin-left: -6px; }
@@ -1248,6 +1267,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .section-block { margin-top: 18px; }
 .section-row { position: relative; }
 .section-more { margin-left: auto; align-self: center; }
+/* The name's own room above and below: as tall as the ••• when it's one line, and clear of the cards when it wraps. */
+.section-label { min-width: 0; padding-block: 5px; overflow-wrap: anywhere; }
 /* The ••• button sets the header's height, so the padding is what's left of the plain header's (22px above the text, 6px below). */
 .section-title.section-row { align-items: center; padding-top: 14px; padding-bottom: 0; }
 /* A new or renamed section's name: borderless, in the header's own type and place, so what's typed lands where its title will be. */
@@ -1272,6 +1293,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   /* The Completed list's heading, the size of the section headings beside it. */
   .section-title.completed-title { font-size: calc(17rem / 17); }
   .section-title.completed-title .muted { font-size: min(15rem / 17, 22px); }
+  .section-label { padding-block: 10px; }
   .section-more { width: 44px; height: 44px; margin-right: -8px; }
   .section-more svg { width: 22px; height: 22px; }
   .section-name:not(.section-name-new) { padding-top: 0; }
@@ -1521,7 +1543,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .info-tip-title { display: block; margin-bottom: 2px; font-weight: 600; }
 
 /* Scrollbars: thin and rounded */
-::-webkit-scrollbar { width: 10px; height: 10px; }
+:root { --scrollbar: 10px; }
+::-webkit-scrollbar { width: var(--scrollbar); height: var(--scrollbar); }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); background-clip: content-box; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -1847,7 +1870,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   [data-text-size] :is(.task-when, .task-bottom, .task-label-items) { white-space: normal; }
   [data-text-size] .task-label-items { overflow: visible; }
   [data-text-size] .task-label-group { white-space: nowrap; }
-  [data-text-size] :is(.task-bottom .row-shrink, .task-row > .task-project) { flex-shrink: 0; max-width: 100%; }
+  [data-text-size] :is(.task-bottom .row-shrink, .task-row > .task-project) { flex-grow: 0; flex-shrink: 0; flex-basis: auto; max-width: 100%; }
   /* Pills on the keyboard grow taller instead of clipping their text. */
   [data-text-size] .on-keyboard .chip-btn { height: auto; min-height: 44px; }
   /* Sub-task rows: the check on the title's first line (Inter's normal line height is 1.21)... */
