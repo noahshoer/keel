@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setWidth, touch } from "../test/touch";
+import { ROW_HOLD } from "./long-press";
 import { canPan, installPan, type Pan } from "./pan";
 
 let uninstall: () => void;
@@ -111,8 +112,8 @@ it("tells begin where the touch started and how wide the screen is", () => {
   touch("touchstart", document.getElementById("field") as HTMLElement, 20, 100);
   touch("touchstart", document.getElementById("settings") as HTMLElement, 20, 100);
   expect(seen).toEqual([
-    { width: 390, blocked: true, inSheet: false, inSettings: false },
-    { width: 390, blocked: false, inSheet: false, inSettings: true },
+    { width: 390, blocked: true, inSheet: false, inSettings: false, onRow: false },
+    { width: 390, blocked: false, inSheet: false, inSettings: true, onRow: false },
   ]);
 });
 
@@ -147,13 +148,14 @@ it("keeps following a touch whose element left the page mid-pan", () => {
 });
 
 it("canPan wants the narrow layout with nothing blocking", () => {
-  const ok = { width: 390, blocked: false, inSheet: false, inSettings: false };
+  const ok = { width: 390, blocked: false, inSheet: false, inSettings: false, onRow: false };
   expect(canPan(ok)).toBe(true);
   expect(canPan({ ...ok, width: 700 })).toBe(true);
   expect(canPan({ ...ok, width: 701 })).toBe(false);
   expect(canPan({ ...ok, blocked: true })).toBe(false);
   expect(canPan({ ...ok, inSheet: true })).toBe(false);
   expect(canPan({ ...ok, inSettings: true })).toBe(false);
+  expect(canPan({ ...ok, onRow: true })).toBe(false);
 });
 
 it("passes the touch event to begin", () => {
@@ -214,4 +216,21 @@ it("without holdPending a pending move is never cancelled", () => {
   touch("touchstart", list(), 100, 20, 0);
   const early = touch("touchmove", list(), 100, 24, 10);
   expect(early.defaultPrevented).toBe(false);
+});
+
+it("a pan can have its own rule for carrying on", () => {
+  pan.commits = (p) => p >= 0.1;
+  touch("touchstart", list(), 20, 100, 0);
+  touch("touchmove", list(), 40, 100, 100);
+  touch("touchmove", list(), 100, 100, 1000);
+  touch("touchend", list(), 100, 100, 1010);
+  expect(log.at(-1)).toBe("end true 0.20");
+});
+
+it("a task held until it lifts is dragged, not panned", () => {
+  touch("touchstart", list(), 20, 100, 0);
+  list().dispatchEvent(new Event(ROW_HOLD, { bubbles: true }));
+  touch("touchmove", list(), 100, 100, 700);
+  touch("touchend", list(), 100, 100, 710);
+  expect(log).toEqual([]);
 });

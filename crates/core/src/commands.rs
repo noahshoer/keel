@@ -13,6 +13,7 @@ use crate::model::{
     contains_name, parse_ymd, parse_ymd_prefix, ymd, DayCompletions, Due, Filter, Label,
     LastCompletion, Priority, Project, Reminder, Section, Task,
 };
+use crate::postpone::{self, Postponed};
 use crate::recurrence::Recurrence;
 use crate::repository::{RepoError, Repository};
 use crate::streak;
@@ -31,6 +32,10 @@ pub struct ApplyResult {
     /// after any other command.
     #[serde(default)]
     pub deleted: Deleted,
+    /// What a `TaskPostpone` changed, for `TaskUndoPostpone` to put back;
+    /// `None` after any other command, and when nothing moved.
+    #[serde(default)]
+    pub postponed: Option<Postponed>,
 }
 
 /// The rows one `TaskDelete` removed. Anything already deleted before it isn't
@@ -318,6 +323,21 @@ pub enum Action {
         /// The deleted reminders.
         reminder_ids: Vec<Id>,
     },
+    /// Move a task's due date on, to the day [`postpone::postponed_date`]
+    /// gives, keeping its time. Under a repeat this moves just the one
+    /// occurrence, which resets the streak, as a new date does. Nothing
+    /// changes when the task is missing, deleted or completed.
+    TaskPostpone {
+        /// The task to postpone.
+        id: Id,
+    },
+    /// Undo a `TaskPostpone` from what it reported (`ApplyResult::postponed`),
+    /// streak included. Nothing changes when the task has been completed,
+    /// deleted or given another date since.
+    TaskUndoPostpone {
+        /// What the postponing changed.
+        postponed: Postponed,
+    },
 }
 
 impl Action {
@@ -329,6 +349,8 @@ impl Action {
             Action::TaskUncomplete { .. } => "task_uncomplete",
             Action::TaskDelete { .. } => "task_delete",
             Action::TaskRestore { .. } => "task_restore",
+            Action::TaskPostpone { .. } => "task_postpone",
+            Action::TaskUndoPostpone { .. } => "task_undo_postpone",
             Action::TaskMove { .. } => "task_move",
             Action::SectionAdd { .. } => "section_add",
             Action::SectionUpdate { .. } => "section_update",
@@ -441,6 +463,27 @@ fn moved_occurrence(old: &Due, new: &Due, rule: &Recurrence) -> Option<String> {
     }
     let old_day = due_date(old).filter(|d| rule.contains(*d));
     moved_from(old).or(old_day).map(ymd)
+}
+
+/// After an edit that replaced `old` with `task.due`: a new date under the
+/// same rule moves just this occurrence, and a streak can't carry over a move.
+fn note_move(task: &mut Task, old: Option<&Due>) {
+    let (Some(old), Some(new)) = (old, task.due.as_mut()) else {
+        return;
+    };
+    let Some(rule) = old
+        .recurrence
+        .as_ref()
+        .filter(|r| new.recurrence.as_ref() == Some(*r))
+    else {
+        return;
+    };
+    if due_date(old) != due_date(new) {
+        new.moved_from = moved_occurrence(old, new, rule);
+        task.reset_streak();
+    } else {
+        new.moved_from = old.moved_from.clone();
+    }
 }
 
 /// The date part of a Todoist-style due (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM…`).
@@ -598,18 +641,7 @@ pub fn apply_at<R: Repository>(
                         None => None,
                     };
                     task.due = build_due(edit.date, edit.recurrence, until, today);
-                    // A new date under the same rule moves just this occurrence;
-                    // a streak can't carry over a move.
-                    if let (Some(old), Some(new), Some(rule)) =
-                        (old_due.as_ref(), task.due.as_mut(), old_rule.as_ref())
-                    {
-                        if new.recurrence.as_ref() == Some(rule) && due_date(old) != due_date(new) {
-                            new.moved_from = moved_occurrence(old, new, rule);
-                            task.reset_streak();
-                        } else if new.recurrence.as_ref() == Some(rule) {
-                            new.moved_from = old.moved_from.clone();
-                        }
-                    }
+                    note_move(&mut task, old_due.as_ref());
                     let new_rule = task.due.as_ref().and_then(|d| d.recurrence.clone());
                     // A different schedule invalidates the occurrence history.
                     if new_rule != old_rule {
@@ -652,6 +684,36 @@ pub fn apply_at<R: Repository>(
                     r.is_deleted = false;
                     repo.upsert_reminder(&r)?;
                 }
+            }
+        }
+        Action::TaskPostpone { id } => {
+            if let Some(mut task) = repo.get_task(&id)?.filter(|t| !t.is_deleted && !t.checked) {
+                let old = task.due.clone();
+                let due = postpone::postponed_due(old.as_ref(), today);
+                result.postponed = Some(Postponed {
+                    task_id: id,
+                    to: due.date.clone(),
+                    due: old.clone(),
+                    streak_current: task.streak_current,
+                    streak_last_period: task.streak_last_period.clone(),
+                    last_completion: task.last_completion.clone(),
+                });
+                task.due = Some(due);
+                note_move(&mut task, old.as_ref());
+                task.updated_at = Utc::now();
+                repo.upsert_task(&task)?;
+            }
+        }
+        Action::TaskUndoPostpone { postponed: was } => {
+            if let Some(mut task) = repo.get_task(&was.task_id)?.filter(|t| {
+                !t.is_deleted && !t.checked && t.due.as_ref().is_some_and(|d| d.date == was.to)
+            }) {
+                task.due = was.due;
+                task.streak_current = was.streak_current;
+                task.streak_last_period = was.streak_last_period;
+                task.last_completion = was.last_completion;
+                task.updated_at = Utc::now();
+                repo.upsert_task(&task)?;
             }
         }
         Action::ReminderAdd {

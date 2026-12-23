@@ -52,11 +52,13 @@ export type Swipe = {
   inSheet: boolean;
   /** It started on the Settings screen (which handles its own swipe; no page swipes there). */
   inSettings: boolean;
+  /** It started on a task row that takes sideways drags itself (`rowSwipes`; no page swipes there). */
+  onRow: boolean;
 };
 
 /** On a phone, a long enough, mostly horizontal move that didn't start in a field, popover or the task view. */
 function isSideways(s: Swipe): boolean {
-  if (s.blocked || s.inSheet || s.width > NARROW_MAX) return false;
+  if (s.blocked || s.inSheet || s.onRow || s.width > NARROW_MAX) return false;
   return Math.abs(s.dx) >= MIN_DISTANCE && Math.abs(s.dy) <= Math.abs(s.dx) * MAX_SLOPE;
 }
 
@@ -314,4 +316,30 @@ export function panCommits(progress: number, speed: number): boolean {
   if (speed >= FLICK_SPEED) return true;
   if (speed <= -FLICK_SPEED) return false;
   return progress >= PAN_COMMIT;
+}
+
+/** Let go past this far across (px), a swiped task row does its action. */
+export const ROW_COMMIT = 96;
+
+/**
+ * Whether a touch at `x` on a task row is the row's to swipe. On the phone the
+ * strips along both edges stay the page's (Back from the left, Search from the
+ * right); wider layouts have no page swipes.
+ */
+export function rowSwipes(x: number, width: number): boolean {
+  return width > NARROW_MAX || (!atEdge(x) && x < width - EDGE_WIDTH);
+}
+
+/** Whether a row dragged `px` across is far enough to do its action when let go. */
+export function rowArmed(px: number): boolean {
+  return px >= ROW_COMMIT;
+}
+
+/**
+ * Whether a released row does its action: far enough, and not flicked back. A
+ * short flick doesn't count, however fast: it would be too easy to complete a
+ * task by brushing the list.
+ */
+export function rowCommits(px: number, speed: number): boolean {
+  return rowArmed(px) && speed > -FLICK_SPEED;
 }

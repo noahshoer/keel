@@ -3,6 +3,7 @@ import type { Arrangement } from "./Arrangement";
 import type { Due } from "./Due";
 import type { DueEdit } from "./DueEdit";
 import type { Id } from "./Id";
+import type { Postponed } from "./Postponed";
 import type { Priority } from "./Priority";
 import type { Recurrence } from "./Recurrence";
 import type { ViewPlace } from "./ViewPlace";
@@ -257,4 +258,12 @@ task_ids: Array<Id>,
 /**
  * The deleted reminders.
  */
-reminder_ids: Array<Id>, };
+reminder_ids: Array<Id>, } | { "type": "task_postpone", 
+/**
+ * The task to postpone.
+ */
+id: Id, } | { "type": "task_undo_postpone", 
+/**
+ * What the postponing changed.
+ */
+postponed: Postponed, };

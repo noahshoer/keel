@@ -1,15 +1,19 @@
-// Deleting a task offers it back for a few seconds.
+// Deleting or postponing a task offers it back for a few seconds.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { invoke } from "../ipc/invoke";
 import { mockHandlers } from "../ipc/mock";
+import { loadCoreForTests } from "../test/wasm";
 import { UndoToast } from "./UndoToast";
-import { deleteWithUndo, UNDO_MS } from "./undoDelete";
+import { deleteWithUndo, postponeWithUndo, UNDO_MS } from "./undoDelete";
 
 const laundry = { id: "t-laundry", content: "Do laundry" };
 const liveIds = async () => (await invoke("all_tasks", {})).map((t) => t.id);
 const toast = () => document.querySelector(".undo-toast");
 
+beforeAll(() => {
+  loadCoreForTests();
+});
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
@@ -69,5 +73,18 @@ it("a failed Undo says so and can be tried again", async () => {
 it("a delete that fails offers nothing", async () => {
   render(<UndoToast onChanged={() => {}} />);
   await expect(deleteWithUndo({ id: "nope", content: "Nope" })).rejects.toBe("not found: nope");
+  expect(toast()).toBeNull();
+});
+
+it("Undo after a postpone puts the date back", async () => {
+  const due = async () => (await invoke("all_tasks", {})).find((t) => t.id === laundry.id)?.due;
+  const before = await due();
+  render(<UndoToast onChanged={() => {}} />);
+  await act(() => postponeWithUndo(laundry));
+  expect(await due()).not.toEqual(before);
+  expect(toast()?.textContent).toContain("“Do laundry” postponed");
+  expect(toast()?.textContent).toContain("New date: Tomorrow");
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(async () => expect(await due()).toEqual(before));
   expect(toast()).toBeNull();
 });
