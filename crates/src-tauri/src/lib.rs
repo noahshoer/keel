@@ -5,6 +5,8 @@
 pub mod args;
 mod diag;
 mod notifications;
+#[cfg(target_os = "ios")]
+mod shortcuts;
 
 use keel_core::arrange::PlacedArrangement;
 use keel_core::commands::ApplyResult;
@@ -349,6 +351,8 @@ pub fn run() {
             notifications::resync(app.handle());
             #[cfg(desktop)]
             notifications::start_ticker(app.handle().clone());
+            #[cfg(target_os = "ios")]
+            shortcuts::ready(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

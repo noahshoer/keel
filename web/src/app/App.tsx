@@ -33,6 +33,7 @@ import { TaskSheet } from "../taskview/TaskSheet";
 import { watchDayChange } from "./dayChange";
 import { useHeldNames } from "./heldNames";
 import { type Loaded, useLoaded } from "./load";
+import { watchOutsideChanges } from "./outsideChanges";
 import { holdPage } from "./pageHold";
 import { useSearchFocus } from "./searchFocus";
 import { isSearchShortcut, isTyping } from "./shortcuts";
@@ -84,6 +85,8 @@ export function App() {
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   // Today and Upcoming depend on the date: reload when it rolls over.
   useEffect(() => watchDayChange(reload), [reload]);
+  // Shortcuts and Siri add tasks without the page.
+  useEffect(() => watchOutsideChanges(reload), [reload]);
   // Kept across visits to the Search view.
   const [searchQuery, setSearchQuery] = useState("");
   // Where the Search screen's Back goes.

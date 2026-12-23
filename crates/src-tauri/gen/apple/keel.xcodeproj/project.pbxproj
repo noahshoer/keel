@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A11D7A5C0000000000000002 /* AddTaskIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000001 /* AddTaskIntent.swift */; };
+		A11D7A5C0000000000000005 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000004 /* AppIntents.framework */; };
 		01B092AD2076761F1E392F41 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 6289DA92EE2620E21B2C29F9 /* libapp.a */; };
 		303454D4CC3298EE26A604CB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3F4D65E3C87AFC99EBBE2872 /* Assets.xcassets */; };
 		31FD7809A788A342F63EB2E2 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CD7E5918F48043FAAA3F236E /* UIKit.framework */; };
@@ -22,6 +24,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A11D7A5C0000000000000001 /* AddTaskIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTaskIntent.swift; sourceTree = "<group>"; };
+		A11D7A5C0000000000000003 /* Keel-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Keel-Bridging-Header.h"; sourceTree = "<group>"; };
+		A11D7A5C0000000000000004 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
 		056DEF956731C3EA972FEDCD /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		171615AFB0F917EF1F9B517E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		3462F10355A01690386FEE85 /* main.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = main.rs; sourceTree = "<group>"; };
@@ -49,6 +54,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				01B092AD2076761F1E392F41 /* libapp.a in Frameworks */,
+				A11D7A5C0000000000000005 /* AppIntents.framework in Frameworks */,
 				47CB6FF155D2A275C0105A2A /* CoreGraphics.framework in Frameworks */,
 				F3C7E540F953BB00B88522D1 /* Metal.framework in Frameworks */,
 				3F2546E42B2773442FE9A6C7 /* MetalKit.framework in Frameworks */,
@@ -76,6 +82,7 @@
 		439B05A2B96A93B72C2F1D93 /* bindings */ = {
 			isa = PBXGroup;
 			children = (
+				A11D7A5C0000000000000003 /* Keel-Bridging-Header.h */,
 				53C4257090992C475028D259 /* bindings.h */,
 			);
 			path = bindings;
@@ -92,6 +99,7 @@
 		6EB0A767FD945C4EB09DB6B8 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				A11D7A5C0000000000000004 /* AppIntents.framework */,
 				056DEF956731C3EA972FEDCD /* CoreGraphics.framework */,
 				6289DA92EE2620E21B2C29F9 /* libapp.a */,
 				DA4B424B043754B901B2CDAF /* Metal.framework */,
@@ -122,6 +130,7 @@
 		8819109389F662DC9E6828F6 /* keel */ = {
 			isa = PBXGroup;
 			children = (
+				A11D7A5C0000000000000001 /* AddTaskIntent.swift */,
 				352C46DB353FB5AF7D2F58DF /* main.mm */,
 				439B05A2B96A93B72C2F1D93 /* bindings */,
 			);
@@ -245,6 +254,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A11D7A5C0000000000000002 /* AddTaskIntent.swift in Sources */,
 				63C78795A5667EE23A3DA638 /* main.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -345,6 +355,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.nshoe.keel;
 				PRODUCT_NAME = "Keel";
 				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "Sources/keel/bindings/Keel-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = arm64;
 			};
@@ -450,6 +461,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.nshoe.keel;
 				PRODUCT_NAME = "Keel";
 				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "Sources/keel/bindings/Keel-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = arm64;
 			};
