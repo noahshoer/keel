@@ -3,7 +3,7 @@
 // (`pageHold.ts`); a page with no Swift under it (a browser) scrolls for
 // anything that doesn't take the drag itself.
 
-const FIELD = "input, textarea";
+const FIELD = "input, textarea, [contenteditable]";
 
 /** Whether something from `target` up scrolls by itself: a long picker, the row of pills. */
 function scrollsItself(target: Element): boolean {

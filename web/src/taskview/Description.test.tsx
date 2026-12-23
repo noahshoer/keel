@@ -1,9 +1,10 @@
-// The description in the task view: formatted while read, as typed while edited.
+// The description in the task view: rich text, with links that open until it's edited.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { mockLinksOpened } from "../ipc/mock";
 import { sourceOffset } from "../markdown/sourceAt";
+import { typeRich } from "../test/rich";
 import { loadCoreForTests } from "../test/wasm";
 import { Description } from "./Description";
 
@@ -33,12 +34,13 @@ function show(start: string) {
 }
 
 const read = () => document.querySelector(".tv-desc-read") as HTMLElement | null;
-const field = () => document.querySelector(".tv-desc textarea") as HTMLTextAreaElement;
+const field = () => document.querySelector(".rich.tv-desc") as HTMLElement;
 
-it("a plain description is just the field, as before", () => {
-  show("Passport,\n2 * 3 snake_case");
+it("a description without links is just the field", () => {
+  show("**Pack**,\n- 2 * 3 snake_case");
   expect(read()).toBeNull();
-  expect(field().value).toBe("Passport,\n2 * 3 snake_case");
+  expect(field().querySelector("b")?.textContent).toBe("Pack");
+  expect(field().querySelector("li")?.textContent).toBe("2 * 3 snake_case");
 });
 
 it("shows bold, italics, links and nested bullets without their marks", () => {
@@ -65,31 +67,32 @@ it("a link opens outside Keel and doesn't start editing", async () => {
   expect(read()).not.toBeNull();
 });
 
-it("a tap edits the text as typed, with the cursor where it was tapped", async () => {
-  const onCommit = show("Pack **light**");
+it("a tap edits it with its links as typed, the cursor where it was tapped", async () => {
+  const onCommit = show("Pack **light** [a](https://a.com)");
   const text = read()?.querySelector("strong span")?.firstChild as Text;
   document.caretPositionFromPoint = () => ({ offsetNode: text, offset: 2 }) as unknown as CaretPosition;
   fireEvent.click(text.parentElement as HTMLElement);
   expect(read()).toBeNull();
   expect(document.activeElement).toBe(field());
-  expect(field().value).toBe("Pack **light**");
-  expect(field().selectionStart).toBe("Pack **li".length);
+  expect(field().textContent).toBe("Pack light [a](https://a.com)");
+  const caret = document.getSelection();
+  expect([caret?.anchorNode?.textContent, caret?.anchorOffset]).toEqual(["light", 2]);
   act(() => field().blur());
   expect(onCommit).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(read()).not.toBeNull());
 });
 
-it("formatting typed into a plain description shows once the field is left", async () => {
+it("a link typed into it opens once the field is left", async () => {
   show("milk");
   act(() => field().focus());
-  fireEvent.change(field(), { target: { value: "- milk" } });
+  typeRich(field(), "https://a.com");
   expect(read()).toBeNull();
   act(() => field().blur());
-  await waitFor(() => expect(read()?.querySelector("li")?.textContent).toBe("milk"));
+  await waitFor(() => expect(read()?.querySelector("a")?.textContent).toBe("https://a.com"));
 });
 
 it("a press elsewhere keeps the layout until it's released, so its click lands", async () => {
-  show("- milk");
+  show("- www.milk.com");
   act(() => field().focus());
   expect(read()).toBeNull();
   const button = screen.getByText("Elsewhere");

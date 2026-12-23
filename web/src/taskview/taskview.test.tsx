@@ -17,6 +17,7 @@ import { setStreak } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
 import { mockHandlers } from "../ipc/mock";
 import { stubMedia } from "../test/media";
+import { typeRich } from "../test/rich";
 import { touch } from "../test/touch";
 import { loadCoreForTests } from "../test/wasm";
 import { TaskNavProvider } from "./nav";
@@ -338,13 +339,24 @@ it("picking Priority 1 from its pill saves it and it becomes a row", async () =>
 it("+ Description opens a focused field; typing and leaving it saves", async () => {
   await show(["t-trip"]);
   fireEvent.click(within(top()).getByText("+ Description"));
-  const field = top().querySelector(".tv-desc-line .tv-desc textarea") as HTMLTextAreaElement;
+  const field = top().querySelector(".tv-desc-line .rich.tv-desc") as HTMLElement;
   expect(field).not.toBeNull();
   expect(document.activeElement).toBe(field);
-  expect(field.getAttribute("placeholder")).toBe("Description");
-  fireEvent.change(field, { target: { value: "Passport,\ncharger" } });
+  expect(field.dataset["placeholder"]).toBe("Description");
+  typeRich(field, "Passport,\ncharger");
   fireEvent.blur(field);
   await waitFor(async () => expect((await task("t-trip"))?.description).toBe("Passport,\ncharger"));
+});
+
+it("a description emptied while editing stays until it's left", async () => {
+  await show(["t-trip"]);
+  fireEvent.click(within(top()).getByText("+ Description"));
+  const field = () => top().querySelector(".rich.tv-desc") as HTMLElement;
+  typeRich(field(), "Passport");
+  typeRich(field(), "");
+  expect(document.activeElement).toBe(field());
+  act(() => field().blur());
+  await waitFor(() => expect(field()).toBeNull());
 });
 
 it("a typed title saves on Back, once, and the stack pops", async () => {

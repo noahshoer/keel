@@ -37,6 +37,8 @@ import {
   unhighlightAt,
   withTitle,
 } from "../core";
+import { FIELD } from "../gestures/sheet";
+import { RichText } from "../markdown/RichText";
 import { PickerHost } from "../sheets/pickerHost";
 import { isTouch, prefersReducedMotion } from "../shell/device";
 import { type ClosedBy, closedBy } from "../shell/focus";
@@ -57,13 +59,12 @@ import { fillHint, fillOrder, holdOrder, rowOrder, usePillSlide } from "./pillOr
 import { cx, DEADLINE_TITLE, type Pop } from "./pop";
 import { ReminderPicker } from "./ReminderPicker";
 import { StreakPicker } from "./StreakPicker";
-import { mirrorEnd } from "./titleMarks";
 import { useSuggestions } from "./useSuggestions";
 
 /** Stops a press taking focus from the title, except in a field of its own. */
 function keepFocus(e: MouseEvent<HTMLElement>): void {
   const target = e.target as HTMLElement;
-  if (!target.closest("input, textarea, select")) e.preventDefault();
+  if (!target.closest(FIELD)) e.preventDefault();
 }
 
 function streakPillText(view: EditorView): string {
@@ -164,8 +165,7 @@ export function TaskEditor({
     // The card sets off with the keyboard, not when Swift reports it, and the
     // keyboard a frame after: iOS moves it at once, the card's ride reaches the
     // screen a frame or two after the page starts it.
-    if (focused?.closest("input, textarea") && lowerKeyboardNow())
-      requestAnimationFrame(() => focused.blur());
+    if (focused?.closest(FIELD) && lowerKeyboardNow()) requestAnimationFrame(() => focused.blur());
     else focused?.blur();
   };
   const setPop = (p: Pop) => {
@@ -486,29 +486,22 @@ export function TaskEditor({
           inputRef={title}
         />
         {suggestions.list}
-        <div className="desc-wrap">
-          <div className="desc-mirror" aria-hidden="true">
-            {values.description + mirrorEnd(values.description)}
-          </div>
-          <textarea
-            className="desc"
-            rows={1}
-            placeholder="Description"
-            value={values.description}
-            onChange={(e) => {
-              const description = e.target.value;
-              closeForField();
-              setValues((v) => ({ ...v, description }));
-            }}
-            onKeyDown={(e) => {
-              // Enter is a new line here; the modifier is the keyboard's way to save.
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                submit();
-              }
-            }}
-          />
-        </div>
+        <RichText
+          className="desc"
+          placeholder="Description"
+          value={values.description}
+          onInput={(description) => {
+            closeForField();
+            setValues((v) => ({ ...v, description }));
+          }}
+          onKeyDown={(e) => {
+            // Enter is a new line here; the modifier is the keyboard's way to save.
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+        />
       </div>
       {touch ? (
         <div className={cx("editor-actions", pillRow.fadeClass)}>

@@ -580,7 +580,11 @@ function TaskViewBody({
               <Description
                 value={desc}
                 autoFocus={descOpen && baseRef.current.description.trim() === ""}
-                onInput={setDesc}
+                onInput={(text) => {
+                  setDesc(text);
+                  // Emptied, it stays until it's left.
+                  setDescOpen(true);
+                }}
                 onCommit={() => {
                   saveDrafts();
                   setDescOpen(false);

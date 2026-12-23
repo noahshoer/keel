@@ -1,8 +1,7 @@
 // A text field that grows with its text: a textarea over a mirror
 // (crates/ui/src/task_view/view.rs `GrowingText`). Leaving it commits.
-// Single-line: Enter leaves the field (the keyboard goes), and line breaks are
-// typed as spaces. Multiline: Enter is a new line.
-import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from "react";
+// Enter leaves the field (the keyboard goes), and line breaks are typed as spaces.
+import { type KeyboardEvent, type RefObject, useRef } from "react";
 import type { Label, TitleSegment } from "../bindings";
 import { log } from "../diag";
 import { caretOf, highlightEndsAt, markClass, markStyle, mirrorEnd } from "../editor/titleMarks";
@@ -12,8 +11,6 @@ export function GrowingText({
   className,
   value,
   placeholder,
-  multiline = false,
-  autoFocus = false,
   segments,
   labels = [],
   onUnhighlight,
@@ -23,12 +20,9 @@ export function GrowingText({
   onInput,
   onCommit,
 }: {
-  className: "tv-title" | "tv-desc";
+  className: "tv-title";
   value: string;
   placeholder: string;
-  multiline?: boolean;
-  /** Focus on mount. A tap that opens the field renders it in `flushSync`, so this lands inside the tap and iOS raises the keyboard. */
-  autoFocus?: boolean;
   /** The phrases quick add recognized, painted behind the text. */
   segments?: TitleSegment[];
   /** For a label phrase's color. */
@@ -46,11 +40,6 @@ export function GrowingText({
 }) {
   const own = useRef<HTMLTextAreaElement>(null);
   const field = fieldRef ?? own;
-  // Mount only, as Dioxus' `onmounted`.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: focuses once, when the field appears.
-  useLayoutEffect(() => {
-    if (autoFocus) field.current?.focus();
-  }, []);
   // Enter: the blur that follows commits. A field that isn't focused has no
   // blur coming, so it commits now.
   const leave = () => {
@@ -85,7 +74,7 @@ export function GrowingText({
         placeholder={placeholder}
         value={value}
         onChange={(e) => {
-          const { text, enter } = typedText(e.target.value, multiline);
+          const { text, enter } = typedText(e.target.value);
           onInput(text);
           onCaret?.(caretOf(e.target));
           if (enter) {
@@ -96,7 +85,7 @@ export function GrowingText({
         onSelect={(e) => onCaret?.(caretOf(e.currentTarget))}
         onKeyDown={(e) => {
           if (onKey?.(e)) return;
-          if (e.key === "Enter" && !multiline) {
+          if (e.key === "Enter") {
             log(`${className}: Enter keydown`);
             e.preventDefault();
             leave();
