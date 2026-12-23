@@ -474,6 +474,21 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 /* Dragging a task to another section (gestures/drag.ts): its ghost follows the finger, its place stays as an outline, and the zone it will land in is outlined. */
 .drag-ghost { background: var(--bg); border-radius: var(--r-card); box-shadow: 0 14px 30px rgba(0,0,0,.45); transform: rotate(-1.5deg); opacity: .96; }
 .drag-ghost .task-row, .drag-ghost .task-actions { border-radius: var(--r-card); }
+/* A row dragged aside (gestures/row-swipe.ts): what letting go does shows behind it, tinted until
+   the finger is far enough (`data-armed`), then solid. `--swipe-h` is the row's height, so an open
+   streak panel under it is left alone. */
+.task[data-swiping] { overflow: hidden; }
+.task[data-swiping] > .task-row { position: relative; background: var(--bg); }
+.swipe-under { position: absolute; top: 0; left: 0; right: 0; height: var(--swipe-h, 100%); padding: 0 20px;
+  display: flex; align-items: center; gap: 8px; font-size: calc(15rem / 17); font-weight: 600;
+  background: color-mix(in srgb, var(--swipe) 14%, var(--bg)); color: var(--swipe);
+  transition: background-color .12s ease, color .12s ease; }
+.swipe-under.complete { --swipe: var(--due-today); }
+.swipe-under.postpone { --swipe: var(--p2-text); flex-direction: row-reverse; }
+.task[data-armed] > .swipe-under { background: var(--swipe); color: var(--on-fill); }
+.swipe-under .icon { transition: transform .2s var(--ease); }
+.task[data-armed] > .swipe-under .icon { transform: scale(1.2); }
+@media (prefers-reduced-motion: reduce) { .swipe-under, .swipe-under .icon { transition: none; } }
 .task[data-drag-source] { opacity: .4; outline: 1.5px dashed var(--border-strong); outline-offset: -2px; border-radius: var(--r-card); }
 body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .drop-target { position: relative; border-radius: var(--r-card); outline: 1.5px solid var(--accent); outline-offset: 2px; background: color-mix(in srgb, var(--accent) 12%, transparent); }

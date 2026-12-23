@@ -1,7 +1,17 @@
-// "“Do laundry” deleted · Undo", at the bottom after a task is deleted
-// (undoDelete.ts). It goes by itself after a few seconds.
+// "“Do laundry” deleted · Undo", at the bottom after a task is deleted or
+// postponed (undoDelete.ts). It goes by itself after a few seconds.
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { dismissUndo, onUndoable, UNDO_MS, undoable, undoDelete } from "./undoDelete";
+import { localToday } from "../clock";
+import { dueLabel } from "../core";
+import { dismissUndo, onUndoable, UNDO_MS, type Undoable, undoable, undoLast } from "./undoDelete";
+
+/** The line under the title: what else went, or where it went to. */
+function noteOf(item: Undoable): string | null {
+  if (item.failed) return "Couldn’t undo. Try again.";
+  if (item.kind === "postponed") return `New date: ${dueLabel(item.postponed.to.slice(0, 10), localToday())}`;
+  const subtasks = item.deleted.task_ids.length - 1;
+  return subtasks > 0 ? `With ${subtasks} sub-task${subtasks === 1 ? "" : "s"}` : null;
+}
 
 export function UndoToast({ onChanged }: { onChanged: () => void }) {
   const item = useSyncExternalStore(onUndoable, undoable);
@@ -22,14 +32,18 @@ export function UndoToast({ onChanged }: { onChanged: () => void }) {
 
   useEffect(() => dismissUndo, []);
 
-  const subtasks = item === null ? 0 : item.deleted.task_ids.length - 1;
+  const note = item === null ? null : noteOf(item);
   // The status region is always there, so a screen reader announces what appears in it.
   return (
     <div className="undo-region" role="status">
       {item !== null ? (
         // biome-ignore lint/a11y/noStaticElementInteractions: only holds the timer; the button does the work.
         <div
-          key={item.deleted.task_ids[0]}
+          key={
+            item.kind === "deleted"
+              ? item.deleted.task_ids[0]
+              : `${item.postponed.task_id} ${item.postponed.to}`
+          }
           className="undo-toast"
           onPointerEnter={(e) => {
             if (e.pointerType === "mouse") setHovered(true);
@@ -40,19 +54,15 @@ export function UndoToast({ onChanged }: { onChanged: () => void }) {
         >
           <div className="undo-text">
             <div className="undo-title">
-              <span className="undo-name">{`“${item.title}”`}</span> deleted
+              <span className="undo-name">{`“${item.title}”`}</span> {item.kind}
             </div>
-            {item.failed ? (
-              <div className="undo-note">Couldn’t undo. Try again.</div>
-            ) : subtasks > 0 ? (
-              <div className="undo-note">{`With ${subtasks} sub-task${subtasks === 1 ? "" : "s"}`}</div>
-            ) : null}
+            {note !== null ? <div className="undo-note">{note}</div> : null}
           </div>
           <button
             type="button"
             className="undo-btn"
             onClick={() => {
-              void undoDelete().then(onChanged);
+              void undoLast().then(onChanged);
             }}
           >
             Undo

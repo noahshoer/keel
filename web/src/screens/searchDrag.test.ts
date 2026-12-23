@@ -133,3 +133,22 @@ describe("dragging Search in", () => {
     expect(calls).not.toContain("push");
   });
 });
+
+it("a drag on a task's row moves no page, unless it starts at the screen's edge", () => {
+  content().innerHTML = `<div class="task"><div class="task-row"></div></div>`;
+  const taskRow = document.querySelector(".task-row") as HTMLElement;
+  canPush = true;
+  const from = (x: number, to: number) => {
+    touch("touchstart", taskRow, x, 300, 0);
+    touch("touchmove", taskRow, x + Math.sign(to - x) * 20, 300, 10);
+    touch("touchmove", taskRow, to, 300, 500);
+    touch("touchcancel", taskRow, to, 300, 510);
+  };
+  from(100, 300);
+  from(300, 100);
+  expect(calls).toEqual([]);
+  from(10, 200);
+  expect(calls).toEqual(["leave"]);
+  from(385, 200);
+  expect(calls).toEqual(["leave", "push"]);
+});

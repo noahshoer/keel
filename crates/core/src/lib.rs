@@ -21,6 +21,7 @@
 //! - [`ids`] - identifiers
 //! - [`recurrence`] - repeat rules and their occurrence dates
 //! - [`streak`] - streak counting
+//! - [`postpone`] - where postponing a task puts it
 //! - [`repository`] - the storage interface and its errors
 //! - [`commands`] - actions and how they change the data
 //!
@@ -58,6 +59,7 @@ pub mod markdown;
 pub mod model;
 pub mod page;
 pub mod phrases;
+pub mod postpone;
 pub mod quickadd;
 pub mod recurrence;
 pub mod reminders;

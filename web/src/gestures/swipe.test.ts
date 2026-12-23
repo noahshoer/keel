@@ -32,7 +32,25 @@ function swipe(id: string, dx: number, dy = 0) {
 
 it("a rightward touch reports its travel and the width", () => {
   swipe("list", 120);
-  expect(swipes).toEqual([{ dx: 120, dy: 0, width: 390, blocked: false, inSheet: false, inSettings: false }]);
+  expect(swipes).toEqual([
+    { dx: 120, dy: 0, width: 390, blocked: false, inSheet: false, inSettings: false, onRow: false },
+  ]);
+});
+
+it("a touch on an open task's row is the row's, except from the edges of the phone's screen", () => {
+  el("list").innerHTML =
+    `<div class="task"><div class="task-row" id="open"></div></div><div class="task completed"><div class="task-row" id="done"></div></div>`;
+  const onRow = (id: string, x: number) => {
+    touch("touchstart", el(id), x, 100);
+    touch("touchend", el(id), x, 100);
+    return swipes.at(-1)?.onRow;
+  };
+  expect(onRow("open", 200)).toBe(true);
+  expect(onRow("open", 10)).toBe(false);
+  expect(onRow("open", 380)).toBe(false);
+  expect(onRow("done", 200)).toBe(false);
+  setWidth(1024);
+  expect(onRow("open", 10)).toBe(true);
 });
 
 it("a touch on the Settings screen is in Settings, and not blocked", () => {

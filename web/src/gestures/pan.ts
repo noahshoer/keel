@@ -7,6 +7,7 @@
 // gets the progress, 0 to 1, as the finger goes. The anchor is where the pan
 // started, so the view doesn't jump by the slop.
 
+import { ROW_HOLD } from "./long-press";
 import {
   NARROW_MAX,
   type PanIntent,
@@ -34,6 +35,8 @@ export type Pan = {
   onStart: () => void;
   /** Progress along `dir`, 0 to 1. */
   onMove: (progress: number) => void;
+  /** Whether a release carries on, from the progress and the speed (px per ms) along `dir`; `panCommits` by default. */
+  commits?: (progress: number, speed: number) => boolean;
   /** Released (or cancelled): `commit` says carry on, `progress` where it was let go. */
   onEnd: (commit: boolean, progress: number) => void;
 };
@@ -50,9 +53,9 @@ type Active = {
   samples: Array<[number, number]>;
 };
 
-/** Whether a touch may start a phone pan: on the narrow layout, with no sheet, Settings or field in the way. */
+/** Whether a touch may start a phone pan: on the narrow layout, with no sheet, Settings, field or swipeable task row in the way. */
 export function canPan(ctx: TouchContext): boolean {
-  return !(ctx.blocked || ctx.inSheet || ctx.inSettings || ctx.width > NARROW_MAX);
+  return !(ctx.blocked || ctx.inSheet || ctx.inSettings || ctx.onRow || ctx.width > NARROW_MAX);
 }
 
 /** Installs the listeners on `doc`; returns a function that removes them. */
@@ -69,7 +72,7 @@ export function installPan(
     // A finger that rested before lifting is not a flick: the speed runs to the lift.
     const last = a.samples.at(-1);
     if (at !== undefined && last) a.samples.push([at, last[1]]);
-    a.pan.onEnd(commit ? panCommits(a.progress, velocity(a.samples)) : false, a.progress);
+    a.pan.onEnd(commit ? (a.pan.commits ?? panCommits)(a.progress, velocity(a.samples)) : false, a.progress);
   };
 
   const onStart = (ev: TouchEvent) => {
@@ -125,10 +128,14 @@ export function installPan(
   };
   const onEnd = (ev: TouchEvent) => finish(true, ev.timeStamp);
   const onCancel = () => finish(false);
+  // A task held long enough is lifted: the finger's next move drags it (drag.ts), not this.
+  const onHold = () => finish(false);
 
   doc.addEventListener("touchstart", onStart, { passive: true });
+  doc.addEventListener(ROW_HOLD, onHold);
   return () => {
     doc.removeEventListener("touchstart", onStart);
+    doc.removeEventListener(ROW_HOLD, onHold);
     cur?.unbind();
     cur = null;
   };
