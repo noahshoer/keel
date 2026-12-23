@@ -252,6 +252,8 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 
 /* Sidebar (sits on the app background; the main pane floats beside it) */
 .sidebar { width: 272px; flex-shrink: 0; background: var(--sidebar); padding: 14px 10px 14px 12px; overflow-y: auto; }
+/* On an iPad the status bar lies over the top of the page: the sidebar starts below it. A margin, not padding, so its rows don't scroll under the clock. (On the phone it's Browse, inside the list.) */
+@media (min-width: 701px) { .sidebar { margin-top: var(--safe-top); } }
 .brand { display: flex; align-items: center; gap: 4px; padding: 0 0 12px; }
 /* The search field, then cards of rows under their heads. */
 .sidebar-search { position: relative; display: flex; align-items: center; margin-bottom: 12px; }
@@ -448,6 +450,8 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .nav-item[data-lifted], .section-row[data-lifted] { position: relative; z-index: 2; border-radius: var(--r-item); box-shadow: 0 0 0 100vmax rgba(0,0,0,.55); }
 .nav-item[data-lifted]:not(.active) { background: var(--bg); }
 .section-row[data-lifted] { background: var(--page-bg); }
+/* The sidebar clips that shadow to its own box: this dims the strip above it, behind an iPad's status bar. */
+@media (min-width: 701px) { .sidebar:has(.nav-item[data-lifted]) { box-shadow: 0 calc(var(--safe-top) * -1) rgba(0,0,0,.55); } }
 /* The shadow doesn't reach the page header or the +: WebKit on iOS paints the
    scrolling list in its own layer, under them whatever the row's z-index. So
    while a row is lifted they dim themselves, with the same black. */
@@ -1076,7 +1080,7 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* Wide: a 360px panel on the right; the list narrows beside it and stays usable. */
 @media (min-width: 900px) {
   .tv-scrim, .tv-grabber { display: none; }
-  .tv-sheet { left: auto; top: 0; bottom: 0; height: auto; max-height: none; width: 360px; border-radius: 0; border-left: 1px solid var(--border); box-shadow: none;
+  .tv-sheet { left: auto; top: 0; bottom: 0; height: auto; max-height: none; width: 360px; padding-top: var(--safe-top); border-radius: 0; border-left: 1px solid var(--border); box-shadow: none;
     animation: panel-in .2s var(--ease); }
   .app.view-open .main { margin-right: calc(360px + 8px); }
 }
