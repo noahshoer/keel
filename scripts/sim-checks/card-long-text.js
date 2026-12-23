@@ -5,10 +5,15 @@ const set = (el, value) => {
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 };
+// The description is rich text: a line each, then an edit reported.
+const setRich = (el, value) => {
+  el.replaceChildren(...value.split("\n").map((line) => Object.assign(document.createElement("div"), { textContent: line })));
+  el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
+};
 const text = () => document.querySelector(".editor-text");
 const card = () => document.querySelector("form.editor");
 const title = () => document.querySelector(".title-input");
-const desc = () => document.querySelector("textarea.desc");
+const desc = () => document.querySelector(".rich.desc");
 const priority = () => document.querySelector('.chip-btn[title="Priority"]');
 
 document.querySelector(".add-task-row.view-add")?.click();
@@ -23,7 +28,7 @@ priority().click();
 await sleep(300);
 
 set(title(), "A long title that wraps over a good many lines of the card. ".repeat(6));
-set(desc(), Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join("\n"));
+setRich(desc(), Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join("\n"));
 await sleep(500);
 const safeTop = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top")) || 0;
 const box = card().getBoundingClientRect();

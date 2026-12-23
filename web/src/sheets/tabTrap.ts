@@ -20,7 +20,8 @@ export function nextTabStop(
   return null;
 }
 
-const FOCUSABLE = 'button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'button, input, select, textarea, [contenteditable], [href], [tabindex]:not([tabindex="-1"])';
 
 /** The elements Tab can reach inside `root`, in order. */
 export function tabStops(root: HTMLElement): HTMLElement[] {

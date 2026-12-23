@@ -11,6 +11,7 @@ import * as fx from "../ipc/fixtures";
 import { mockPageScrollHeld } from "../ipc/mock";
 import { CheckSmallIcon } from "../shell/icons";
 import { stubMedia } from "../test/media";
+import { typeRich } from "../test/rich";
 import { stubSlides, unstubSlides } from "../test/slides";
 import { loadCoreForTests } from "../test/wasm";
 import { TaskEditor } from "./TaskEditor";
@@ -80,7 +81,7 @@ it("with a mouse too, clicking the title or description closes a picker", () => 
   fireEvent.pointerUp(title);
   expect(document.querySelector(".popover")).toBeNull();
   fireEvent.click(screen.getByTitle("Priority"));
-  fireEvent.pointerUp(screen.getByPlaceholderText("Description"));
+  fireEvent.pointerUp(screen.getByRole("textbox", { name: "Description" }));
   expect(document.querySelector(".popover")).toBeNull();
   cleanup();
 });
@@ -93,20 +94,19 @@ it("keeps the title on one line: pasted line breaks become spaces", () => {
 });
 
 describe("the description", () => {
-  const desc = () => screen.getByPlaceholderText("Description") as HTMLTextAreaElement;
+  const desc = () => screen.getByRole("textbox", { name: "Description" });
 
-  it("grows with its text, as the title does", () => {
+  it("is rich text, so iOS offers its Bold and Italic", () => {
     adding();
-    expect(desc().tagName).toBe("TEXTAREA");
-    fireEvent.change(desc(), { target: { value: "Passport,\ncharger" } });
-    expect(document.querySelector(".desc-mirror")?.textContent).toContain("Passport,\ncharger");
+    expect(desc().getAttribute("contenteditable")).toBe("true");
+    expect(desc().dataset["placeholder"]).toBe("Description");
     cleanup();
   });
 
   it("takes Enter as a new line, and saves it", () => {
     const title = adding();
     type(title, "Pack");
-    fireEvent.change(desc(), { target: { value: "Passport,\ncharger" } });
+    typeRich(desc(), "Passport,\ncharger");
     expect(fireEvent.keyDown(desc(), { key: "Enter" })).toBe(true);
     expect(onSubmit).not.toHaveBeenCalled();
     fireEvent.submit(document.querySelector("form.editor") as HTMLFormElement);
@@ -241,7 +241,7 @@ describe("a card too long for the screen", () => {
     const title = adding();
     type(title, "Call mom tomorrow");
     expect(text()?.contains(title)).toBe(true);
-    expect(text()?.contains(screen.getByPlaceholderText("Description"))).toBe(true);
+    expect(text()?.contains(screen.getByRole("textbox", { name: "Description" }))).toBe(true);
     expect(text()?.querySelector(".chips")).toBeNull();
     expect(text()?.contains(screen.getByRole("button", { name: "Add task" }))).toBe(false);
   });
@@ -519,7 +519,7 @@ describe("on touch", () => {
 
   it("lets a text field take focus", () => {
     adding();
-    expect(fireEvent.mouseDown(screen.getByPlaceholderText("Description"))).toBe(true);
+    expect(fireEvent.mouseDown(screen.getByRole("textbox", { name: "Description" }))).toBe(true);
   });
 
   it("dims the page from outside the card, which would dim the card's own color from inside", () => {
@@ -832,7 +832,7 @@ describe("on touch", () => {
       expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
     });
 
-    const desc = () => screen.getByPlaceholderText("Description") as HTMLTextAreaElement;
+    const desc = () => screen.getByRole("textbox", { name: "Description" });
 
     it("lowers the keyboard from the description too, and goes back to it", async () => {
       adding();
@@ -902,9 +902,9 @@ describe("on touch", () => {
       expect(screen.getByTitle("Deadline: the date it must be done by").textContent).toContain("12");
 
       fireEvent.click(screen.getByTitle("Priority"));
-      fireEvent.change(desc(), { target: { value: "Notes" } });
+      typeRich(desc(), "Notes");
       expect(document.querySelector(".popover")).toBeNull();
-      expect(desc().value).toBe("Notes");
+      expect(desc().textContent).toBe("Notes");
     });
 
     it("typing in a picker's own field leaves the picker open", () => {

@@ -289,13 +289,13 @@
   },
   {
     "media": [],
-    "selector": ".editor.on-keyboard .desc, .editor.on-keyboard .desc-mirror",
+    "selector": ".editor.on-keyboard .desc",
     "prop": "font-size",
     "px": 15
   },
   {
     "media": [],
-    "selector": ".editor.on-keyboard .desc, .editor.on-keyboard .desc-mirror",
+    "selector": ".editor.on-keyboard .desc",
     "prop": "line-height",
     "px": 20
   },
@@ -325,13 +325,13 @@
   },
   {
     "media": [],
-    "selector": ".editor .desc, .editor .desc-mirror",
+    "selector": ".editor .desc",
     "prop": "font-size",
     "px": 13
   },
   {
     "media": [],
-    "selector": ".editor .desc, .editor .desc-mirror",
+    "selector": ".editor .desc",
     "prop": "line-height",
     "px": 18
   },
