@@ -7,7 +7,7 @@
 //!
 //! While a description is edited its bold, italics and bullets show as such and
 //! its links as typed, so their addresses can be changed: [`read_for_editing`]
-//! gives those lines, [`write`] turns them back into the stored text, and
+//! gives those lines, [`write()`] turns them back into the stored text, and
 //! [`typed_marks`] says when marks typed by hand become formatting.
 
 use std::collections::HashMap;
