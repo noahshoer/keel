@@ -16,6 +16,8 @@ import {
   panHolds,
   panIntent,
   panProgress,
+  ROW_COMMIT,
+  rowCommits,
   type Swipe,
   searchSwipe,
   settleOffset,
@@ -31,6 +33,7 @@ const swipe = (dx: number, dy: number, over: Partial<Swipe> = {}): Swipe => ({
   blocked: false,
   inSheet: false,
   inSettings: false,
+  onRow: false,
   ...over,
 });
 
@@ -60,6 +63,7 @@ describe("page swipes", () => {
     expect(backSwipe(swipe(120, 0, { blocked: true }), true)).toBe(false);
     expect(backSwipe(swipe(120, 0, { width: 1200 }), true)).toBe(false);
     expect(backSwipe(swipe(120, 0, { inSettings: true }), true)).toBe(false);
+    expect(backSwipe(swipe(120, 0, { onRow: true }), true)).toBe(false);
   });
 
   it("swipe_left_on_a_page_opens_search", () => {
@@ -81,6 +85,7 @@ describe("page swipes", () => {
 
   it("search_ignores_swipes_that_start_on_settings", () => {
     expect(searchSwipe(swipe(-120, 0, { inSettings: true }), true)).toBe(false);
+    expect(searchSwipe(swipe(-120, 0, { onRow: true }), true)).toBe(false);
   });
 });
 
@@ -337,5 +342,17 @@ describe("panHolds", () => {
     expect(panHolds(-4, 1, 1)).toBe(false);
     expect(panHolds(2, 5, 1)).toBe(false);
     expect(panHolds(0, 0, 1)).toBe(false);
+  });
+});
+
+describe("a swiped task row", () => {
+  it("does its action once far enough, unless flicked back", () => {
+    expect(rowCommits(ROW_COMMIT, 0)).toBe(true);
+    expect(rowCommits(ROW_COMMIT, -0.2)).toBe(true);
+    expect(rowCommits(ROW_COMMIT + 80, -0.6)).toBe(false);
+  });
+
+  it("a short flick isn't enough, however fast", () => {
+    expect(rowCommits(ROW_COMMIT - 1, 3)).toBe(false);
   });
 });

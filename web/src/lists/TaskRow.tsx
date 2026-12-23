@@ -1,7 +1,7 @@
 // One task in a list: the markup and behavior of crates/ui/src/task_row.rs
 // `TaskRow` without its glass parts (Liquid Glass is parked). Tapping the
-// circle completes the task after the fill and switch-off; the body opens
-// the task view, and Add sub-task opens it adding.
+// circle completes the task after the fill and switch-off, and so does a swipe
+// right; a swipe left postpones it (gestures/row-swipe.ts). The body opens the task view, and Add sub-task opens it adding.
 import {
   type CSSProperties,
   Fragment,
@@ -13,10 +13,20 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import type { CardRow, Label, LabelGroup, Reminder } from "../bindings";
-import { deadlineUrgent, dueLabel, labelGroups, movedNote, readMarkdown, reminderLabels } from "../core";
+import {
+  deadlineUrgent,
+  dueLabel,
+  labelGroups,
+  movedNote,
+  postponement,
+  readMarkdown,
+  reminderLabels,
+} from "../core";
 import { labelColorVar } from "../editor/labelColors";
 import { ROW_DRAG, ROW_PRESS } from "../gestures/long-press";
+import { ROW_SWIPE, ROW_SWIPED, type RowAction } from "../gestures/row-swipe";
 import { completeTask, moveTask, setParent } from "../ipc/actions";
 import { MarkdownSummary } from "../markdown/MarkdownText";
 import { prefersReducedMotion } from "../shell/device";
@@ -24,14 +34,17 @@ import { haptic } from "../shell/haptics";
 import {
   BellRingingIcon,
   CalendarSmallIcon,
+  CompleteIcon,
   DoneMark,
   FireIcon,
   FlagFillIcon,
+  PostponeIcon,
   RepeatSmallIcon,
   SubtaskIcon,
   TagSmallIcon,
   TrashIcon,
 } from "../shell/icons";
+import { MovePrompt } from "../taskview/MovePrompt";
 import { useTaskNav } from "../taskview/nav-context";
 import { openRow } from "../taskview/openRow";
 import { checkLabels } from "./checkName";
@@ -53,7 +66,7 @@ import type { RowPlace } from "./rowLayout";
 import { StreakPanel } from "./StreakPanel";
 import { SubtaskProgress } from "./SubtaskProgress";
 import { TaskMenu } from "./TaskMenu";
-import { deleteWithUndo } from "./undoDelete";
+import { deleteWithUndo, postponeWithUndo } from "./undoDelete";
 import { useHiddenCount } from "./useHiddenCount";
 
 /** The labels on a row: one tag per color, then "+N" for any cut off. */
@@ -80,6 +93,16 @@ function RowLabels({ groups }: { groups: LabelGroup[] }) {
         ))}
       </div>
       {hidden > 0 ? <span className="label-more">{`+${hidden}`}</span> : null}
+    </div>
+  );
+}
+
+/** What shows behind a row as it's swiped aside: what letting go will do. */
+function SwipeAction({ action, postponeTo }: { action: RowAction; postponeTo: string }) {
+  return (
+    <div className={`swipe-under ${action}`} aria-hidden="true">
+      {action === "complete" ? <CompleteIcon /> : <PostponeIcon />}
+      <span>{action === "complete" ? "Complete" : postponeTo}</span>
     </div>
   );
 }
@@ -122,10 +145,16 @@ export function TaskRow({
   const [menu, setMenu] = useState(false);
   const [moving, setMoving] = useState(false);
   const [nesting, setNesting] = useState(false);
+  // Asks before postponing ends a streak.
+  const [asking, setAsking] = useState(false);
+  // The action showing behind the row while a finger drags it aside.
+  const [swipe, setSwipe] = useState<RowAction | null>(null);
   const locations = useContext(LocationsContext);
   const closeMenu = useCallback(() => setMenu(false), []);
   const closeMover = useCallback(() => setMoving(false), []);
   const closeNester = useCallback(() => setNesting(false), []);
+  const closeAsking = useCallback(() => setAsking(false), []);
+  const onSwiped = useRef<(action: RowAction) => void>(() => {});
   // In the commit, so a long press on a row already on screen finds it (see SubtaskRow).
   useLayoutEffect(() => {
     const el = root.current;
@@ -133,11 +162,18 @@ export function TaskRow({
     const open = () => setMenu(true);
     // A drag from the hold that opened the menu: the menu goes, and the ghost carries the task.
     const drag = () => setMenu(false);
+    // Drawn before the row moves off it.
+    const swiping = (e: Event) => flushSync(() => setSwipe((e as CustomEvent<RowAction | null>).detail));
+    const swiped = (e: Event) => onSwiped.current((e as CustomEvent<RowAction>).detail);
     el.addEventListener(ROW_PRESS, open);
     el.addEventListener(ROW_DRAG, drag);
+    el.addEventListener(ROW_SWIPE, swiping);
+    el.addEventListener(ROW_SWIPED, swiped);
     return () => {
       el.removeEventListener(ROW_PRESS, open);
       el.removeEventListener(ROW_DRAG, drag);
+      el.removeEventListener(ROW_SWIPE, swiping);
+      el.removeEventListener(ROW_SWIPED, swiped);
     };
   }, []);
   // A tap while filled cancels: each start bumps `gen`, and pending steps
@@ -207,6 +243,20 @@ export function TaskRow({
     setDoneDue(dueNow);
   };
 
+  const postpone = () => {
+    postponeWithUndo(task).then(onChanged, onChanged);
+  };
+  const askPostpone = () => {
+    if (postponement(task, today).loses_streak) setAsking(true);
+    else postpone();
+  };
+  onSwiped.current = (action) => {
+    if (action === "complete") void complete();
+    else askPostpone();
+  };
+  // A wasm call, so only while something shows it.
+  const postponeTo = menu || swipe === "postpone" ? dueLabel(postponement(task, today).date, today) : "";
+
   const mine = reminders.filter((r) => r.task_id === task.id);
   const reminderTitle = mine.length === 0 ? "" : reminderLabels(mine, task, today).join(", ");
   const description = useMemo(() => readMarkdown(task.description), [task.description]);
@@ -260,13 +310,14 @@ export function TaskRow({
     // One root per row (keyed rows reorder cleanly when a priority changes).
     <div
       ref={root}
-      className={menu || moving || nesting ? `${PHASE_CLASS[phase]} lifted` : PHASE_CLASS[phase]}
+      className={menu || moving || nesting || asking ? `${PHASE_CLASS[phase]} lifted` : PHASE_CLASS[phase]}
       inert={slide.leaving}
       data-menu-id={task.id}
       data-project={task.project_id}
       data-section={task.section_id ?? ""}
       data-draggable={task.parent_id === null ? "" : undefined}
     >
+      {swipe !== null ? <SwipeAction action={swipe} postponeTo={postponeTo} /> : null}
       <div className="task-row">
         <button
           type="button"
@@ -339,6 +390,7 @@ export function TaskRow({
           anchor={root}
           label={task.content}
           recurring={recurring}
+          postpone={{ to: postponeTo, run: askPostpone }}
           onAddSubtask={() => nav.openAdding(task.id)}
           onStreak={() => setPanel(true)}
           onMove={locations.projects.length > 0 ? () => setMoving(true) : undefined}
@@ -347,6 +399,17 @@ export function TaskRow({
             deleteWithUndo(task).then(onChanged, onChanged);
           }}
           close={closeMenu}
+        />
+      ) : null}
+      {asking ? (
+        <MovePrompt
+          anchor={root}
+          streak={task.streak_current}
+          onCancel={closeAsking}
+          onMove={() => {
+            setAsking(false);
+            postpone();
+          }}
         />
       ) : null}
       {moving ? (

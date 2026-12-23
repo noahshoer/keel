@@ -1,7 +1,7 @@
 // Reports each finished single-finger touch as a `Swipe`, for the instant
 // page swipes (Search in and back); `pan.ts` follows the finger for the
 // drawer and Settings. Where a touch started is `touchContext`.
-import type { Swipe } from "./sheet-rules";
+import { rowSwipes, type Swipe } from "./sheet-rules";
 
 const BLOCK =
   "input, textarea, select, [contenteditable], .editor, .editor-scrim, .pop-backdrop, .popover, .menu";
@@ -12,17 +12,21 @@ const BLOCK =
 const SHEET = ".tv-sheet, .tv-scrim, .sheet, .sheet-scrim";
 /** The Settings screen; its fields, menus and popovers are still blocked. */
 const SETTINGS = ".modal-scrim";
+/** A task's row that swipes to complete or postpone (row-swipe.ts): not a completed one, nor one on its way out. */
+const ROW = ".task:not(.completed, .completing) > .task-row";
 
 /** What a touch started on: shared by the swipe and the pan. */
-export type TouchContext = Pick<Swipe, "width" | "blocked" | "inSheet" | "inSettings">;
+export type TouchContext = Pick<Swipe, "width" | "blocked" | "inSheet" | "inSettings" | "onRow">;
 
 export function touchContext(doc: Document, ev: TouchEvent): TouchContext {
   const at = (sel: string) => ev.target instanceof Element && ev.target.closest(sel) !== null;
+  const width = doc.defaultView?.innerWidth ?? 0;
   return {
-    width: doc.defaultView?.innerWidth ?? 0,
+    width,
     blocked: at(BLOCK),
     inSheet: at(SHEET),
     inSettings: at(SETTINGS),
+    onRow: at(ROW) && rowSwipes(ev.touches[0]?.clientX ?? 0, width),
   };
 }
 

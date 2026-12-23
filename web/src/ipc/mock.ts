@@ -8,8 +8,8 @@
 import { isArranged, samePlace } from "../arrange/place";
 import type {
   Action,
+  ApplyResult,
   CompletedList,
-  Deleted,
   Due,
   DueEdit,
   Filter,
@@ -19,6 +19,7 @@ import type {
   Section,
   Task,
 } from "../bindings";
+import { localToday } from "../clock";
 import type { CommandName, Handlers } from "./commands";
 import * as fx from "./fixtures";
 
@@ -107,9 +108,10 @@ function newId(prefix: string): string {
   return `mock-${prefix}-${state.nextId++}`;
 }
 
-/** Applies one action; returns the new row's id for creates, and lists in `deleted` what a delete removed. */
-function apply(a: Action, deleted: Deleted): string | null {
+/** Applies one action; returns the new row's id for creates, and puts in `result` what a delete or a postpone changed. */
+function apply(a: Action, result: Pick<ApplyResult, "deleted" | "postponed">): string | null {
   const now = new Date().toISOString();
+  const { deleted } = result;
   switch (a.type) {
     case "task_add": {
       const id = newId("t");
@@ -189,6 +191,28 @@ function apply(a: Action, deleted: Deleted): string | null {
     case "task_restore": {
       for (const t of state.tasks) if (a.task_ids.includes(t.id)) t.is_deleted = false;
       for (const r of state.reminders) if (a.reminder_ids.includes(r.id)) r.is_deleted = false;
+      return null;
+    }
+    case "task_postpone": {
+      const t = find(state.tasks, a.id);
+      // A sketch of keel-core's rule: always tomorrow, at the same time.
+      const to = localToday(new Date(Date.now() + 86_400_000)) + (t.due?.date.slice(10) ?? "");
+      result.postponed = structuredClone({
+        task_id: t.id,
+        to,
+        due: t.due,
+        streak_current: t.streak_current,
+        streak_last_period: t.streak_last_period,
+        last_completion: t.last_completion ?? null,
+      });
+      t.due = t.due === null ? dueFrom({ date: to }) : { ...t.due, date: to };
+      if (t.due?.is_recurring) t.streak_current = 0;
+      return null;
+    }
+    case "task_undo_postpone": {
+      const t = find(state.tasks, a.postponed.task_id);
+      t.due = a.postponed.due;
+      t.streak_current = a.postponed.streak_current;
       return null;
     }
     case "task_set_done_with_subtasks": {
@@ -339,11 +363,14 @@ const handlers: Handlers = {
     return query.split(",").map((q) => ({ query: q.trim(), tasks: openById(fx.viewIds.filter) }));
   },
   dispatch: async ({ cmd }) => {
-    const deleted: Deleted = { task_ids: [], reminder_ids: [] };
-    const id = apply(cmd.action, deleted);
+    const result: Pick<ApplyResult, "deleted" | "postponed"> = {
+      deleted: { task_ids: [], reminder_ids: [] },
+      postponed: null,
+    };
+    const id = apply(cmd.action, result);
     const id_mapping: Record<string, string> = {};
     if (id !== null && cmd.temp_id != null) id_mapping[cmd.temp_id] = id;
-    return { id_mapping, auto_completed: [], deleted };
+    return { id_mapping, auto_completed: [], ...result };
   },
   search: async ({ query, scope }) => {
     const ids = fx.searchResults[query.trim()] ?? {
