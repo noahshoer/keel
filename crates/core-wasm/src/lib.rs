@@ -18,6 +18,7 @@ use keel_core::filter;
 use keel_core::ids::Id;
 use keel_core::import::todoist::ImportSummary;
 use keel_core::lists::{self, DeleteTarget};
+use keel_core::markdown;
 use keel_core::model::{Label, Project, Reminder, Section, Task};
 use keel_core::page::{self, PageInput};
 use keel_core::quickadd;
@@ -648,6 +649,12 @@ pub fn title_suggestions(
         date(today)?,
         caret,
     ))
+}
+
+/// `markdown::read`: a description's lines and styles.
+#[wasm_bindgen(js_name = readMarkdown, unchecked_return_type = "import('../../bindings').Markdown")]
+pub fn read_markdown(description: &str) -> Result<JsValue, JsError> {
+    output(&markdown::read(description))
 }
 
 /// `filter::read`: a filter query cut into segments, with its problem and fix.

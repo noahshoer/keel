@@ -32,6 +32,7 @@ export const COMMAND_TYPES: { [K in CommandName]: true } = {
   list_tasks: true,
   notification_permission: true,
   open_app_settings: true,
+  open_link: true,
   project_view: true,
   reminders_when_closed: true,
   request_notification_permission: true,

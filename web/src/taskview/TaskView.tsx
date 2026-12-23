@@ -60,6 +60,7 @@ import {
 } from "../shell/icons";
 import { useLayer } from "../shell/layers";
 import { useWideLayout } from "../shell/platform";
+import { Description } from "./Description";
 import { commitDrafts, takesStoredText } from "./drafts";
 import { FieldControl } from "./FieldControl";
 import { GrowingText } from "./GrowingText";
@@ -576,11 +577,8 @@ function TaskViewBody({
           </div>
           {fields.includes("Description") ? (
             <div className="tv-desc-line">
-              <GrowingText
-                className="tv-desc"
+              <Description
                 value={desc}
-                placeholder="Description"
-                multiline
                 autoFocus={descOpen && baseRef.current.description.trim() === ""}
                 onInput={setDesc}
                 onCommit={() => {

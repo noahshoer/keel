@@ -22,6 +22,7 @@
   "list_tasks",
   "notification_permission",
   "open_app_settings",
+  "open_link",
   "project_view",
   "reminders_when_closed",
   "request_notification_permission",

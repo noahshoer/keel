@@ -288,6 +288,23 @@ async fn open_app_settings(_args: NoArgs, app: tauri::AppHandle) -> Result<(), S
     tauri_plugin_keel_ios::open_app_settings(&app)
 }
 
+/// Opens a link from a description outside Keel: in the browser or the mail
+/// app. Only the addresses descriptions link to (`markdown::opens`), since an
+/// import can bring in any text. Async: on iOS it calls into Swift.
+#[tauri::command(rename_all = "snake_case")]
+async fn open_link(args: OpenLinkArgs, app: tauri::AppHandle) -> Result<(), String> {
+    if !keel_core::markdown::opens(&args.url) {
+        return Err(format!("not a link Keel opens: {}", args.url));
+    }
+    #[cfg(desktop)]
+    {
+        let _ = app;
+        open::that_detached(&args.url).map_err(|e| e.to_string())
+    }
+    #[cfg(mobile)]
+    tauri_plugin_keel_ios::open_link(&app, &args.url)
+}
+
 /// The app was renamed from "todo-planner" (identifier `com.nshoe.todoplanner`,
 /// store `todo.db`). On first launch as Keel, copy that store into the new
 /// data dir so existing tasks carry over. The old copy is left in place.
@@ -367,7 +384,8 @@ pub fn run() {
             test_notification,
             hold_page_scroll,
             haptic,
-            open_app_settings
+            open_app_settings,
+            open_link
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

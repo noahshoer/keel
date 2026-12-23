@@ -1172,6 +1172,17 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .tv-title { font-size: min(24rem / 17, 40px); font-weight: 700; line-height: calc(29 / 24); min-width: 0; overflow-wrap: anywhere; }
 .tv-desc { font-size: calc(15rem / 17); line-height: calc(20rem / 17); color: var(--secondary); }
 .tv-desc textarea { color: var(--secondary); }
+/* The description, formatted (web/src/taskview/Description.tsx); its field waits under it. */
+.tv-desc-box { position: relative; }
+.tv-desc-box.reading .tv-grow { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.tv-desc-read { cursor: text; overflow-wrap: anywhere; }
+.md-line { white-space: pre-wrap; }
+.md-list { margin: 0; padding: 0; }
+.md-list li { margin-left: calc(1.25em * (var(--depth) + 1)); white-space: pre-wrap; }
+.md-list .md-nested { list-style-type: circle; }
+.md-link { color: var(--accent-text); }
+a.md-link { text-decoration: underline; text-underline-offset: 2px; -webkit-touch-callout: none; }
+.tv-desc-read strong, .task-desc strong { font-weight: 600; }
 .tv-card { background: var(--bg); border-radius: var(--r-card); margin-bottom: 16px; padding: 2px 0; overflow: hidden; }
 .tv-section .tv-card { margin-bottom: 0; }
 .tv-section { margin-bottom: 16px; }

@@ -15,6 +15,7 @@ There are four levels. Priority 1 is the most urgent; Priority 4 means no priori
 Tap a task to open its view. On iPhone it's a sheet from the bottom; in a desktop window at least 900 wide it's a panel on the right.
 
 - **Title and description.** Tap either to edit it in place; Keel saves the change when you're done editing. The title reads [quick add](quick-add.md) phrases here too, so typing `tomorrow` or `#Work` into it sets those fields.
+- **Formatting a description.** Type `**bold**`, `*italics*`, `[text](https://example.com)` for a link, or `- ` at the start of a line for a bullet (indent it by two spaces for a sub-bullet). An address typed on its own is a link too. The formatting shows when you're done editing; tap the text to edit it again, and tap a link to open it.
 - **Field rows.** Each field the task has gets a row: Date (with its repeat), Reminders, Deadline, Priority, Project, Labels. Tap a row to change it. The pickers are the same ones as on the add card, and a change saves at once.
 - **+ Field pills.** Fields the task doesn't have yet show as dotted pills, such as **+ Deadline** or **+ Labels**. Tap one to set it. **+ Repeat** appears while the task doesn't repeat, and **+ Streak** takes its place once it does, until the task keeps a [streak](streaks.md).
 - **The ••• menu** has:

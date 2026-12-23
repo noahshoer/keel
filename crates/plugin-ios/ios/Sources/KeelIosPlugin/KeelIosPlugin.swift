@@ -21,6 +21,11 @@ class HapticArgs: Decodable {
   let kind: String
 }
 
+/// `url` is the address to open outside Keel.
+class LinkArgs: Decodable {
+  let url: String
+}
+
 /// What Keel needs from Swift on iOS: the diagnostics log (`Diag`),
 /// keyboard pace (`KeyboardPace`), the page's focus and the keyboard
 /// (`PageFocus`), the color past the page's end
@@ -77,6 +82,20 @@ class KeelIosPlugin: Plugin {
       }
       UIApplication.shared.open(url) { ok in
         if ok { invoke.resolve() } else { invoke.reject("couldn't open iOS Settings") }
+      }
+    }
+  }
+
+  /// Opens a description's link in Safari or Mail (Rust checked the address).
+  @objc public func openLink(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(LinkArgs.self)
+    DispatchQueue.main.async {
+      guard let url = URL(string: args.url) else {
+        invoke.reject("not an address: \(args.url)")
+        return
+      }
+      UIApplication.shared.open(url) { ok in
+        if ok { invoke.resolve() } else { invoke.reject("couldn't open \(args.url)") }
       }
     }
   }
