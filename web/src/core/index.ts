@@ -76,6 +76,7 @@ export {
   progress,
   progressLong,
   quickDates,
+  readMarkdown,
   readRepeat,
   reminderActions,
   reminderChoices,

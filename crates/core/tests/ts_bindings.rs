@@ -23,6 +23,7 @@ use keel_core::filter::{
 use keel_core::ids::Id;
 use keel_core::import::todoist::ImportSummary;
 use keel_core::lists::{DeleteQuestion, DeleteTarget};
+use keel_core::markdown::{Markdown, MarkdownLine, MarkdownRun};
 use keel_core::model::{
     Due, Duration, DurationUnit, Filter, Label, Priority, Project, Reminder, ReminderType, Section,
     Task, ViewStyle,
@@ -163,6 +164,9 @@ fn bindings_cover_ipc_types() {
         FieldLayout,
         TaskDetail,
         ParentChoice,
+        Markdown,
+        MarkdownLine,
+        MarkdownRun,
         // settings (the wasm boundary)
         SettingChoice,
         SettingMenu,

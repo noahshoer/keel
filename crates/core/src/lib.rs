@@ -30,6 +30,7 @@
 //! - [`quickadd`] - the natural-language task parser
 //! - [`filter`] - the filter query language
 //! - [`search`] - text search
+//! - [`markdown`] - the formatting in a description
 //!
 //! **What the screens show**
 //! - [`views`] - due buckets, grouping and completion state
@@ -52,6 +53,7 @@ pub mod filter;
 pub mod ids;
 pub mod import;
 pub mod lists;
+pub mod markdown;
 pub mod model;
 pub mod page;
 pub mod phrases;

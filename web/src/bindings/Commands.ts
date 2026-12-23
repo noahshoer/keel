@@ -19,6 +19,7 @@ import type { LabelViewArgs } from "./LabelViewArgs";
 import type { ListSectionsArgs } from "./ListSectionsArgs";
 import type { ListTasksArgs } from "./ListTasksArgs";
 import type { NoArgs } from "./NoArgs";
+import type { OpenLinkArgs } from "./OpenLinkArgs";
 import type { PlacedArrangement } from "./PlacedArrangement";
 import type { PlannedReminder } from "./PlannedReminder";
 import type { Project } from "./Project";
@@ -67,4 +68,5 @@ export interface Commands {
   hold_page_scroll: { args: HoldPageScrollArgs; ret: null };
   haptic: { args: HapticArgs; ret: null };
   open_app_settings: { args: NoArgs; ret: null };
+  open_link: { args: OpenLinkArgs; ret: null };
 }

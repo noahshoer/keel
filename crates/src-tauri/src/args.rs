@@ -117,6 +117,12 @@ pub struct HoldPageScrollArgs {
     pub on: bool,
 }
 
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct OpenLinkArgs {
+    pub url: String,
+}
+
 /// Which vibration to play (`haptic`).
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]

@@ -225,6 +225,20 @@ it("rows run title and streak, deadline, description, then the bottom rows", () 
   expect(container.querySelector(".task-desc")?.textContent).toBe("All of it");
 });
 
+it("a description's formatting shows on its one line, its links only colored", () => {
+  const task = {
+    ...fixture("t-laundry"),
+    description: "Use **cold** water\n- [whites](https://a.com)\n- *darks*",
+  };
+  const { container } = renderRow(task);
+  const desc = container.querySelector(".task-desc");
+  expect(desc?.textContent).toBe("Use cold water • whites • darks");
+  expect(desc?.querySelector("strong")?.textContent).toBe("cold");
+  expect(desc?.querySelector("em")?.textContent).toBe("darks");
+  expect(desc?.querySelector(".md-link")?.textContent).toBe("whites");
+  expect(desc?.querySelector("a")).toBeNull();
+});
+
 it("a row with no fields set has only the title and the project", () => {
   const task = { ...fixture("t-taxes"), due: null, labels: [], deadline: null, description: "" };
   const { container } = renderRow(task);

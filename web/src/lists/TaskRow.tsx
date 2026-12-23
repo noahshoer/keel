@@ -14,10 +14,11 @@ import {
   useState,
 } from "react";
 import type { CardRow, Label, LabelGroup, Reminder } from "../bindings";
-import { deadlineUrgent, dueLabel, labelGroups, movedNote, reminderLabels } from "../core";
+import { deadlineUrgent, dueLabel, labelGroups, movedNote, readMarkdown, reminderLabels } from "../core";
 import { labelColorVar } from "../editor/labelColors";
 import { ROW_DRAG, ROW_PRESS } from "../gestures/long-press";
 import { completeTask, moveTask, setParent } from "../ipc/actions";
+import { MarkdownSummary } from "../markdown/MarkdownText";
 import { prefersReducedMotion } from "../shell/device";
 import { haptic } from "../shell/haptics";
 import {
@@ -208,6 +209,7 @@ export function TaskRow({
 
   const mine = reminders.filter((r) => r.task_id === task.id);
   const reminderTitle = mine.length === 0 ? "" : reminderLabels(mine, task, today).join(", ");
+  const description = useMemo(() => readMarkdown(task.description), [task.description]);
   const deadline = task.deadline
     ? { cls: deadlineUrgent(task.deadline, today) ? "urgent" : "set", label: dueLabel(task.deadline, today) }
     : null;
@@ -292,7 +294,11 @@ export function TaskRow({
               </span>
             </div>
           ) : null}
-          {task.description ? <div className="task-desc">{task.description}</div> : null}
+          {task.description ? (
+            <div className="task-desc">
+              {description.formatted ? <MarkdownSummary markdown={description} /> : task.description}
+            </div>
+          ) : null}
           {whenOwnRow ? whenGroup : null}
           {bottom !== null || project !== null ? (
             <div className="task-bottom">

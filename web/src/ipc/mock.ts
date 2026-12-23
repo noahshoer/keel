@@ -36,6 +36,7 @@ function fresh() {
     pageScrollHeld: false,
     haptics: [] as string[],
     appSettingsOpened: 0,
+    linksOpened: [] as string[],
     nextId: 1,
   };
 }
@@ -45,6 +46,11 @@ let state = fresh();
 /** Back to the fixtures (tests call this before each case). */
 export function resetMock(): void {
   state = fresh();
+}
+
+/** The links opened (`open_link`), for tests. */
+export function mockLinksOpened(): string[] {
+  return state.linksOpened;
 }
 
 /** Whether the page's scroll is held (`hold_page_scroll`), for tests. */
@@ -387,6 +393,10 @@ const handlers: Handlers = {
   },
   open_app_settings: async () => {
     state.appSettingsOpened += 1;
+    return null;
+  },
+  open_link: async ({ url }) => {
+    state.linksOpened.push(url);
     return null;
   },
   haptic: async ({ kind }) => {
