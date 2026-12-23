@@ -151,6 +151,7 @@ async function completeWith(autoCompleted: string[]) {
       id_mapping: {},
       auto_completed: autoCompleted,
       deleted: { task_ids: [], reminder_ids: [] },
+      postponed: null,
     }),
   );
   const completedHere = vi.fn();

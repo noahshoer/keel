@@ -21,6 +21,7 @@ use keel_core::lists::{self, DeleteTarget};
 use keel_core::markdown;
 use keel_core::model::{Label, Project, Reminder, Section, Task};
 use keel_core::page::{self, PageInput};
+use keel_core::postpone;
 use keel_core::quickadd;
 use keel_core::recurrence::Recurrence;
 use keel_core::reminders::{self, ReminderSettings};
@@ -941,6 +942,16 @@ pub fn moved_note(
 ) -> Result<Option<String>, JsError> {
     let task: Task = input("task", task)?;
     Ok(views::moved_note(&task))
+}
+
+/// `postpone::postponement`: where postponing the task puts it, and whether that costs its streak.
+#[wasm_bindgen(unchecked_return_type = "import('../../bindings').Postponement")]
+pub fn postponement(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task")] task: JsValue,
+    today: &str,
+) -> Result<JsValue, JsError> {
+    let task: Task = input("task", task)?;
+    output(&postpone::postponement(&task, date(today)?))
 }
 
 /// `editor::moves_occurrence`: whether saving `after` moves one occurrence of a repeating task.

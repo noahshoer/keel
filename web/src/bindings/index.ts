@@ -78,6 +78,8 @@ export type * from "./PageKind";
 export type * from "./ParentChoice";
 export type * from "./PlacedArrangement";
 export type * from "./PlannedReminder";
+export type * from "./Postponed";
+export type * from "./Postponement";
 export type * from "./Priority";
 export type * from "./Progress";
 export type * from "./Project";

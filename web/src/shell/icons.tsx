@@ -315,6 +315,16 @@ export function BellSmallIcon() {
   return <Ph icon={Bell} size={12} />;
 }
 
+/** Postpone: the clock, at the size of a row's swipe and a menu's icons. */
+export function PostponeIcon() {
+  return <Ph icon={Clock} size={20} />;
+}
+
+/** Complete, behind a swiped row. */
+export function CompleteIcon() {
+  return <Ph icon={Check} size={20} />;
+}
+
 export function NestIcon() {
   return <Ph icon={TreeStructure} size={20} />;
 }

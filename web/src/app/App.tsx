@@ -8,6 +8,7 @@ import type { CompletedRange, SearchScope } from "../bindings";
 import { localToday } from "../clock";
 import { installDrag } from "../gestures/drag";
 import { installLongPress } from "../gestures/long-press";
+import { installRowSwipe } from "../gestures/row-swipe";
 import { installSheet } from "../gestures/sheet";
 import { backSwipe, searchSwipe } from "../gestures/sheet-rules";
 import { installSwipe } from "../gestures/swipe";
@@ -101,10 +102,13 @@ export function App() {
   // Touch: a long press shows a row's actions.
   useEffect(() => installLongPress(document), []);
   useEffect(() => installDrag(document, window), []);
+  // Touch: a task row dragged right completes it, dragged left postpones it.
+  useEffect(() => installRowSwipe(document), []);
   // Touch: a swipe left opens Search from any other page, and a swipe right
   // goes back from Search or from a page opened from Browse; both follow the
   // finger (screens/searchDrag.ts). On a tab's first page a swipe right does
-  // nothing. Installed once, so the handlers read the view through refs.
+  // nothing. A drag that starts on a task row is the row's, except from the
+  // screen's edges (`rowSwipes`). Installed once, so the handlers read the view through refs.
   const viewNow = useRef(view);
   viewNow.current = view;
   const tabLayoutNow = useRef(tabLayout);

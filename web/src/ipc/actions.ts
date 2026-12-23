@@ -2,7 +2,16 @@
 // a fresh uuid makes it idempotent, and creates carry a temp id the backend
 // maps to the new id (`ApplyResult.id_mapping`). The same helpers and temp
 // flags as crates/ui/src/api.rs.
-import type { Action, ApplyResult, Arrangement, Command, Deleted, Id, ViewPlace } from "../bindings";
+import type {
+  Action,
+  ApplyResult,
+  Arrangement,
+  Command,
+  Deleted,
+  Id,
+  Postponed,
+  ViewPlace,
+} from "../bindings";
 import { invoke } from "./invoke";
 
 export function command(action: Action, temp: boolean): Command {
@@ -27,6 +36,10 @@ export const deleteTask = (id: Id) => send({ type: "task_delete", id });
 /** Undoes a delete, from what it reported removing (`ApplyResult.deleted`). */
 export const restoreTasks = (d: Deleted) =>
   send({ type: "task_restore", task_ids: d.task_ids, reminder_ids: d.reminder_ids });
+/** Moves a task's date on a day. A row uses `postponeWithUndo` (lists/undoDelete.ts). */
+export const postponeTask = (id: Id) => send({ type: "task_postpone", id });
+/** Undoes a postpone, from what it reported changing (`ApplyResult.postponed`). */
+export const undoPostpone = (postponed: Postponed) => send({ type: "task_undo_postpone", postponed });
 /** Moves a task (and its sub-tasks) to a project, into a section or out of any. */
 export const moveTask = (id: Id, projectId: Id, sectionId: Id | null) =>
   send({ type: "task_move", id, project_id: projectId, section_id: sectionId });
