@@ -1,7 +1,8 @@
-//! Postponing a task by a swipe (`Action::TaskPostpone`) and undoing it.
+//! Postponing a task, by `Action::TaskPostpone` or a new due (`TaskUpdate`),
+//! and undoing it.
 //! 2026-10-21 is a Wednesday.
 use chrono::NaiveDate;
-use keel_core::commands::{apply_at, Action, ApplyResult, Command};
+use keel_core::commands::{apply_at, Action, ApplyResult, Command, DueEdit};
 use keel_core::ids::Id;
 use keel_core::model::{Due, LastCompletion, Task};
 use keel_core::postpone::Postponed;
@@ -46,6 +47,20 @@ impl H {
 
     fn postpone(&mut self, id: &Id) -> Option<Postponed> {
         self.run(Action::TaskPostpone { id: id.clone() }).postponed
+    }
+
+    fn update(&mut self, id: &Id, content: Option<&str>, due: Option<DueEdit>) -> ApplyResult {
+        self.run(Action::TaskUpdate {
+            id: id.clone(),
+            content: content.map(str::to_string),
+            description: None,
+            priority: None,
+            project_id: None,
+            labels: None,
+            due,
+            is_collapsed: None,
+            deadline: None,
+        })
     }
 
     fn undo(&mut self, postponed: Postponed) {
@@ -148,4 +163,66 @@ fn undo_leaves_a_task_changed_since() {
     h.run(Action::TaskComplete { id: id.clone() });
     h.undo(was);
     assert_eq!(h.get(&id).due.unwrap().date, "2026-10-22");
+}
+
+#[test]
+fn a_new_due_can_be_undone_too() {
+    let mut h = H::new();
+    let edit = |date: Option<&str>, recurrence: Option<Recurrence>| DueEdit {
+        date: date.map(str::to_string),
+        recurrence,
+        until: None,
+    };
+    let weekly = || Some(Recurrence::Weekly(vec![2]));
+    for (due, to) in [
+        // Its next occurrence.
+        (edit(Some("2026-10-28"), weekly()), "2026-10-28"),
+        (edit(Some("2026-10-23"), weekly()), "2026-10-23"),
+        (
+            edit(Some("2026-10-21"), Some(Recurrence::Daily)),
+            "2026-10-21",
+        ),
+        (edit(None, None), ""),
+    ] {
+        let id = h.task(Some(wednesdays("2026-10-21")), |t| {
+            t.streak_enabled = true;
+            t.streak_current = 4;
+            t.streak_best = 9;
+            t.streak_last_period = Some("2026-10-14".into());
+        });
+        let before = h.get(&id);
+        let was = h.update(&id, None, Some(due)).postponed.unwrap();
+        assert_eq!(was.to, to);
+        assert_eq!(h.get(&id).streak_current, 0);
+        h.undo(was);
+        let mut after = h.get(&id);
+        after.updated_at = before.updated_at;
+        assert_eq!(after, before);
+    }
+}
+
+#[test]
+fn skipping_to_the_next_occurrence_isnt_a_move() {
+    let mut h = H::new();
+    let id = h.task(Some(wednesdays("2026-10-21")), |_| {});
+    let due = DueEdit {
+        date: Some("2026-10-28".into()),
+        recurrence: Some(Recurrence::Weekly(vec![2])),
+        until: None,
+    };
+    h.update(&id, None, Some(due));
+    assert_eq!(h.get(&id).due.unwrap().moved_from, None);
+}
+
+#[test]
+fn an_update_that_leaves_the_due_has_nothing_to_undo() {
+    let mut h = H::new();
+    let id = h.task(Some(Due::new("2026-10-21", "2026-10-21")), |_| {});
+    assert_eq!(h.update(&id, Some("y"), None).postponed, None);
+    let same = DueEdit {
+        date: Some("2026-10-21".into()),
+        recurrence: None,
+        until: None,
+    };
+    assert_eq!(h.update(&id, None, Some(same)).postponed, None);
 }

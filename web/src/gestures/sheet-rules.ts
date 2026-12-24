@@ -343,3 +343,12 @@ export function rowArmed(px: number): boolean {
 export function rowCommits(px: number, speed: number): boolean {
   return rowArmed(px) && speed > -FLICK_SPEED;
 }
+
+/** The Undo message, let go this far from its place, goes... */
+const TOAST_DISTANCE = 40;
+
+/** ...or sooner on a flick away; flicked back, it stays (`speed` as in `panCommits`). */
+export function toastGoes(px: number, speed: number): boolean {
+  if (speed <= -FLICK_SPEED) return false;
+  return px >= TOAST_DISTANCE || (speed >= FLICK_SPEED && px >= FLICK_MIN);
+}

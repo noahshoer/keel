@@ -1,7 +1,7 @@
 // Saving the editor's values: keel-core plans what to send (`addPlan`,
 // `editPlan`), and this sends it in order, as crates/ui/src/editor.rs
 // `add_from_editor` and `save_edit` do.
-import type { EditorValues, Id, Label, Project, Recurrence, Section } from "../bindings";
+import type { EditorValues, Id, Label, Postponed, Project, Recurrence, Section } from "../bindings";
 import { addPlan, editPlan, reminderActions, taskWithProject } from "../core";
 import { addLabel, addProjectGetId, dispatchAction, setStreak } from "../ipc/actions";
 
@@ -42,6 +42,7 @@ export async function addFromEditor(
 /**
  * Saves an edited task: the move (with its sub-tree), reminder changes, then
  * the field changes. Rejects when the move or the field changes weren't saved.
+ * Gives what a new date changed, to undo it with; `null` when the date stayed.
  */
 export async function saveEdit(
   id: Id,
@@ -49,9 +50,9 @@ export async function saveEdit(
   after: EditorValues,
   existing: Recurrence | null,
   today: string,
-): Promise<void> {
+): Promise<Postponed | null> {
   const plan = editPlan(id, before, after, existing, today);
   if (plan.moved !== null) await dispatchAction(plan.moved);
   await bestEffort(plan.reminders.map((a) => () => dispatchAction(a)));
-  if (plan.update !== null) await dispatchAction(plan.update);
+  return plan.update === null ? null : (await dispatchAction(plan.update)).postponed;
 }

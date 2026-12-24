@@ -571,7 +571,7 @@ it("the long press menu is the shared menu: a role, Delete last after a divider,
   expect(taskMenu()?.getByText("Delete").closest(".menu-item")?.previousElementSibling?.className).toBe(
     "menu-divider",
   );
-  expect(document.activeElement?.textContent).toBe("PostponeTomorrow");
+  expect(document.activeElement?.textContent).toBe("Schedule…");
 });
 
 const menuLabels = () =>
@@ -592,16 +592,10 @@ it("dragging a task whose menu is open closes the menu", () => {
   expect(taskEl(container)?.classList.contains("lifted")).toBe(false);
 });
 
-it("the menu lists Postpone, Add sub-task, Move to…, Make sub-task of…, then Delete", () => {
+it("the menu lists Schedule…, Add sub-task, Move to…, Make sub-task of…, then Delete", () => {
   const { container } = renderRow(fixture("t-laundry"));
   press(container);
-  expect(menuLabels()).toEqual([
-    "PostponeTomorrow",
-    "Add sub-task",
-    "Move to…",
-    "Make sub-task of…",
-    "Delete",
-  ]);
+  expect(menuLabels()).toEqual(["Schedule…", "Add sub-task", "Move to…", "Make sub-task of…", "Delete"]);
 });
 
 const openNester = (container: HTMLElement) => {

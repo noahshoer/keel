@@ -82,18 +82,18 @@ Labels cut across projects: `@errands` can be on tasks in any project, and each 
 On a touch screen, swipe a task in a list sideways:
 
 - **Right** completes it, the same as tapping its circle.
-- **Left** postpones it: to tomorrow, or to the day after its date if that's later. Its time stays. An **Undo** button shows at the bottom for a few seconds.
+- **Left** opens the same date choices as the task's own page: Today, Tomorrow, This weekend, Next week, or any date and time. Close it without picking and nothing changes. After a change, an **Undo** button shows at the bottom for a few seconds.
 
 The action shows behind the task and turns solid once you've swiped far enough. Let go before that and nothing happens.
 
-Postponing a repeating task moves only this occurrence. If it has a streak going, Keel asks first, because moving it resets the streak.
+A repeating task also has **Next occurrence**, which skips to the next day it repeats on. A new date moves only this occurrence. If the task has a streak going, Keel asks first, because moving it resets the streak.
 
-On iPhone, a swipe that starts at the very edge of the screen, or anywhere that isn't a task, still goes back or opens Search. Without swiping, **Postpone** is in the long-press menu below.
+On iPhone, a swipe that starts at the very edge of the screen, or anywhere that isn't a task, still goes back or opens Search. Without swiping, **Schedule…** is in the long-press menu below.
 
 ## Long-press and right-click menus
 
 On iPhone, long-press a row; on desktop, right-click it.
 
-**On a task:** Postpone, Add sub-task, Streak (on a repeating task), Move to…, Make sub-task of…, and Delete.
+**On a task:** Schedule…, Add sub-task, Streak (on a repeating task), Move to…, Make sub-task of…, and Delete.
 
 **On a project, label, filter or section:** Edit and Delete. Delete asks first, in the same popup. The same Edit and Delete are in the ••• in a project, label or filter page's header, where Edit lets you rename the page in place.

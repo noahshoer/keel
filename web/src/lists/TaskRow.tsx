@@ -1,7 +1,7 @@
 // One task in a list: the markup and behavior of crates/ui/src/task_row.rs
 // `TaskRow` without its glass parts (Liquid Glass is parked). Tapping the
 // circle completes the task after the fill and switch-off, and so does a swipe
-// right; a swipe left postpones it (gestures/row-swipe.ts). The body opens the task view, and Add sub-task opens it adding.
+// right; a swipe left opens the scheduler (gestures/row-swipe.ts). The body opens the task view, and Add sub-task opens it adding.
 import {
   type CSSProperties,
   Fragment,
@@ -14,13 +14,13 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import type { CardRow, Label, LabelGroup, Reminder } from "../bindings";
+import type { CardRow, EditorValues, Label, LabelGroup, Reminder } from "../bindings";
 import {
   deadlineUrgent,
   dueLabel,
   labelGroups,
   movedNote,
-  postponement,
+  movesOccurrence,
   readMarkdown,
   reminderLabels,
 } from "../core";
@@ -63,10 +63,11 @@ import { MovePicker } from "./MovePicker";
 import { NestPicker } from "./NestPicker";
 import { growIn, markCollapse, type Slide, STILL, switchedOff, useSlide } from "./presence";
 import type { RowPlace } from "./rowLayout";
+import { SchedulePicker } from "./SchedulePicker";
 import { StreakPanel } from "./StreakPanel";
 import { SubtaskProgress } from "./SubtaskProgress";
 import { TaskMenu } from "./TaskMenu";
-import { deleteWithUndo, postponeWithUndo } from "./undoDelete";
+import { deleteWithUndo, rescheduleWithUndo } from "./undoDelete";
 import { useHiddenCount } from "./useHiddenCount";
 
 /** The labels on a row: one tag per color, then "+N" for any cut off. */
@@ -98,11 +99,11 @@ function RowLabels({ groups }: { groups: LabelGroup[] }) {
 }
 
 /** What shows behind a row as it's swiped aside: what letting go will do. */
-function SwipeAction({ action, postponeTo }: { action: RowAction; postponeTo: string }) {
+function SwipeAction({ action }: { action: RowAction }) {
   return (
     <div className={`swipe-under ${action}`} aria-hidden="true">
       {action === "complete" ? <CompleteIcon /> : <PostponeIcon />}
-      <span>{action === "complete" ? "Complete" : postponeTo}</span>
+      <span>{action === "complete" ? "Complete" : "Schedule"}</span>
     </div>
   );
 }
@@ -145,15 +146,17 @@ export function TaskRow({
   const [menu, setMenu] = useState(false);
   const [moving, setMoving] = useState(false);
   const [nesting, setNesting] = useState(false);
-  // Asks before postponing ends a streak.
-  const [asking, setAsking] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  // A new date that would end a streak, waiting for an answer.
+  const [asking, setAsking] = useState<(() => void) | null>(null);
   // The action showing behind the row while a finger drags it aside.
   const [swipe, setSwipe] = useState<RowAction | null>(null);
   const locations = useContext(LocationsContext);
   const closeMenu = useCallback(() => setMenu(false), []);
   const closeMover = useCallback(() => setMoving(false), []);
   const closeNester = useCallback(() => setNesting(false), []);
-  const closeAsking = useCallback(() => setAsking(false), []);
+  const closeScheduler = useCallback(() => setScheduling(false), []);
+  const closeAsking = useCallback(() => setAsking(null), []);
   const onSwiped = useRef<(action: RowAction) => void>(() => {});
   // In the commit, so a long press on a row already on screen finds it (see SubtaskRow).
   useLayoutEffect(() => {
@@ -243,19 +246,19 @@ export function TaskRow({
     setDoneDue(dueNow);
   };
 
-  const postpone = () => {
-    postponeWithUndo(task).then(onChanged, onChanged);
-  };
-  const askPostpone = () => {
-    if (postponement(task, today).loses_streak) setAsking(true);
-    else postpone();
+  const reschedule = (before: EditorValues, after: EditorValues) => {
+    const save = () => void rescheduleWithUndo(task, before, after).then(onChanged, onChanged);
+    const losesStreak =
+      task.streak_enabled &&
+      task.streak_current > 0 &&
+      movesOccurrence(before, after, task.due?.recurrence ?? null);
+    if (losesStreak) setAsking(() => save);
+    else save();
   };
   onSwiped.current = (action) => {
     if (action === "complete") void complete();
-    else askPostpone();
+    else setScheduling(true);
   };
-  // A wasm call, so only while something shows it.
-  const postponeTo = menu || swipe === "postpone" ? dueLabel(postponement(task, today).date, today) : "";
 
   const mine = reminders.filter((r) => r.task_id === task.id);
   const reminderTitle = mine.length === 0 ? "" : reminderLabels(mine, task, today).join(", ");
@@ -310,14 +313,18 @@ export function TaskRow({
     // One root per row (keyed rows reorder cleanly when a priority changes).
     <div
       ref={root}
-      className={menu || moving || nesting || asking ? `${PHASE_CLASS[phase]} lifted` : PHASE_CLASS[phase]}
+      className={
+        menu || moving || nesting || scheduling || asking
+          ? `${PHASE_CLASS[phase]} lifted`
+          : PHASE_CLASS[phase]
+      }
       inert={slide.leaving}
       data-menu-id={task.id}
       data-project={task.project_id}
       data-section={task.section_id ?? ""}
       data-draggable={task.parent_id === null ? "" : undefined}
     >
-      {swipe !== null ? <SwipeAction action={swipe} postponeTo={postponeTo} /> : null}
+      {swipe !== null ? <SwipeAction action={swipe} /> : null}
       <div className="task-row">
         <button
           type="button"
@@ -390,7 +397,7 @@ export function TaskRow({
           anchor={root}
           label={task.content}
           recurring={recurring}
-          postpone={{ to: postponeTo, run: askPostpone }}
+          onSchedule={() => setScheduling(true)}
           onAddSubtask={() => nav.openAdding(task.id)}
           onStreak={() => setPanel(true)}
           onMove={locations.projects.length > 0 ? () => setMoving(true) : undefined}
@@ -401,14 +408,17 @@ export function TaskRow({
           close={closeMenu}
         />
       ) : null}
+      {scheduling ? (
+        <SchedulePicker anchor={root} task={task} today={today} onSave={reschedule} close={closeScheduler} />
+      ) : null}
       {asking ? (
         <MovePrompt
           anchor={root}
           streak={task.streak_current}
           onCancel={closeAsking}
           onMove={() => {
-            setAsking(false);
-            postpone();
+            setAsking(null);
+            asking();
           }}
         />
       ) : null}

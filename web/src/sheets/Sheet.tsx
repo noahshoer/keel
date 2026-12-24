@@ -6,6 +6,7 @@
 // `--kb` / `--vv-h`, which gestures/sheet.ts keeps on the root (app.css).
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useCoverUndo } from "../lists/undoDelete";
 import { useDialogFocus } from "../shell/focus";
 import { useLayer } from "../shell/layers";
 import { installSheetClose, type SheetClose } from "./sheetClose";
@@ -109,6 +110,7 @@ export function Sheet({
   }, []);
   useDialogFocus(sheet);
   useLayer(true, close);
+  useCoverUndo();
 
   return createPortal(
     <>

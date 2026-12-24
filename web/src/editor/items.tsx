@@ -1,9 +1,11 @@
 // Menu items shared by the editor's chips and the task view's fields
 // (crates/ui/src/editor.rs `priority_items`, `location_items`, `flag_class`).
-import type { LocationChoice, LocationKind } from "../bindings";
+import type { EditorPick, EditorView, LocationChoice, LocationKind } from "../bindings";
 import { priorityName } from "../core";
 import { FlagFilledIcon, HashSmallIcon, InboxIcon, SectionSmallIcon } from "../shell/icons";
 import type { MenuItem } from "./Menu";
+import type { TypedRepeat } from "./RepeatField";
+import type { RepeatChoice } from "./Scheduler";
 
 /** A priority's flag colour ("4" is no priority). */
 export const flagClass = (priority: string) =>
@@ -40,3 +42,20 @@ export const locationFace = (choices: LocationChoice[], selected: string) =>
 /** Whether a project or section was chosen: the Inbox is where a task goes unless told otherwise. */
 export const locationChosen = (choices: LocationChoice[], selected: string): boolean =>
   choices.find((c) => c.value === selected)?.kind !== "Inbox";
+
+/** The Repeat menu's items (`EditorView.repeat_options`). */
+export const repeatItems = (view: EditorView): MenuItem[] =>
+  view.repeat_options.map(([value, label]) => ({ value, label }));
+
+/** The date card's Repeat row and options. */
+export const repeatChoice = (
+  view: EditorView,
+  onPick: (p: EditorPick) => void,
+  typed: TypedRepeat,
+): RepeatChoice => ({
+  items: repeatItems(view),
+  selected: view.repeat_selected,
+  text: view.repeat_options.find(([value]) => value === view.repeat_selected)?.[1] ?? view.repeat_chip_text,
+  onSelect: (value) => onPick({ type: "repeat", value }),
+  typed,
+});
