@@ -19,6 +19,7 @@ import {
   panProgress,
   ROW_COMMIT,
   rowCommits,
+  rowReach,
   type Swipe,
   searchSwipe,
   settleOffset,
@@ -363,4 +364,13 @@ describe("a swiped task row", () => {
     expect(awayMs(200, 0)).toBe(280);
     expect(awayMs(300, 0.2)).toBe(280);
   });
+});
+
+it("a row goes with the finger to its action, then slows to a stop", () => {
+  expect(rowReach(0)).toBe(0);
+  expect(rowReach(96)).toBe(96);
+  // Still nearly the finger's pace just past it.
+  expect(rowReach(97)).toBeCloseTo(97, 1);
+  expect(rowReach(144)).toBe(120);
+  expect(rowReach(10_000)).toBeLessThan(144);
 });

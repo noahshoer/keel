@@ -330,6 +330,19 @@ export function rowSwipes(x: number, width: number): boolean {
   return width > NARROW_MAX || (!atEdge(x) && x < width - EDGE_WIDTH);
 }
 
+/** How much further than `ROW_COMMIT` a row can be pulled: it slows to a stop there. */
+export const ROW_SLACK = 48;
+
+/**
+ * Where a row sits once the finger has pulled it `px`: with the finger as far as
+ * the action needs, then slower and slower, never past `ROW_COMMIT + ROW_SLACK`.
+ * It leaves the finger's pace gradually, so nothing jumps where the pull starts.
+ */
+export function rowReach(px: number): number {
+  const over = px - ROW_COMMIT;
+  return over <= 0 ? px : ROW_COMMIT + (ROW_SLACK * over) / (ROW_SLACK + over);
+}
+
 /** Whether a row dragged `px` across is far enough to do its action when let go. */
 export function rowArmed(px: number): boolean {
   return px >= ROW_COMMIT;

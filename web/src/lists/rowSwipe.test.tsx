@@ -94,6 +94,18 @@ it("the row follows the finger over its action, which turns solid far enough acr
   expect(mockHaptics()).toEqual(["complete"]);
 });
 
+it.each([1, -1])("pulled on past its action, the row slows and stops short of the limit (%i)", (dir) => {
+  const { row } = show();
+  const at = () => Math.abs(Number.parseFloat(row.style.transform.slice("translateX(".length)));
+  drag(row, 144 * dir, false);
+  expect(at()).toBe(120);
+  act(() => {
+    touch("touchmove", row, 200 + 380 * dir, 100, 800);
+  });
+  expect(at()).toBeGreaterThan(120);
+  expect(at()).toBeLessThan(144);
+});
+
 it("let go short, it springs back and nothing changes", async () => {
   const { el, row } = show();
   drag(row, 60);

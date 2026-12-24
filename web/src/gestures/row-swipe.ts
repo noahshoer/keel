@@ -1,6 +1,6 @@
 // Swiping a task's row (touch): right completes the task, left postpones it.
 // The row follows the finger (pan.ts) over what letting go will do, which turns
-// solid once it's far enough (`rowArmed`). Let go there and the task is sent
+// solid once it's far enough (`rowArmed`); past that it resists, up to a limit (`rowReach`). Let go there and the task is sent
 // `ROW_SWIPED`: to complete, the row slides on off the card at the finger's
 // speed and stays off (`swipeBack` returns one that isn't leaving the list); to
 // postpone, it springs back as what comes next opens. Short of it, or flicked
@@ -9,7 +9,7 @@
 import { prefersReducedMotion } from "../shell/device";
 import { haptic } from "../shell/haptics";
 import { installPan, type Pan } from "./pan";
-import { AWAY_EASE, awayMs, EASE, rowArmed, rowCommits } from "./sheet-rules";
+import { AWAY_EASE, awayMs, EASE, rowArmed, rowCommits, rowReach } from "./sheet-rules";
 
 export type RowAction = "complete" | "postpone";
 /** `awayMs`: how long the row takes to slide off; 0 when it doesn't (postponing, reduced motion). */
@@ -83,7 +83,7 @@ export function installRowSwipe(doc: Document): () => void {
         onMove: (progress) => {
           const px = progress * range;
           // Not rounded: whole pixels make a slow drag step on a 3x screen.
-          row.style.transform = `translateX(${px * dir}px)`;
+          row.style.transform = `translateX(${rowReach(px) * dir}px)`;
           const armed = rowArmed(px);
           if (armed === (task.dataset["armed"] !== undefined)) return;
           if (armed) {
@@ -93,7 +93,7 @@ export function installRowSwipe(doc: Document): () => void {
         },
         onEnd: (commit, progress, speed) => {
           if (commit && action === "complete" && !prefersReducedMotion(doc.defaultView)) {
-            const ms = awayMs(range * (1 - progress), speed);
+            const ms = awayMs(range - rowReach(progress * range), speed);
             row.style.transition = `transform ${ms}ms ${AWAY_EASE}`;
             row.style.transform = `translateX(${range}px)`;
             swiped(ms);
