@@ -93,7 +93,8 @@ struct TodayProvider: TimelineProvider {
 /// Keel's colors (web/src/styles/app.css), light and dark.
 enum Palette {
   static let page = color(0xF5F3F0, 0x1A1A1A)
-  static let accent = color(0x268366, 0x5CC7A2)
+  static let accent = color(0x1F6F55, 0x5CC7A2)
+  static let muted = color(0x5A5A5A, 0xA8A8A8)
   static let p1 = color(0xB83328, 0xFF7A70)
   static let p2 = color(0xEB8909, 0xFF9A14)
   static let p3 = color(0x246FE0, 0x5297FF)
@@ -156,7 +157,7 @@ struct ListView: View {
         Text("Today").font(.headline).foregroundStyle(Palette.accent)
         Spacer()
         if let day, day.count > 0 {
-          Text("\(day.count)").font(.headline).foregroundStyle(.secondary)
+          Text("\(day.count)").font(.headline).foregroundStyle(Palette.muted)
         }
       }
       .widgetAccentable()
@@ -164,9 +165,13 @@ struct ListView: View {
         if day.tasks.isEmpty {
           message("Nothing due")
         } else {
-          // The first of these that fits: large text shows fewer tasks.
+          // The first of these that fits: large text shows fewer tasks, and
+          // a task goes before the line that counts the rest.
           ViewThatFits(in: .vertical) {
-            ForEach([4, 3, 2, 1], id: \.self) { rows(day, limit: $0) }
+            ForEach([4, 3, 2, 1], id: \.self) { limit in
+              rows(day, limit: limit, counted: true)
+              rows(day, limit: limit, counted: false)
+            }
           }
           Spacer(minLength: 0)
         }
@@ -177,16 +182,19 @@ struct ListView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 
-  private func rows(_ day: Day, limit: Int) -> some View {
+  private func rows(_ day: Day, limit: Int, counted: Bool) -> some View {
     VStack(alignment: .leading, spacing: 7) {
       ForEach(day.tasks.prefix(limit)) { TaskLine(task: $0, wide: wide) }
+      if counted, day.count > limit {
+        Text("+\(day.count - limit) more").font(.caption).foregroundStyle(Palette.muted)
+      }
     }
   }
 
   private func message(_ text: String) -> some View {
     Text(text)
       .font(.subheadline)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(Palette.muted)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .multilineTextAlignment(.center)
   }
@@ -208,7 +216,7 @@ struct TaskLine: View {
         if let note = task.when ?? task.project {
           Text(note)
             .font(.caption)
-            .foregroundStyle(task.overdue ? AnyShapeStyle(Palette.p1) : AnyShapeStyle(.secondary))
+            .foregroundStyle(task.overdue ? Palette.p1 : Palette.muted)
             .lineLimit(1)
             .layoutPriority(1)
         }
