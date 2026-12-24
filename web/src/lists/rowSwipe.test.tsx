@@ -1,4 +1,6 @@
 // Swiping a task's row: right completes it, left postpones it.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { Task } from "../bindings";
@@ -215,4 +217,10 @@ it("Postpone is in the row's menu too", async () => {
   fireEvent.click(screen.getByRole("menuitem", { name: /^Postpone, / }));
   await tick(0);
   expect((await stored()).due).not.toEqual(before);
+});
+
+it("the stylesheet leaves a dragged row's movement to the finger", () => {
+  const css = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
+  // `.task-row` eases its transform otherwise, which restarted on every move.
+  expect(css).toMatch(/\.task\[data-swiping\] > \.task-row \{[^}]*transition: none;/);
 });

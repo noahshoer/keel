@@ -24,7 +24,7 @@ const FLICK_SPEED = 0.5;
 const FLICK_MIN = 16;
 const STRONG_FLICK = 1.5;
 /** A touch on the sheet is a tap until it moves this far either way. */
-const DRAG_SLOP = 8;
+export const DRAG_SLOP = 8;
 /** A swipe back starts this close to the sheet's left edge... */
 export const EDGE_WIDTH = 24;
 /**

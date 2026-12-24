@@ -479,7 +479,9 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
    streak panel under it is left alone. The row and the solid fill are layers of their own, moved
    and faded without drawing them again each frame. */
 .task[data-swiping] { overflow: hidden; }
-.task[data-swiping] > .task-row { position: relative; background: var(--bg); will-change: transform; }
+/* No transition while the finger has it (`.task-row` has one on `transform`): each move would restart
+   the easing, so the row trailed the finger and stuttered. The way back and off set their own inline. */
+.task[data-swiping] > .task-row { position: relative; background: var(--bg); will-change: transform; transition: none; }
 .swipe-under { position: absolute; top: 0; left: 0; right: 0; height: var(--swipe-h, 100%); padding: 0 20px;
   display: flex; align-items: center; gap: 8px; font-size: calc(15rem / 17); font-weight: 600;
   background: color-mix(in srgb, var(--swipe) 14%, var(--bg)); color: var(--swipe); }
