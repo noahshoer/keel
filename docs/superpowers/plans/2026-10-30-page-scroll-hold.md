@@ -20,3 +20,9 @@
 - The first keyboard after launch comes with no pace (`KB WillShowNotification … dur 0.0` in the phone log, `DidShow` 2 ms later), so the sheet jumped to large instead of sliding. Swift now sends the usual pace for a keyboard coming up that reports none (the last pace seen, or iOS's 0.3833 s, at Keel's 0.9 speed: 0.426 s), so the sheet slides with it; Noah found the sheet's own 0.3 s too fast. The page's fallback for a pace of 0 (its own settle, 0.3 s) stays for safety; `bottom` only transitions with a pace.
 
 Phone check (Noah, 2026-10-30): passed. The list stays put under the sheet, and the first keyboard after launch slides the sheet at keyboard speed.
+
+## A hold that arrives late (2026-12-24)
+
+The phone's log showed the page stuck 328 px up (the keyboard's height) after the add card closed, on Nov 6, Dec 4 and Dec 24. The keyboard had come up with no animation (`dur 0.0`), so WebKit scrolled the page a few milliseconds before `hold(true)` reached Swift. The hold kept the offset it found, and `hold(false)` left the page there. `PageScroll` now holds the page at rest (0,0) whatever it finds, and logs `page scroll was at …, put back` when it had moved. The page never rests anywhere else: `.app` is the screen's height and the lists scroll inside it.
+
+Simulator: `scripts/sim-checks/page-scroll-late-hold.js` shifts the page, then opens and closes the add card.
