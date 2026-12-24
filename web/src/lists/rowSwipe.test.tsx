@@ -106,6 +106,29 @@ it.each([1, -1])("pulled on past its action, the row slows and stops short of th
   expect(at()).toBeLessThan(144);
 });
 
+it.each([1, -1])("its pill grows beside it, a gap away, and goes with it (%i)", (dir) => {
+  const { row } = show();
+  drag(row, 60 * dir, false);
+  const fill = document.querySelector(".swipe-fill") as HTMLElement;
+  const mark = document.querySelector(".swipe-mark") as HTMLElement;
+  expect(fill.style.transform).toBe(`translateX(${52 * dir}px)`);
+  expect(mark.style.transform).toBe(`translateX(${26 * dir}px)`);
+  // The finger has them: nothing eases.
+  expect([row, fill, mark].map((el) => el.style.transition)).toEqual(["", "", ""]);
+  act(() => {
+    touch("touchend", row, 200 + 70 * dir, 100, 700);
+  });
+  expect(fill.style.transform).toBe("translateX(0px)");
+  expect(mark.style.opacity).toBe("0");
+});
+
+it("a completed row clears the edge of the screen, not just its card", () => {
+  const { row } = show();
+  vi.spyOn(row, "getBoundingClientRect").mockReturnValue({ left: 26 } as DOMRect);
+  drag(row, 120);
+  expect(row.style.transform).toBe("translateX(364px)");
+});
+
 it("let go short, it springs back and nothing changes", async () => {
   const { el, row } = show();
   drag(row, 60);

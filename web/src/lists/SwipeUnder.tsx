@@ -1,4 +1,5 @@
-// What shows behind a task's row as it's swiped aside: what letting go will do.
+// What shows in the place of a task's row as it's swiped aside: a pill that says
+// what letting go will do. row-swipe.ts moves its parts with the row.
 // It keeps its own state, so a swipe starts without drawing the whole row again
 // (that held up the card's first frames on the phone).
 import { type RefObject, useEffect, useState } from "react";
@@ -19,8 +20,11 @@ export function SwipeUnder({ task }: { task: RefObject<HTMLElement | null> }) {
   if (action === null) return null;
   return (
     <div className={`swipe-under ${action}`} aria-hidden="true">
-      {action === "complete" ? <CompleteIcon /> : <PostponeIcon />}
-      <span>{action === "complete" ? "Complete" : "Postpone"}</span>
+      <div className="swipe-fill" />
+      <div className="swipe-mark">
+        {action === "complete" ? <CompleteIcon /> : <PostponeIcon />}
+        <span>{action === "complete" ? "Complete" : "Postpone"}</span>
+      </div>
     </div>
   );
 }

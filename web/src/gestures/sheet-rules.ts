@@ -343,6 +343,25 @@ export function rowReach(px: number): number {
   return over <= 0 ? px : ROW_COMMIT + (ROW_SLACK * over) / (ROW_SLACK + over);
 }
 
+/** The gap kept between a swiped row and the pill that says what letting go does. */
+export const PILL_GAP = 8;
+/** The pill's mark starts to show once the row is this far across, and is all there at `ROW_COMMIT`. */
+const MARK_FROM = 52;
+
+/**
+ * The pill beside a row that sits `x` px aside: how wide it is (`width`), how far
+ * its mark is from the slot's edge (`mark`: the pill's middle, though it stays put
+ * as a completed row leaves) and how much of the mark shows (`shown`, 0 to 1).
+ */
+export function rowPill(x: number): { width: number; mark: number; shown: number } {
+  const width = Math.max(0, x - PILL_GAP);
+  return {
+    width,
+    mark: Math.min(width, ROW_COMMIT + ROW_SLACK - PILL_GAP) / 2,
+    shown: Math.min(1, Math.max(0, (x - MARK_FROM) / (ROW_COMMIT - MARK_FROM))),
+  };
+}
+
 /** Whether a row dragged `px` across is far enough to do its action when let go. */
 export function rowArmed(px: number): boolean {
   return px >= ROW_COMMIT;

@@ -19,6 +19,7 @@ import {
   panProgress,
   ROW_COMMIT,
   rowCommits,
+  rowPill,
   rowReach,
   type Swipe,
   searchSwipe,
@@ -373,4 +374,13 @@ it("a row goes with the finger to its action, then slows to a stop", () => {
   expect(rowReach(97)).toBeCloseTo(97, 1);
   expect(rowReach(144)).toBe(120);
   expect(rowReach(10_000)).toBeLessThan(144);
+});
+
+it("the pill grows beside the row, a gap away, and its mark is all there once the action counts", () => {
+  expect(rowPill(0)).toEqual({ width: 0, mark: 0, shown: 0 });
+  expect(rowPill(5).width).toBe(0);
+  expect(rowPill(48)).toEqual({ width: 40, mark: 20, shown: 0 });
+  expect(rowPill(ROW_COMMIT)).toEqual({ width: 88, mark: 44, shown: 1 });
+  // The row on its way off: the pill fills the place, and the mark stays.
+  expect(rowPill(390)).toEqual({ width: 382, mark: 68, shown: 1 });
 });
