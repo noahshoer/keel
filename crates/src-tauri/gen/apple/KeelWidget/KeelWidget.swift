@@ -166,14 +166,15 @@ struct ListView: View {
           message("Nothing due")
         } else {
           // The first of these that fits: large text shows fewer tasks, and
-          // a task goes before the line that counts the rest.
+          // a task goes before the line that counts the rest. That line
+          // only fits under four tasks when the rows move closer together.
           ViewThatFits(in: .vertical) {
             ForEach([4, 3, 2, 1], id: \.self) { limit in
               rows(day, limit: limit, counted: true)
+              rows(day, limit: limit, counted: true, spacing: 3)
               rows(day, limit: limit, counted: false)
             }
           }
-          Spacer(minLength: 0)
         }
       } else {
         message("Open Keel to see your tasks")
@@ -182,8 +183,8 @@ struct ListView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 
-  private func rows(_ day: Day, limit: Int, counted: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 7) {
+  private func rows(_ day: Day, limit: Int, counted: Bool, spacing: CGFloat = 7) -> some View {
+    VStack(alignment: .leading, spacing: spacing) {
       ForEach(day.tasks.prefix(limit)) { TaskLine(task: $0, wide: wide) }
       if counted, day.count > limit {
         Text("+\(day.count - limit) more").font(.caption).foregroundStyle(Palette.muted)

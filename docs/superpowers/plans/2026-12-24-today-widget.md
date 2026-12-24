@@ -14,7 +14,7 @@ Issue #51, after the Add Task shortcut (#76).
 - [x] `keel` and keel-ios: write the file, reload the widget.
 - [x] `KeelWidget` target, App Group entitlement on both targets.
 - [x] CI: the built app must hold the widget.
-- [ ] Look at it in the simulator, light and dark.
+- [x] Look at it in the simulator, light and dark.
 
 **To check on an iPhone**
 - [ ] It installs with the free account, and the widget shows the real tasks.
