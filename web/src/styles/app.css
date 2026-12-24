@@ -497,17 +497,17 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .task-card > .task[data-swiping]:not(:only-child) > .task-row {
   clip-path: inset(var(--swipe-top, 0px) 0 var(--swipe-bottom, 0px) round var(--r-card)); }
 /* The slot: it rounds the pill's outer end; the fill's own corners round the end by the row.
-   A `clip-path`, since `overflow` clips to whole pixels and cut the fill's bottom corner flat. */
+   Nothing here clips with `overflow`: it cut the pill's bottom corner a pixel flat in iOS's WebKit. */
 .swipe-under { position: absolute; top: 0; left: 0; right: 0; height: var(--swipe-h, 100%); color: var(--swipe);
   clip-path: inset(var(--swipe-top, 0px) 0 var(--swipe-bottom, 0px) round var(--r-card)); }
 .swipe-under.complete { --swipe: var(--due-today); }
 .swipe-under.postpone { --swipe: var(--p2-text); }
 /* Waits outside the slot, and moves in by the pill's width; long enough to fill it as a row leaves. */
-.swipe-fill { position: absolute; top: var(--swipe-top, 0px); bottom: var(--swipe-bottom, 0px); width: 200vw; border-radius: var(--r-card); overflow: hidden;
+.swipe-fill { position: absolute; top: var(--swipe-top, 0px); bottom: var(--swipe-bottom, 0px); width: 200vw; border-radius: var(--r-card);
   background: color-mix(in srgb, var(--swipe) 16%, var(--page-bg, var(--page))); opacity: 0; will-change: transform, opacity; }
 .swipe-under.complete .swipe-fill { right: 100%; }
 .swipe-under.postpone .swipe-fill { left: 100%; }
-.swipe-fill::before { content: ''; position: absolute; inset: 0; background: var(--swipe); opacity: 0;
+.swipe-fill::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--swipe); opacity: 0;
   will-change: opacity; transition: opacity .12s ease; }
 /* Its middle is on the slot's edge until it's moved to the pill's. */
 .swipe-mark { position: absolute; top: var(--swipe-top, 0px); bottom: var(--swipe-bottom, 0px); width: 88px; display: flex; flex-direction: column;

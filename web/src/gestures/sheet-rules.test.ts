@@ -380,9 +380,9 @@ it("the pill grows beside the row, a gap away, and its mark is all there once th
   expect(rowPill(0)).toEqual({ width: 0, tint: 0, mark: 0, shown: 0 });
   expect(rowPill(5).width).toBe(0);
   // Too narrow for its rounded ends, it's still fading in.
-  expect(rowPill(36).tint).toBe(0);
-  expect(rowPill(44).tint).toBe(0.5);
-  expect(rowPill(52)).toEqual({ width: 44, tint: 1, mark: 22, shown: 0 });
+  expect(rowPill(48).tint).toBe(0);
+  expect(rowPill(54).tint).toBe(0.5);
+  expect(rowPill(60)).toEqual({ width: 52, tint: 1, mark: 26, shown: 0 });
   // The word waits until it fits.
   expect(rowPill(72).shown).toBe(0);
   expect(rowPill(ROW_COMMIT)).toEqual({ width: 88, tint: 1, mark: 44, shown: 1 });
