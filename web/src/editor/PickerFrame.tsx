@@ -5,6 +5,7 @@
 // selectors (`.scheduler`, `.reminder-pop`) find it.
 import { type ReactNode, type RefObject, useContext, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useCoverUndo } from "../lists/undoDelete";
 import { PickerHost } from "../sheets/pickerHost";
 import { Sheet, type SheetCloser } from "../sheets/Sheet";
 import { useDialogFocus } from "../shell/focus";
@@ -55,6 +56,7 @@ function Hanging({
   usePlacedPopover(ref, "start", undefined, anchor);
   useDialogFocus(ref);
   useLayer(true, onClose);
+  useCoverUndo();
   return createPortal(
     <>
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes it (above); the backdrop is a pointer target only. */}

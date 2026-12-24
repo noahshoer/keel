@@ -15,6 +15,8 @@ import { setWidth, touch } from "../test/touch";
 import { loadCoreForTests } from "../test/wasm";
 import { FILL_MS } from "./completion";
 import { TaskRow } from "./TaskRow";
+import { UndoToast } from "./UndoToast";
+import { deleteWithUndo, UNDO_MS } from "./undoDelete";
 
 let uninstall: () => void;
 beforeAll(() => {
@@ -200,6 +202,39 @@ it("on a wide window it hangs from the row; Escape closes it", async () => {
   fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
   await tick(0);
   expect(document.querySelector(".scheduler")).toBeNull();
+});
+
+const toast = () => document.querySelector(".undo-toast")?.textContent;
+/** A task deleted, its Undo still showing, then another swiped left. */
+async function undoThenSchedule() {
+  render(<UndoToast onChanged={() => {}} />);
+  await act(() => deleteWithUndo({ id: "t-taxes", content: "File the taxes" }));
+  expect(toast()).toContain("File the taxes");
+  drag(show().row, -120);
+  expect(document.querySelector(".scheduler")).not.toBeNull();
+}
+
+it.each([false, true])(
+  "an earlier Undo waits out of sight while the scheduler is open (wide: %s)",
+  async (wide) => {
+    stubMedia({ wide });
+    await undoThenSchedule();
+    expect(toast()).toBeUndefined();
+    await tick(UNDO_MS * 2);
+    if (wide) fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+    else choose("Done");
+    await closed();
+    expect(toast()).toContain("“File the taxes” deleted");
+    await tick(UNDO_MS);
+    expect(toast()).toBeUndefined();
+  },
+);
+
+it("a date picked there replaces the earlier Undo", async () => {
+  await undoThenSchedule();
+  choose("Tomorrow");
+  await closed();
+  expect(toast()).toContain("“Do laundry” rescheduled");
 });
 
 it("under reduced motion the row goes straight back", () => {

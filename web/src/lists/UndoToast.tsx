@@ -1,9 +1,19 @@
 // "“Do laundry” deleted · Undo", at the bottom after a task is deleted or
-// rescheduled (undoDelete.ts). It goes by itself after a few seconds.
+// rescheduled (undoDelete.ts). It goes by itself after a few seconds, or
+// swiped away (undoSwipe.ts).
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { localToday } from "../clock";
 import { dueLabel, timeLabel } from "../core";
-import { dismissUndo, onUndoable, UNDO_MS, type Undoable, undoable, undoLast } from "./undoDelete";
+import {
+  dismissUndo,
+  onUndoable,
+  UNDO_MS,
+  type Undoable,
+  undoable,
+  undoCovered,
+  undoLast,
+} from "./undoDelete";
+import { installUndoSwipe } from "./undoSwipe";
 
 /** The line under the title: what else went, or where it went to. */
 function noteOf(item: Undoable): string | null {
@@ -19,21 +29,26 @@ function noteOf(item: Undoable): string | null {
 }
 
 export function UndoToast({ onChanged }: { onChanged: () => void }) {
-  const item = useSyncExternalStore(onUndoable, undoable);
-  // Pointed at with a mouse, or focused: it waits.
+  const kept = useSyncExternalStore(onUndoable, undoable);
+  const covered = useSyncExternalStore(onUndoable, undoCovered);
+  const item = covered ? null : kept;
+  // Pointed at with a mouse, focused, or under a finger dragging it: it waits.
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [held, setHeld] = useState(false);
+  useEffect(() => installUndoSwipe(document, { onHold: setHeld, onGone: dismissUndo }), []);
   // The message leaving under the pointer or with the focus sends no event for it.
   useEffect(() => {
     if (item !== null) return;
     setHovered(false);
     setFocused(false);
+    setHeld(false);
   }, [item]);
   useEffect(() => {
-    if (item === null || hovered || focused) return;
+    if (item === null || hovered || focused || held) return;
     const timer = setTimeout(dismissUndo, UNDO_MS);
     return () => clearTimeout(timer);
-  }, [item, hovered, focused]);
+  }, [item, hovered, focused, held]);
 
   useEffect(() => dismissUndo, []);
 
