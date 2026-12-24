@@ -61,6 +61,13 @@ Add `streak` right before or after the repeat to track a [streak](streaks.md) on
 
 While you're adding a repeating task, a **Streak** pill appears too. Tapping it turns the streak on and opens its goal.
 
+## From Shortcuts and Siri
+
+On iPhone, say "Add a task in Keel" to Siri, or use the **Add Task** action in Apple's Shortcuts app, where you can combine it with other actions. Keel doesn't have to be open. The text is read the way the add card reads it, with these differences:
+
+- A `#name` or `@name` that doesn't exist stays in the title, since there's no card to ask on.
+- If the text has several lines, the first is the title and the rest become the description.
+
 ## Turning a highlight back into text
 
 Sometimes a word you meant literally gets highlighted, like "Friday" in "Read Friday Night Lights". With the cursor right at the end of the highlighted phrase, press **Backspace**: instead of deleting a letter, it turns the phrase back into plain text, and it stays text as you keep typing.

@@ -158,6 +158,14 @@ jobs:
           cargo tauri ios build --target aarch64 --debug --no-sign --ci
           --config '{"build":{"beforeBuildCommand":null}}'
 
+      # Shortcuts and Siri find Keel's actions in this file, which Xcode
+      # extracts from the app target's Swift; a build without it still passes.
+      - name: The app offers its Shortcuts actions
+        run: |
+          app=$(find crates/src-tauri/gen/apple/build ~/Library/Developer/Xcode/DerivedData -path '*Keel.app/Metadata.appintents/extract.actionsdata' 2>/dev/null | head -1)
+          test -n "$app" || { echo "no App Intents metadata in Keel.app"; exit 1; }
+          grep -q AddTaskIntent "$app"
+
       - name: Build for the simulator (Rust only)
         run: cargo build --lib -p keel --target aarch64-apple-ios-sim
 

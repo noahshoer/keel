@@ -16,6 +16,7 @@ use keel_core::model::{Due, Filter, Label, Project, Reminder, Section, Task};
 use keel_core::reminders::{self, PlannedReminder, ReminderSettings};
 use keel_core::repository::{RepoError, Repository};
 use keel_core::search::{self, SearchResults, SearchScope};
+use keel_core::spoken;
 use keel_core::streak;
 use keel_core::views::{self, CompletedList, CompletedRange};
 use keel_storage::SqliteRepo;
@@ -417,6 +418,55 @@ impl AppService {
             comments: plan.comments,
             kept_as_text: plan.kept_as_text,
         })
+    }
+
+    /// Adds a task from one piece of text (Apple's Shortcuts and Siri), read as
+    /// quick add, and gives the sentence to answer with. The error is a
+    /// sentence too. See [`keel_core::spoken`].
+    pub fn add_from_text(&self, text: &str) -> Result<String, String> {
+        self.add_from_text_at(text, today())
+    }
+
+    /// [`AppService::add_from_text`] with an explicit `today`.
+    pub fn add_from_text_at(&self, text: &str, today: NaiveDate) -> Result<String, String> {
+        let say = |e: RepoError| format!("Keel couldn't add the task: {e}");
+        let projects = self.list_projects().map_err(say)?;
+        let inbox = projects
+            .iter()
+            .find(|p| p.is_inbox)
+            .ok_or("Keel has no Inbox to add to.")?;
+        let mut sections = Vec::new();
+        for p in &projects {
+            sections.extend(self.list_sections(p.id.as_str()).map_err(say)?);
+        }
+        let labels = self.list_labels().map_err(say)?;
+        let plan = spoken::add_plan(text, &inbox.id, &projects, &sections, &labels, today)
+            .ok_or(spoken::NO_NAME)?;
+        let run = |action: Action| {
+            let cmd = Command {
+                uuid: Id::new().to_string(),
+                temp_id: Some("new".to_string()),
+                action,
+            };
+            self.dispatch_at(cmd, today)
+        };
+        let added = run(plan.task.clone()).map_err(say)?;
+        let id = added
+            .id_mapping
+            .get("new")
+            .ok_or("Keel couldn't add the task.")?;
+        for action in spoken::follow_ups(id, &plan) {
+            // The task is saved; a streak that isn't tracked is no reason to
+            // report a failure (and have the task added twice).
+            let _ = run(action);
+        }
+        let task = self
+            .all_tasks_at(today)
+            .map_err(say)?
+            .into_iter()
+            .find(|t| &t.id == id)
+            .ok_or("Keel couldn't add the task.")?;
+        Ok(spoken::added_line(&task, &projects, today))
     }
 
     /// Every page's saved arrangement (pages without one are absent).
