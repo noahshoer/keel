@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   atEdge,
+  awayMs,
   backSwipe,
   type DragStart,
   dragFrom,
@@ -18,6 +19,8 @@ import {
   panProgress,
   ROW_COMMIT,
   rowCommits,
+  rowPill,
+  rowReach,
   type Swipe,
   searchSwipe,
   settleOffset,
@@ -355,4 +358,34 @@ describe("a swiped task row", () => {
   it("a short flick isn't enough, however fast", () => {
     expect(rowCommits(ROW_COMMIT - 1, 3)).toBe(false);
   });
+
+  it("leaves at the finger's speed, within reason", () => {
+    expect(awayMs(200, 2)).toBe(200);
+    expect(awayMs(200, 10)).toBe(160);
+    expect(awayMs(200, 0)).toBe(280);
+    expect(awayMs(300, 0.2)).toBe(280);
+  });
+});
+
+it("a row goes with the finger to its action, then slows to a stop", () => {
+  expect(rowReach(0)).toBe(0);
+  expect(rowReach(96)).toBe(96);
+  // Still nearly the finger's pace just past it.
+  expect(rowReach(97)).toBeCloseTo(97, 1);
+  expect(rowReach(144)).toBe(120);
+  expect(rowReach(10_000)).toBeLessThan(144);
+});
+
+it("the pill grows beside the row, a gap away, and its mark is all there once the action counts", () => {
+  expect(rowPill(0)).toEqual({ width: 0, tint: 0, mark: 0, shown: 0 });
+  expect(rowPill(5).width).toBe(0);
+  // Too narrow for its rounded ends, it's still fading in.
+  expect(rowPill(48).tint).toBe(0);
+  expect(rowPill(54).tint).toBe(0.5);
+  expect(rowPill(60)).toEqual({ width: 52, tint: 1, mark: 26, shown: 0 });
+  // The word waits until it fits.
+  expect(rowPill(72).shown).toBe(0);
+  expect(rowPill(ROW_COMMIT)).toEqual({ width: 88, tint: 1, mark: 44, shown: 1 });
+  // The row on its way off: the pill fills the place, and the mark stays.
+  expect(rowPill(390)).toEqual({ width: 382, tint: 1, mark: 68, shown: 1 });
 });
