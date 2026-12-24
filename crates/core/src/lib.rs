@@ -21,7 +21,7 @@
 //! - [`ids`] - identifiers
 //! - [`recurrence`] - repeat rules and their occurrence dates
 //! - [`streak`] - streak counting
-//! - [`postpone`] - where postponing a task puts it
+//! - [`postpone`] - the days postponing a task can put it on, and undoing that
 //! - [`repository`] - the storage interface and its errors
 //! - [`commands`] - actions and how they change the data
 //!
@@ -32,6 +32,7 @@
 //! - [`filter`] - the filter query language
 //! - [`search`] - text search
 //! - [`markdown`] - the formatting in a description
+//! - [`spoken`] - tasks from Shortcuts and Siri
 //!
 //! **What the screens show**
 //! - [`views`] - due buckets, grouping and completion state
@@ -65,6 +66,7 @@ pub mod reminders;
 pub mod repository;
 pub mod search;
 pub mod settings;
+pub mod spoken;
 pub mod streak;
 pub mod suggest;
 pub mod task_view;

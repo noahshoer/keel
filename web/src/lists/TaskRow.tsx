@@ -1,7 +1,7 @@
 // One task in a list: the markup and behavior of crates/ui/src/task_row.rs
 // `TaskRow` without its glass parts (Liquid Glass is parked). Tapping the
 // circle completes the task after the fill and switch-off; a swipe right slides
-// it off and completes it, and a swipe left postpones it (gestures/row-swipe.ts). The body opens the task view, and Add sub-task opens it adding.
+// it off and completes it, and a swipe left opens the scheduler (gestures/row-swipe.ts). The body opens the task view, and Add sub-task opens it adding.
 import {
   type CSSProperties,
   Fragment,
@@ -13,13 +13,13 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CardRow, Label, LabelGroup, Reminder } from "../bindings";
+import type { CardRow, EditorValues, Label, LabelGroup, Reminder } from "../bindings";
 import {
   deadlineUrgent,
   dueLabel,
   labelGroups,
   movedNote,
-  postponement,
+  movesOccurrence,
   readMarkdown,
   reminderLabels,
 } from "../core";
@@ -60,11 +60,12 @@ import { MovePicker } from "./MovePicker";
 import { NestPicker } from "./NestPicker";
 import { growIn, markCollapse, type Slide, STILL, switchedOff, useSlide } from "./presence";
 import type { RowPlace } from "./rowLayout";
+import { SchedulePicker } from "./SchedulePicker";
 import { StreakPanel } from "./StreakPanel";
 import { SubtaskProgress } from "./SubtaskProgress";
 import { SwipeUnder } from "./SwipeUnder";
 import { TaskMenu } from "./TaskMenu";
-import { deleteWithUndo, postponeWithUndo } from "./undoDelete";
+import { deleteWithUndo, rescheduleWithUndo } from "./undoDelete";
 import { useHiddenCount } from "./useHiddenCount";
 
 /** The labels on a row: one tag per color, then "+N" for any cut off. */
@@ -136,13 +137,15 @@ export function TaskRow({
   const [menu, setMenu] = useState(false);
   const [moving, setMoving] = useState(false);
   const [nesting, setNesting] = useState(false);
-  // Asks before postponing ends a streak.
-  const [asking, setAsking] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  // A new date that would end a streak, waiting for an answer.
+  const [asking, setAsking] = useState<(() => void) | null>(null);
   const locations = useContext(LocationsContext);
   const closeMenu = useCallback(() => setMenu(false), []);
   const closeMover = useCallback(() => setMoving(false), []);
   const closeNester = useCallback(() => setNesting(false), []);
-  const closeAsking = useCallback(() => setAsking(false), []);
+  const closeScheduler = useCallback(() => setScheduling(false), []);
+  const closeAsking = useCallback(() => setAsking(null), []);
   const onSwiped = useRef<(swiped: RowSwiped) => void>(() => {});
   // In the commit, so a long press on a row already on screen finds it (see SubtaskRow).
   useLayoutEffect(() => {
@@ -257,21 +260,21 @@ export function TaskRow({
     comeBack();
   };
 
-  const postpone = () => {
-    postponeWithUndo(task).then(onChanged, onChanged);
-  };
-  const askPostpone = () => {
-    if (postponement(task, today).loses_streak) setAsking(true);
-    else postpone();
+  const reschedule = (before: EditorValues, after: EditorValues) => {
+    const save = () => void rescheduleWithUndo(task, before, after).then(onChanged, onChanged);
+    const losesStreak =
+      task.streak_enabled &&
+      task.streak_current > 0 &&
+      movesOccurrence(before, after, task.due?.recurrence ?? null);
+    if (losesStreak) setAsking(() => save);
+    else save();
   };
   onSwiped.current = ({ action, awayMs }) => {
-    if (action === "postpone") askPostpone();
+    if (action === "postpone") setScheduling(true);
     // Under reduced motion the row didn't slide off: it goes as from its circle.
     else if (awayMs === 0) void complete();
     else void completeAway(awayMs);
   };
-  // A wasm call, so only while the menu shows it.
-  const postponeTo = menu ? dueLabel(postponement(task, today).date, today) : "";
 
   const mine = reminders.filter((r) => r.task_id === task.id);
   const reminderTitle = mine.length === 0 ? "" : reminderLabels(mine, task, today).join(", ");
@@ -326,7 +329,11 @@ export function TaskRow({
     // One root per row (keyed rows reorder cleanly when a priority changes).
     <div
       ref={root}
-      className={menu || moving || nesting || asking ? `${PHASE_CLASS[phase]} lifted` : PHASE_CLASS[phase]}
+      className={
+        menu || moving || nesting || scheduling || asking
+          ? `${PHASE_CLASS[phase]} lifted`
+          : PHASE_CLASS[phase]
+      }
       inert={slide.leaving}
       data-menu-id={task.id}
       data-project={task.project_id}
@@ -406,7 +413,7 @@ export function TaskRow({
           anchor={root}
           label={task.content}
           recurring={recurring}
-          postpone={{ to: postponeTo, run: askPostpone }}
+          onSchedule={() => setScheduling(true)}
           onAddSubtask={() => nav.openAdding(task.id)}
           onStreak={() => setPanel(true)}
           onMove={locations.projects.length > 0 ? () => setMoving(true) : undefined}
@@ -417,14 +424,17 @@ export function TaskRow({
           close={closeMenu}
         />
       ) : null}
+      {scheduling ? (
+        <SchedulePicker anchor={root} task={task} today={today} onSave={reschedule} close={closeScheduler} />
+      ) : null}
       {asking ? (
         <MovePrompt
           anchor={root}
           streak={task.streak_current}
           onCancel={closeAsking}
           onMove={() => {
-            setAsking(false);
-            postpone();
+            setAsking(null);
+            asking();
           }}
         />
       ) : null}

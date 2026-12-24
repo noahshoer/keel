@@ -32,8 +32,9 @@ pub struct ApplyResult {
     /// after any other command.
     #[serde(default)]
     pub deleted: Deleted,
-    /// What a `TaskPostpone` changed, for `TaskUndoPostpone` to put back;
-    /// `None` after any other command, and when nothing moved.
+    /// What a `TaskPostpone`, or a `TaskUpdate` that changed the due, changed,
+    /// for `TaskUndoPostpone` to put back; `None` after any other command, and
+    /// when the due stayed as it was.
     #[serde(default)]
     pub postponed: Option<Postponed>,
 }
@@ -331,11 +332,11 @@ pub enum Action {
         /// The task to postpone.
         id: Id,
     },
-    /// Undo a `TaskPostpone` from what it reported (`ApplyResult::postponed`),
+    /// Undo a new due from what giving it reported (`ApplyResult::postponed`),
     /// streak included. Nothing changes when the task has been completed,
     /// deleted or given another date since.
     TaskUndoPostpone {
-        /// What the postponing changed.
+        /// What the new due changed.
         postponed: Postponed,
     },
 }
@@ -612,6 +613,7 @@ pub fn apply_at<R: Repository>(
                 }
             }
             if let Some(mut task) = repo.get_task(&id)? {
+                let before = task.clone();
                 if let Some(c) = content {
                     task.content = c;
                 }
@@ -650,6 +652,9 @@ pub fn apply_at<R: Repository>(
                 }
                 task.updated_at = Utc::now();
                 repo.upsert_task(&task)?;
+                if task.due != before.due {
+                    result.postponed = Some(Postponed::between(before, &task));
+                }
             }
         }
         Action::TaskDelete { id } => {
@@ -688,26 +693,16 @@ pub fn apply_at<R: Repository>(
         }
         Action::TaskPostpone { id } => {
             if let Some(mut task) = repo.get_task(&id)?.filter(|t| !t.is_deleted && !t.checked) {
-                let old = task.due.clone();
-                let due = postpone::postponed_due(old.as_ref(), today);
-                result.postponed = Some(Postponed {
-                    task_id: id,
-                    to: due.date.clone(),
-                    due: old.clone(),
-                    streak_current: task.streak_current,
-                    streak_last_period: task.streak_last_period.clone(),
-                    last_completion: task.last_completion.clone(),
-                });
-                task.due = Some(due);
-                note_move(&mut task, old.as_ref());
+                let before = task.clone();
+                task.due = Some(postpone::postponed_due(before.due.as_ref(), today));
+                note_move(&mut task, before.due.as_ref());
                 task.updated_at = Utc::now();
                 repo.upsert_task(&task)?;
+                result.postponed = Some(Postponed::between(before, &task));
             }
         }
         Action::TaskUndoPostpone { postponed: was } => {
-            if let Some(mut task) = repo.get_task(&was.task_id)?.filter(|t| {
-                !t.is_deleted && !t.checked && t.due.as_ref().is_some_and(|d| d.date == was.to)
-            }) {
+            if let Some(mut task) = repo.get_task(&was.task_id)?.filter(|t| was.undoes(t)) {
                 task.due = was.due;
                 task.streak_current = was.streak_current;
                 task.streak_last_period = was.streak_last_period;

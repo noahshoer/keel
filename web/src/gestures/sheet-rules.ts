@@ -399,3 +399,12 @@ export function awayMs(left: number, speed: number): number {
   const ms = speed > 0 ? (AWAY_SLOPE * left) / speed : AWAY_MAX_MS;
   return Math.round(Math.min(AWAY_MAX_MS, Math.max(AWAY_MIN_MS, ms)));
 }
+
+/** The Undo message, let go this far from its place, goes... */
+const TOAST_DISTANCE = 40;
+
+/** ...or sooner on a flick away; flicked back, it stays (`speed` as in `panCommits`). */
+export function toastGoes(px: number, speed: number): boolean {
+  if (speed <= -FLICK_SPEED) return false;
+  return px >= TOAST_DISTANCE || (speed >= FLICK_SPEED && px >= FLICK_MIN);
+}

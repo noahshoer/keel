@@ -4,15 +4,15 @@ import type { Id } from "./Id";
 import type { LastCompletion } from "./LastCompletion";
 
 /**
- * What one `TaskPostpone` changed: all there is to undo it with.
+ * What a `TaskPostpone`, or a `TaskUpdate` of the due, changed: all there is to undo it with.
  */
 export type Postponed = { 
 /**
- * The postponed task.
+ * The task.
  */
 task_id: Id, 
 /**
- * The due date it was given. Once the date is anything else, it can't be undone.
+ * The due date it was given, "" for none. Once the date is anything else, it can't be undone.
  */
 to: string, 
 /**

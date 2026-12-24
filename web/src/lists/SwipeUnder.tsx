@@ -23,7 +23,7 @@ export function SwipeUnder({ task }: { task: RefObject<HTMLElement | null> }) {
       <div className="swipe-fill" />
       <div className="swipe-mark">
         {action === "complete" ? <CompleteIcon /> : <PostponeIcon />}
-        <span>{action === "complete" ? "Complete" : "Postpone"}</span>
+        <span>{action === "complete" ? "Complete" : "Schedule"}</span>
       </div>
     </div>
   );

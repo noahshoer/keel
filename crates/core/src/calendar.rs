@@ -107,7 +107,7 @@ impl Repeats {
 }
 
 /// "Tue 8 Dec", with the year when it is far off in another one.
-fn day_label(day: NaiveDate, today: NaiveDate) -> String {
+pub(crate) fn day_label(day: NaiveDate, today: NaiveDate) -> String {
     let label = format!(
         "{} {} {}",
         WEEKDAYS_SHORT[day.weekday().num_days_from_monday() as usize],

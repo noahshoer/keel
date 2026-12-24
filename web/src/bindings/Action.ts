@@ -264,6 +264,6 @@ reminder_ids: Array<Id>, } | { "type": "task_postpone",
  */
 id: Id, } | { "type": "task_undo_postpone", 
 /**
- * What the postponing changed.
+ * What the new due changed.
  */
 postponed: Postponed, };
