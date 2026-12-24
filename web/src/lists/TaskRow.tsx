@@ -1,7 +1,7 @@
 // One task in a list: the markup and behavior of crates/ui/src/task_row.rs
 // `TaskRow` without its glass parts (Liquid Glass is parked). Tapping the
-// circle completes the task after the fill and switch-off, and so does a swipe
-// right; a swipe left postpones it (gestures/row-swipe.ts). The body opens the task view, and Add sub-task opens it adding.
+// circle completes the task after the fill and switch-off; a swipe right slides
+// it off and completes it, and a swipe left postpones it (gestures/row-swipe.ts). The body opens the task view, and Add sub-task opens it adding.
 import {
   type CSSProperties,
   Fragment,
@@ -13,7 +13,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { flushSync } from "react-dom";
 import type { CardRow, Label, LabelGroup, Reminder } from "../bindings";
 import {
   deadlineUrgent,
@@ -26,7 +25,7 @@ import {
 } from "../core";
 import { labelColorVar } from "../editor/labelColors";
 import { ROW_DRAG, ROW_PRESS } from "../gestures/long-press";
-import { ROW_SWIPE, ROW_SWIPED, type RowAction } from "../gestures/row-swipe";
+import { ROW_SWIPED, type RowSwiped, swipeBack } from "../gestures/row-swipe";
 import { completeTask, moveTask, setParent } from "../ipc/actions";
 import { MarkdownSummary } from "../markdown/MarkdownText";
 import { prefersReducedMotion } from "../shell/device";
@@ -34,11 +33,9 @@ import { haptic } from "../shell/haptics";
 import {
   BellRingingIcon,
   CalendarSmallIcon,
-  CompleteIcon,
   DoneMark,
   FireIcon,
   FlagFillIcon,
-  PostponeIcon,
   RepeatSmallIcon,
   SubtaskIcon,
   TagSmallIcon,
@@ -65,6 +62,7 @@ import { growIn, markCollapse, type Slide, STILL, switchedOff, useSlide } from "
 import type { RowPlace } from "./rowLayout";
 import { StreakPanel } from "./StreakPanel";
 import { SubtaskProgress } from "./SubtaskProgress";
+import { SwipeUnder } from "./SwipeUnder";
 import { TaskMenu } from "./TaskMenu";
 import { deleteWithUndo, postponeWithUndo } from "./undoDelete";
 import { useHiddenCount } from "./useHiddenCount";
@@ -97,15 +95,8 @@ function RowLabels({ groups }: { groups: LabelGroup[] }) {
   );
 }
 
-/** What shows behind a row as it's swiped aside: what letting go will do. */
-function SwipeAction({ action, postponeTo }: { action: RowAction; postponeTo: string }) {
-  return (
-    <div className={`swipe-under ${action}`} aria-hidden="true">
-      {action === "complete" ? <CompleteIcon /> : <PostponeIcon />}
-      <span>{action === "complete" ? "Complete" : postponeTo}</span>
-    </div>
-  );
-}
+/** A completed row that's still in the list this long after the list was told comes back. */
+const STAYED_MS = 1200;
 
 const PHASE_CLASS: Record<Phase, string> = {
   0: "task",
@@ -147,14 +138,12 @@ export function TaskRow({
   const [nesting, setNesting] = useState(false);
   // Asks before postponing ends a streak.
   const [asking, setAsking] = useState(false);
-  // The action showing behind the row while a finger drags it aside.
-  const [swipe, setSwipe] = useState<RowAction | null>(null);
   const locations = useContext(LocationsContext);
   const closeMenu = useCallback(() => setMenu(false), []);
   const closeMover = useCallback(() => setMoving(false), []);
   const closeNester = useCallback(() => setNesting(false), []);
   const closeAsking = useCallback(() => setAsking(false), []);
-  const onSwiped = useRef<(action: RowAction) => void>(() => {});
+  const onSwiped = useRef<(swiped: RowSwiped) => void>(() => {});
   // In the commit, so a long press on a row already on screen finds it (see SubtaskRow).
   useLayoutEffect(() => {
     const el = root.current;
@@ -162,17 +151,13 @@ export function TaskRow({
     const open = () => setMenu(true);
     // A drag from the hold that opened the menu: the menu goes, and the ghost carries the task.
     const drag = () => setMenu(false);
-    // Drawn before the row moves off it.
-    const swiping = (e: Event) => flushSync(() => setSwipe((e as CustomEvent<RowAction | null>).detail));
-    const swiped = (e: Event) => onSwiped.current((e as CustomEvent<RowAction>).detail);
+    const swiped = (e: Event) => onSwiped.current((e as CustomEvent<RowSwiped>).detail);
     el.addEventListener(ROW_PRESS, open);
     el.addEventListener(ROW_DRAG, drag);
-    el.addEventListener(ROW_SWIPE, swiping);
     el.addEventListener(ROW_SWIPED, swiped);
     return () => {
       el.removeEventListener(ROW_PRESS, open);
       el.removeEventListener(ROW_DRAG, drag);
-      el.removeEventListener(ROW_SWIPE, swiping);
       el.removeEventListener(ROW_SWIPED, swiped);
     };
   }, []);
@@ -243,6 +228,35 @@ export function TaskRow({
     setDoneDue(dueNow);
   };
 
+  // Swiped off to the right: the row has gone already, so once it's off the list
+  // is told and closes the gap. One that stays (a repeating task, with its next
+  // date) or couldn't be saved slides back in.
+  const away = useRef(false);
+  const comeBack = useCallback(() => {
+    if (away.current && root.current) swipeBack(root.current);
+    away.current = false;
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new date is what brings it back.
+  useEffect(comeBack, [dueNow]);
+  const completeAway = async (ms: number) => {
+    away.current = true;
+    haptic("complete");
+    // The gap starts closing as the last of the row leaves, not after a pause.
+    const gone = sleep(Math.max(0, ms - RELOAD_MS));
+    try {
+      await completeTask(task.id);
+    } catch {
+      await gone;
+      comeBack();
+      onChanged();
+      return;
+    }
+    await gone;
+    onChanged();
+    await sleep(STAYED_MS);
+    comeBack();
+  };
+
   const postpone = () => {
     postponeWithUndo(task).then(onChanged, onChanged);
   };
@@ -250,12 +264,14 @@ export function TaskRow({
     if (postponement(task, today).loses_streak) setAsking(true);
     else postpone();
   };
-  onSwiped.current = (action) => {
-    if (action === "complete") void complete();
-    else askPostpone();
+  onSwiped.current = ({ action, awayMs }) => {
+    if (action === "postpone") askPostpone();
+    // Under reduced motion the row didn't slide off: it goes as from its circle.
+    else if (awayMs === 0) void complete();
+    else void completeAway(awayMs);
   };
-  // A wasm call, so only while something shows it.
-  const postponeTo = menu || swipe === "postpone" ? dueLabel(postponement(task, today).date, today) : "";
+  // A wasm call, so only while the menu shows it.
+  const postponeTo = menu ? dueLabel(postponement(task, today).date, today) : "";
 
   const mine = reminders.filter((r) => r.task_id === task.id);
   const reminderTitle = mine.length === 0 ? "" : reminderLabels(mine, task, today).join(", ");
@@ -317,7 +333,7 @@ export function TaskRow({
       data-section={task.section_id ?? ""}
       data-draggable={task.parent_id === null ? "" : undefined}
     >
-      {swipe !== null ? <SwipeAction action={swipe} postponeTo={postponeTo} /> : null}
+      <SwipeUnder task={root} />
       <div className="task-row">
         <button
           type="button"

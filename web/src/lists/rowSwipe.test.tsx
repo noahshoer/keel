@@ -3,11 +3,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { Task } from "../bindings";
 import { localToday } from "../clock";
+import * as core from "../core";
 import { ROW_PRESS } from "../gestures/long-press";
 import { BACK_MS, installRowSwipe } from "../gestures/row-swipe";
 import * as fx from "../ipc/fixtures";
 import { invoke } from "../ipc/invoke";
-import { mockHaptics } from "../ipc/mock";
+import { mockHandlers, mockHaptics } from "../ipc/mock";
 import { TaskNavProvider } from "../taskview/nav";
 import { stubMedia } from "../test/media";
 import { setWidth, touch } from "../test/touch";
@@ -16,6 +17,11 @@ import { FILL_MS } from "./completion";
 import { TaskRow } from "./TaskRow";
 
 let uninstall: () => void;
+vi.mock("../core", async (original) => {
+  const actual = await original<typeof import("../core")>();
+  return { ...actual, dueLabel: vi.fn(actual.dueLabel) };
+});
+
 beforeAll(() => {
   loadCoreForTests();
 });
@@ -28,6 +34,7 @@ afterEach(() => {
   uninstall();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const plain = { ...(fx.tasks.find((t) => t.id === "t-laundry") as Task) };
@@ -35,20 +42,27 @@ const stored = async () => (await invoke("all_tasks", {})).find((t) => t.id === 
 const tick = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
 
 function show(task: Task = plain) {
-  const { container } = render(
+  const onChanged = vi.fn();
+  const draw = (t: Task) => (
     <TaskNavProvider all={fx.tasks}>
       <TaskRow
-        row={{ task, progress: null }}
+        row={{ task: t, progress: null }}
         today={localToday()}
         location={null}
         labels={[]}
         reminders={[]}
-        onChanged={() => {}}
+        onChanged={onChanged}
       />
-    </TaskNavProvider>,
+    </TaskNavProvider>
   );
-  const task_ = container.querySelector(".task") as HTMLElement;
-  return { el: task_, row: container.querySelector(".task-row") as HTMLElement };
+  const { container, rerender } = render(draw(task));
+  const el = container.querySelector(".task") as HTMLElement;
+  return {
+    el,
+    row: container.querySelector(".task-row") as HTMLElement,
+    onChanged,
+    update: (t: Task) => rerender(draw(t)),
+  };
 }
 const under = () => document.querySelector(".swipe-under");
 
@@ -89,24 +103,70 @@ it("let go short, it springs back and nothing changes", async () => {
   expect((await stored()).checked).toBe(false);
 });
 
-it("right completes the task, as its circle does", async () => {
-  const { el, row } = show();
+it("right slides the card off and completes the task, then tells the list", async () => {
+  const { el, row, onChanged } = show();
   drag(row, 120);
-  expect(el.className).toBe("task completing");
-  await tick(FILL_MS);
-  expect(el.className).toBe("task completing switch-off");
+  expect(row.style.transform).toBe("translateX(390px)");
+  // No fill and switch-off: the card has already gone.
+  expect(el.className).toBe("task");
+  await tick(0);
   expect((await stored()).checked).toBe(true);
+  expect(onChanged).not.toHaveBeenCalled();
+  await tick(300);
+  expect(onChanged).toHaveBeenCalledTimes(1);
+  expect(row.style.transform).toBe("translateX(390px)");
 });
 
-it("left postpones the task, showing the day it goes to", async () => {
+it("a repeating task that stays slides back in with its next date", async () => {
+  const daily = (date: string): Task => ({
+    ...plain,
+    due: { date, timezone: null, string: "every day", lang: "en", is_recurring: true, recurrence: "Daily" },
+  });
+  const { row, update } = show(daily("2026-12-24"));
+  drag(row, 120);
+  await tick(300);
+  update(daily("2026-12-25"));
+  expect(row.style.transform).toBe("translateX(0px)");
+  await tick(BACK_MS);
+  expect(under()).toBeNull();
+});
+
+it("a completion that can't be saved slides the card back in", async () => {
+  vi.spyOn(mockHandlers, "dispatch").mockRejectedValueOnce("storage backend error");
+  const { row, onChanged } = show();
+  drag(row, 120);
+  await tick(300);
+  expect(row.style.transform).toBe("translateX(0px)");
+  expect(onChanged).toHaveBeenCalledTimes(1);
+});
+
+it("under reduced motion right completes as the circle does", async () => {
+  stubMedia({ reduced: true });
+  const { el, row } = show();
+  drag(row, 120);
+  expect(row.getAttribute("style")).toBeFalsy();
+  expect(el.className).toBe("task completing");
+});
+
+it("a swipe doesn't draw the row again", () => {
+  const { row } = show();
+  const drawn = vi.mocked(core.dueLabel);
+  drawn.mockClear();
+  drag(row, -60, false);
+  expect(under()).not.toBeNull();
+  expect(drawn).not.toHaveBeenCalled();
+});
+
+it("left postpones the task and springs back", async () => {
   const { row } = show();
   const before = (await stored()).due;
   drag(row, -120, false);
   expect(under()?.className).toBe("swipe-under postpone");
-  expect(under()?.textContent).toMatch(/\S/);
+  expect(under()?.textContent).toBe("Postpone");
   act(() => {
     touch("touchend", row, 70, 100, 700);
   });
+  expect(row.style.transform).toBe("translateX(0px)");
   await tick(BACK_MS);
   expect((await stored()).due).not.toEqual(before);
   expect((await stored()).checked).toBe(false);

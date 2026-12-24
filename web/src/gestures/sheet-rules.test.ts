@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   atEdge,
+  awayMs,
   backSwipe,
   type DragStart,
   dragFrom,
@@ -354,5 +355,12 @@ describe("a swiped task row", () => {
 
   it("a short flick isn't enough, however fast", () => {
     expect(rowCommits(ROW_COMMIT - 1, 3)).toBe(false);
+  });
+
+  it("leaves at the finger's speed, within reason", () => {
+    expect(awayMs(200, 2)).toBe(200);
+    expect(awayMs(200, 10)).toBe(160);
+    expect(awayMs(200, 0)).toBe(280);
+    expect(awayMs(300, 0.2)).toBe(280);
   });
 });

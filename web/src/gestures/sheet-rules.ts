@@ -343,3 +343,15 @@ export function rowArmed(px: number): boolean {
 export function rowCommits(px: number, speed: number): boolean {
   return rowArmed(px) && speed > -FLICK_SPEED;
 }
+
+/** The curve a completed row leaves on: its first moment covers ground at `AWAY_SLOPE` times its average pace. */
+export const AWAY_EASE = "cubic-bezier(.25,.5,.5,1)";
+const AWAY_SLOPE = 2;
+const AWAY_MIN_MS = 160;
+const AWAY_MAX_MS = 280;
+
+/** How long a completed row takes to slide the `left` px off, so it leaves the finger at the finger's `speed` (px per ms). */
+export function awayMs(left: number, speed: number): number {
+  const ms = speed > 0 ? (AWAY_SLOPE * left) / speed : AWAY_MAX_MS;
+  return Math.round(Math.min(AWAY_MAX_MS, Math.max(AWAY_MIN_MS, ms)));
+}
