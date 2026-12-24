@@ -7,7 +7,7 @@
 pub mod diag;
 
 use chrono::{Local, NaiveDate, NaiveDateTime};
-use keel_core::arrange::PlacedArrangement;
+use keel_core::arrange::{ArrangeNames, PlacedArrangement};
 use keel_core::commands::{apply_at, Action, ApplyResult, Command};
 use keel_core::filter::{self, Expr, FilterContext, FilterError, FilterGroup, FilterNames, Term};
 use keel_core::ids::Id;
@@ -19,6 +19,7 @@ use keel_core::search::{self, SearchResults, SearchScope};
 use keel_core::spoken;
 use keel_core::streak;
 use keel_core::views::{self, CompletedList, CompletedRange};
+use keel_core::widget::{self, WidgetDays};
 use keel_storage::SqliteRepo;
 
 const REMINDER_SETTINGS_KEY: &str = "reminders";
@@ -123,18 +124,7 @@ impl AppService {
         today: NaiveDate,
         keep: impl Fn(NaiveDate) -> bool,
     ) -> Result<Vec<Task>, RepoError> {
-        let mut tasks: Vec<(NaiveDate, Task)> = self
-            .open_tasks(today)?
-            .into_iter()
-            .filter_map(|t| views::due_date_of(&t).map(|d| (d, t)))
-            .filter(|(d, _)| keep(*d))
-            .collect();
-        tasks.sort_by(|(da, a), (db, b)| {
-            da.cmp(db)
-                .then(b.priority.to_api().cmp(&a.priority.to_api()))
-                .then(a.child_order.cmp(&b.child_order))
-        });
-        Ok(tasks.into_iter().map(|(_, t)| t).collect())
+        Ok(views::open_by_date(self.open_tasks(today)?, keep))
     }
 
     /// Today: open tasks due today or overdue, across every project.
@@ -467,6 +457,34 @@ impl AppService {
             .find(|t| &t.id == id)
             .ok_or("Keel couldn't add the task.")?;
         Ok(spoken::added_line(&task, &projects, today))
+    }
+
+    /// What the Today widget shows on each of the next days, without saving
+    /// anything a later day would change. See [`keel_core::widget`].
+    pub fn widget_days(&self) -> Result<WidgetDays, RepoError> {
+        self.widget_days_at(today())
+    }
+
+    /// [`AppService::widget_days`] with an explicit `today`.
+    pub fn widget_days_at(&self, today: NaiveDate) -> Result<WidgetDays, RepoError> {
+        let all = self.all_tasks_at(today)?;
+        let projects = self.list_projects()?;
+        let mut sections = Vec::new();
+        for p in &projects {
+            sections.extend(self.list_sections(p.id.as_str())?);
+        }
+        let labels = self.list_labels()?;
+        let names = ArrangeNames {
+            projects: &projects,
+            sections: &sections,
+            labels: &labels,
+        };
+        Ok(widget::days_ahead(
+            &all,
+            &names,
+            &self.list_arrangements()?,
+            today,
+        ))
     }
 
     /// Every page's saved arrangement (pages without one are absent).

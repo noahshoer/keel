@@ -42,6 +42,7 @@ fn add_task(text: &str) -> Result<String, String> {
     let app = started().ok_or("Keel took too long to start. Try again.")?;
     let line = app.state::<AppService>().add_from_text(text)?;
     crate::notifications::resync(&app);
+    crate::widget::update(&app);
     if let Err(e) = app.emit(CHANGED, ()) {
         crate::diag::log("shortcuts", &format!("telling the page failed: {e}"));
     }

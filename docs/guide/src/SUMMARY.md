@@ -11,6 +11,7 @@
 - [Streaks](streaks.md)
 - [Filters, sorting and search](filters-and-search.md)
 - [Reminders](reminders.md)
+- [The Today widget](widget.md)
 - [Settings](settings.md)
 
 # Reference
