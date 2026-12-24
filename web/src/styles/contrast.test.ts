@@ -445,3 +445,23 @@ describe.each(THEMES)("a filled green button, %s", (_theme, tokens) => {
     expect(css).toMatch(/\.btn-add:hover \{ background: var\(--accent-fill-hover\);/);
   });
 });
+
+// The Undo message under a finger: the card, or its Undo button, is tinted.
+describe.each(THEMES)("a touched Undo message, %s", (_theme, tokens) => {
+  const color = (t: string) => tokens[t] as string;
+  it("keeps its text readable on the card", () => {
+    expect(css).toContain(
+      '.undo-toast[data-pressed="card"] { background: color-mix(in srgb, var(--text) 10%, var(--bg));',
+    );
+    const card = mix(color("--text"), 0.1, color("--bg"));
+    for (const t of ["--text", "--secondary", "--accent-text"])
+      expect(contrast(color(t), card), t).toBeGreaterThanOrEqual(4.5);
+  });
+  it("keeps Undo readable on the button", () => {
+    expect(css).toContain(
+      '.undo-toast[data-pressed="undo"] .undo-btn { background: color-mix(in srgb, var(--accent-text) 20%, var(--bg));',
+    );
+    const button = mix(color("--accent-text"), 0.2, color("--bg"));
+    expect(contrast(color("--accent-text"), button)).toBeGreaterThanOrEqual(4.5);
+  });
+});

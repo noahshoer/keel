@@ -134,3 +134,22 @@ it("let go short or dragged up, the message stays, with its time again", async (
   act(() => void vi.advanceTimersByTime(600));
   expect(toast()).toBeNull();
 });
+
+it("shows what's under the finger: the button, or the card once it's dragged", async () => {
+  render(<UndoToast onChanged={() => {}} />);
+  await act(() => deleteWithUndo(laundry));
+  const card = toast() as HTMLElement;
+  const pressed = () => card.getAttribute("data-pressed");
+  act(() => void touch("touchstart", card, 100, 600, 0));
+  expect(pressed()).toBe("card");
+  act(() => void touch("touchend", card, 100, 600, 60));
+  expect(pressed()).toBeNull();
+  const undo = screen.getByRole("button", { name: "Undo" });
+  act(() => void touch("touchstart", undo, 200, 600, 1000));
+  expect(pressed()).toBe("undo");
+  act(() => void touch("touchmove", undo, 215, 600, 1050));
+  act(() => void touch("touchmove", undo, 225, 600, 1600));
+  expect(pressed()).toBe("card");
+  act(() => void touch("touchend", undo, 225, 600, 1700));
+  expect(pressed()).toBeNull();
+});
