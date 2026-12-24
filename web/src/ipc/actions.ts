@@ -36,9 +36,7 @@ export const deleteTask = (id: Id) => send({ type: "task_delete", id });
 /** Undoes a delete, from what it reported removing (`ApplyResult.deleted`). */
 export const restoreTasks = (d: Deleted) =>
   send({ type: "task_restore", task_ids: d.task_ids, reminder_ids: d.reminder_ids });
-/** Moves a task's date on a day. A row uses `postponeWithUndo` (lists/undoDelete.ts). */
-export const postponeTask = (id: Id) => send({ type: "task_postpone", id });
-/** Undoes a postpone, from what it reported changing (`ApplyResult.postponed`). */
+/** Undoes a task's new date, from what it reported changing (`ApplyResult.postponed`). */
 export const undoPostpone = (postponed: Postponed) => send({ type: "task_undo_postpone", postponed });
 /** Moves a task (and its sub-tasks) to a project, into a section or out of any. */
 export const moveTask = (id: Id, projectId: Id, sectionId: Id | null) =>

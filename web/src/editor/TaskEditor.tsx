@@ -49,10 +49,18 @@ import { useAllDayTime } from "./allDayTime";
 import { DatePicker } from "./DatePicker";
 import { DeadlinePicker } from "./DeadlinePicker";
 import { HighlightedTitle } from "./HighlightedTitle";
-import { flagClass, locationChosen, locationFace, locationItems, priorityItems } from "./items";
+import {
+  flagClass,
+  locationChosen,
+  locationFace,
+  locationItems,
+  priorityItems,
+  repeatChoice,
+  repeatItems,
+} from "./items";
 import { CARD_GAP, lowerKeyboardNow, useHeldKeyboard, useKeyboard } from "./keyboardAnchor";
 import { LabelPicker } from "./LabelPicker";
-import { Menu, type MenuItem } from "./Menu";
+import { Menu } from "./Menu";
 import { NewNamesPrompt } from "./NewNamesPrompt";
 import { type TypedPills, usePillFade, useRevealFilled } from "./pillFade";
 import { fillHint, fillOrder, holdOrder, rowOrder, usePillSlide } from "./pillOrder";
@@ -273,8 +281,6 @@ export function TaskEditor({
   );
   useRevealFilled(pillRow.ref, typed, fill.current, filled["Date"] ? "Date" : null, open !== null);
 
-  const repeatItems: MenuItem[] = view.repeat_options.map(([value, label]) => ({ value, label }));
-
   const calendarActions = {
     onDone: () => setPop(null),
     onCancel: () => {
@@ -294,13 +300,7 @@ export function TaskEditor({
         text={view.date_chip[0]}
         bucket={view.date_chip[1]}
         repeats={view.repeat_days}
-        repeat={{
-          items: repeatItems,
-          selected: view.repeat_selected,
-          text: repeatItems.find((i) => i.value === view.repeat_selected)?.label ?? view.repeat_chip_text,
-          onSelect: (value) => pick({ type: "repeat", value }),
-          typed: typedRepeat,
-        }}
+        repeat={repeatChoice(view, pick, typedRepeat)}
         today={today}
         open={open}
         setOpen={setPop}
@@ -396,7 +396,7 @@ export function TaskEditor({
         title="Repeat"
         icon={<RepeatSmallIcon />}
         text={view.repeat_chip_text}
-        items={repeatItems}
+        items={repeatItems(view)}
         selected={view.repeat_selected}
         open={open}
         setOpen={setPop}

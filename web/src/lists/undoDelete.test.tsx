@@ -1,11 +1,14 @@
-// Deleting or postponing a task offers it back for a few seconds.
+// Deleting or rescheduling a task offers it back for a few seconds.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import type { Task } from "../bindings";
+import { localToday } from "../clock";
+import { applyPick, valuesFromTask } from "../core";
 import { invoke } from "../ipc/invoke";
 import { mockHandlers } from "../ipc/mock";
 import { loadCoreForTests } from "../test/wasm";
 import { UndoToast } from "./UndoToast";
-import { deleteWithUndo, postponeWithUndo, UNDO_MS } from "./undoDelete";
+import { deleteWithUndo, rescheduleWithUndo, UNDO_MS } from "./undoDelete";
 
 const laundry = { id: "t-laundry", content: "Do laundry" };
 const liveIds = async () => (await invoke("all_tasks", {})).map((t) => t.id);
@@ -76,14 +79,21 @@ it("a delete that fails offers nothing", async () => {
   expect(toast()).toBeNull();
 });
 
-it("Undo after a postpone puts the date back", async () => {
-  const due = async () => (await invoke("all_tasks", {})).find((t) => t.id === laundry.id)?.due;
-  const before = await due();
+it.each([
+  ["a new date", "2099-01-05", "17:00", "5 Jan 2099, 5 PM"],
+  ["no date", "", "", "No date"],
+])("Undo after %s puts the old one back", async (_, date, time, note) => {
+  const stored = async () => (await invoke("all_tasks", {})).find((t) => t.id === laundry.id) as Task;
+  const due = async () => (await stored()).due;
+  const task = await stored();
+  const before = task.due;
+  const values = valuesFromTask(task);
+  const picked = applyPick(values, { type: "date", date, time }, false, [], [], localToday());
   render(<UndoToast onChanged={() => {}} />);
-  await act(() => postponeWithUndo(laundry));
+  await act(() => rescheduleWithUndo(task, values, picked));
   expect(await due()).not.toEqual(before);
-  expect(toast()?.textContent).toContain("“Do laundry” postponed");
-  expect(toast()?.textContent).toContain("New date: Tomorrow");
+  expect(toast()?.textContent).toContain("“Do laundry” rescheduled");
+  expect(toast()?.textContent).toContain(note);
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   await waitFor(async () => expect(await due()).toEqual(before));
   expect(toast()).toBeNull();

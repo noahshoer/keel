@@ -136,18 +136,21 @@ function followCard(pop: HTMLElement, card: HTMLElement): () => void {
  * keyboard, otherwise against the element before it (its chip). A text field in
  * it can raise the keyboard, which it then sits above. `follow`, for one whose
  * anchor moves while it's open (the title being typed in), places it again when
- * that changes and when anything scrolls.
+ * that changes and when anything scrolls. `anchor` stands in for the element
+ * before it.
  */
 export function usePlacedPopover(
   ref: RefObject<HTMLElement | null>,
   align: Align = "start",
   follow?: string,
+  anchor?: RefObject<HTMLElement | null>,
 ): void {
   useLayoutEffect(() => {
     const pop = ref.current;
     const card = pop?.closest<HTMLElement>(".on-keyboard");
     if (pop && card) return followCard(pop, card);
-    const chip = pop?.previousElementSibling;
+    const hung = anchor?.current;
+    const chip = anchor ? hung : pop?.previousElementSibling;
     if (!pop || !chip) return;
     const touch = isTouch();
     const v = touch ? window.visualViewport : null;
@@ -216,5 +219,5 @@ export function usePlacedPopover(
       v?.removeEventListener("scroll", place);
       sheet?.removeEventListener("transitionend", place);
     };
-  }, [ref, align, follow]);
+  }, [ref, align, follow, anchor]);
 }

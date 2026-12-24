@@ -1,14 +1,19 @@
 // "“Do laundry” deleted · Undo", at the bottom after a task is deleted or
-// postponed (undoDelete.ts). It goes by itself after a few seconds.
+// rescheduled (undoDelete.ts). It goes by itself after a few seconds.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { localToday } from "../clock";
-import { dueLabel } from "../core";
+import { dueLabel, timeLabel } from "../core";
 import { dismissUndo, onUndoable, UNDO_MS, type Undoable, undoable, undoLast } from "./undoDelete";
 
 /** The line under the title: what else went, or where it went to. */
 function noteOf(item: Undoable): string | null {
   if (item.failed) return "Couldn’t undo. Try again.";
-  if (item.kind === "postponed") return `New date: ${dueLabel(item.postponed.to.slice(0, 10), localToday())}`;
+  if (item.kind === "rescheduled") {
+    const { to } = item.postponed;
+    if (to === "") return "No date";
+    const day = dueLabel(to.slice(0, 10), localToday());
+    return to.length > 10 ? `${day}, ${timeLabel(to.slice(11, 16))}` : day;
+  }
   const subtasks = item.deleted.task_ids.length - 1;
   return subtasks > 0 ? `With ${subtasks} sub-task${subtasks === 1 ? "" : "s"}` : null;
 }

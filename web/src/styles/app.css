@@ -711,6 +711,9 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 /* Popovers (scheduler, menus, labels): one open per editor; a transparent
    backdrop behind them closes on click. */
 .pop-backdrop { position: fixed; inset: 0; z-index: 19; }
+/* A picker hanging from a task's row (PickerFrame `Hanging`): on the body, over everything on the page. */
+.pop-backdrop.hanging { z-index: 59; }
+.popover.hanging { position: fixed; z-index: 60; outline: none; }
 /* Above the backdrop: a click on them closes the picker and starts typing at once. */
 .editor .title-wrap, .editor .desc { position: relative; z-index: 20; }
 .popover { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; padding: 8px; overscroll-behavior: contain;
