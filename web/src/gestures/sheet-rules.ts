@@ -348,8 +348,8 @@ export const PILL_GAP = 8;
 /**
  * The pill fades in between these widths: narrower than its two rounded ends, it would be a pointed sliver.
  */
-const PILL_FROM = 12;
-const PILL_WHOLE = 40;
+const PILL_FROM = 28;
+const PILL_WHOLE = 44;
 /** The pill's mark starts to show once its word fits (the row this far across), and is all there at `ROW_COMMIT`. */
 const MARK_FROM = 72;
 

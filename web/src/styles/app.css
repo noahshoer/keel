@@ -494,11 +494,12 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .task-card > .task[data-swiping] + * { border-top-left-radius: var(--r-card); border-top-right-radius: var(--r-card); }
 .task-card > .task[data-swiping]:not(:first-child) { --swipe-top: 4px; }
 .task-card > .task[data-swiping]:not(:last-child) { --swipe-bottom: 4px; }
-.task-card > .task[data-swiping]:not(:only-child) > :is(.task-row, .swipe-under) {
+.task-card > .task[data-swiping]:not(:only-child) > .task-row {
   clip-path: inset(var(--swipe-top, 0px) 0 var(--swipe-bottom, 0px) round var(--r-card)); }
-/* The slot: it rounds the pill's outer end; the fill's own corners round the end by the row. */
-.swipe-under { position: absolute; top: 0; left: 0; right: 0; height: var(--swipe-h, 100%); overflow: hidden;
-  border-radius: var(--r-card); color: var(--swipe); }
+/* The slot: it rounds the pill's outer end; the fill's own corners round the end by the row.
+   A `clip-path`, since `overflow` clips to whole pixels and cut the fill's bottom corner flat. */
+.swipe-under { position: absolute; top: 0; left: 0; right: 0; height: var(--swipe-h, 100%); color: var(--swipe);
+  clip-path: inset(var(--swipe-top, 0px) 0 var(--swipe-bottom, 0px) round var(--r-card)); }
 .swipe-under.complete { --swipe: var(--due-today); }
 .swipe-under.postpone { --swipe: var(--p2-text); }
 /* Waits outside the slot, and moves in by the pill's width; long enough to fill it as a row leaves. */
