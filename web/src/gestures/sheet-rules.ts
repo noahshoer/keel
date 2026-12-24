@@ -24,7 +24,7 @@ const FLICK_SPEED = 0.5;
 const FLICK_MIN = 16;
 const STRONG_FLICK = 1.5;
 /** A touch on the sheet is a tap until it moves this far either way. */
-const DRAG_SLOP = 8;
+export const DRAG_SLOP = 8;
 /** A swipe back starts this close to the sheet's left edge... */
 export const EDGE_WIDTH = 24;
 /**
@@ -330,6 +330,50 @@ export function rowSwipes(x: number, width: number): boolean {
   return width > NARROW_MAX || (!atEdge(x) && x < width - EDGE_WIDTH);
 }
 
+/** How much further than `ROW_COMMIT` a row can be pulled: it slows to a stop there. */
+export const ROW_SLACK = 48;
+
+/**
+ * Where a row sits once the finger has pulled it `px`: with the finger as far as
+ * the action needs, then slower and slower, never past `ROW_COMMIT + ROW_SLACK`.
+ * It leaves the finger's pace gradually, so nothing jumps where the pull starts.
+ */
+export function rowReach(px: number): number {
+  const over = px - ROW_COMMIT;
+  return over <= 0 ? px : ROW_COMMIT + (ROW_SLACK * over) / (ROW_SLACK + over);
+}
+
+/** The gap kept between a swiped row and the pill that says what letting go does. */
+export const PILL_GAP = 8;
+/**
+ * The pill fades in between these widths: narrower than its two rounded ends, it would be a pointed sliver.
+ */
+const PILL_FROM = 40;
+const PILL_WHOLE = 52;
+/** The pill's mark starts to show once its word fits (the row this far across), and is all there at `ROW_COMMIT`. */
+const MARK_FROM = 72;
+
+/**
+ * The pill beside a row that sits `x` px aside: how wide it is (`width`) and
+ * how much of it shows (`tint`, 0 to 1), how far its mark is from the slot's edge (`mark`: the pill's middle, though it stays put
+ * as a completed row leaves) and how much of the mark shows (`shown`, 0 to 1).
+ */
+export function rowPill(x: number): {
+  width: number;
+  tint: number;
+  mark: number;
+  shown: number;
+} {
+  const width = Math.max(0, x - PILL_GAP);
+  const part = (at: number, from: number, to: number) => Math.min(1, Math.max(0, (at - from) / (to - from)));
+  return {
+    width,
+    tint: part(width, PILL_FROM, PILL_WHOLE),
+    mark: Math.min(width, ROW_COMMIT + ROW_SLACK - PILL_GAP) / 2,
+    shown: part(x, MARK_FROM, ROW_COMMIT),
+  };
+}
+
 /** Whether a row dragged `px` across is far enough to do its action when let go. */
 export function rowArmed(px: number): boolean {
   return px >= ROW_COMMIT;
@@ -342,6 +386,18 @@ export function rowArmed(px: number): boolean {
  */
 export function rowCommits(px: number, speed: number): boolean {
   return rowArmed(px) && speed > -FLICK_SPEED;
+}
+
+/** The curve a completed row leaves on: its first moment covers ground at `AWAY_SLOPE` times its average pace. */
+export const AWAY_EASE = "cubic-bezier(.25,.5,.5,1)";
+const AWAY_SLOPE = 2;
+const AWAY_MIN_MS = 160;
+const AWAY_MAX_MS = 280;
+
+/** How long a completed row takes to slide the `left` px off, so it leaves the finger at the finger's `speed` (px per ms). */
+export function awayMs(left: number, speed: number): number {
+  const ms = speed > 0 ? (AWAY_SLOPE * left) / speed : AWAY_MAX_MS;
+  return Math.round(Math.min(AWAY_MAX_MS, Math.max(AWAY_MIN_MS, ms)));
 }
 
 /** The Undo message, let go this far from its place, goes... */

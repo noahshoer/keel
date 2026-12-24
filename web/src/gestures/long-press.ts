@@ -8,10 +8,10 @@
 // opens the row, as on desktop; hover reveals are mouse-only (app.css).
 
 import { haptic } from "../shell/haptics";
+import { DRAG_SLOP } from "./sheet-rules";
 
 /** How long a finger holds still on a row before it is a long press (ms). */
 export const HOLD_MS = 500;
-const SLOP = 10;
 const ROWS = ".task-row, .nav-item, .section-row, .tv-sub";
 const ACTIONS = ".task-actions, .row-menu";
 
@@ -73,7 +73,8 @@ export function installLongPress(doc: Document): () => void {
   const onMove = (ev: TouchEvent) => {
     const t = ev.touches[0];
     if (timer === null || !origin || !t) return;
-    if (Math.abs(t.clientX - origin.x) > SLOP || Math.abs(t.clientY - origin.y) > SLOP) stop();
+    // Where a pan starts, so a slow swipe isn't taken for a hold once the row is moving.
+    if (Math.max(Math.abs(t.clientX - origin.x), Math.abs(t.clientY - origin.y)) >= DRAG_SLOP) stop();
   };
   const onClick = (ev: MouseEvent) => {
     if (pressedAt && Date.now() - pressedAt < 700 && !closest(ev.target, ACTIONS)) {
