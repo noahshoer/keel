@@ -488,20 +488,28 @@ button, .chip, .nav-item, .icon-btn, .btn, .check, .add-row, .view-toggle, .labe
 .task-card:has(> .task[data-swiping]) { background: none; }
 .task-card:has(> .task[data-swiping]) > :not([data-swiping]), .task[data-swiping] > .streak-panel { background: var(--bg); }
 .task-card > .task[data-swiping], .task-card > .task[data-swiping] + * { border-top-color: transparent; }
+/* In a card with other rows, the ones next to it round their corners toward it, and a sliver is taken
+   off it and its pill on those sides, so the rows read as separate cards. */
+.task-card > :has(+ .task[data-swiping]) { border-bottom-left-radius: var(--r-card); border-bottom-right-radius: var(--r-card); }
+.task-card > .task[data-swiping] + * { border-top-left-radius: var(--r-card); border-top-right-radius: var(--r-card); }
+.task-card > .task[data-swiping]:not(:first-child) { --swipe-top: 4px; }
+.task-card > .task[data-swiping]:not(:last-child) { --swipe-bottom: 4px; }
+.task-card > .task[data-swiping]:not(:only-child) > :is(.task-row, .swipe-under) {
+  clip-path: inset(var(--swipe-top, 0px) 0 var(--swipe-bottom, 0px) round var(--r-card)); }
 /* The slot: it rounds the pill's outer end; the fill's own corners round the end by the row. */
 .swipe-under { position: absolute; top: 0; left: 0; right: 0; height: var(--swipe-h, 100%); overflow: hidden;
   border-radius: var(--r-card); color: var(--swipe); }
 .swipe-under.complete { --swipe: var(--due-today); }
 .swipe-under.postpone { --swipe: var(--p2-text); }
 /* Waits outside the slot, and moves in by the pill's width; long enough to fill it as a row leaves. */
-.swipe-fill { position: absolute; top: 0; bottom: 0; width: 200vw; border-radius: var(--r-card); overflow: hidden;
-  background: color-mix(in srgb, var(--swipe) 16%, var(--page-bg, var(--page))); will-change: transform; }
+.swipe-fill { position: absolute; top: var(--swipe-top, 0px); bottom: var(--swipe-bottom, 0px); width: 200vw; border-radius: var(--r-card); overflow: hidden;
+  background: color-mix(in srgb, var(--swipe) 16%, var(--page-bg, var(--page))); opacity: 0; will-change: transform, opacity; }
 .swipe-under.complete .swipe-fill { right: 100%; }
 .swipe-under.postpone .swipe-fill { left: 100%; }
 .swipe-fill::before { content: ''; position: absolute; inset: 0; background: var(--swipe); opacity: 0;
   will-change: opacity; transition: opacity .12s ease; }
 /* Its middle is on the slot's edge until it's moved to the pill's. */
-.swipe-mark { position: absolute; top: 0; bottom: 0; width: 88px; display: flex; flex-direction: column;
+.swipe-mark { position: absolute; top: var(--swipe-top, 0px); bottom: var(--swipe-bottom, 0px); width: 88px; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 1px; font-size: min(13rem / 17, 15px); line-height: calc(16 / 13);
   font-weight: 600; white-space: nowrap; opacity: 0; will-change: transform, opacity; }
 .swipe-under.complete .swipe-mark { left: -44px; }

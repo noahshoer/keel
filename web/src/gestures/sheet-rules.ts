@@ -345,20 +345,32 @@ export function rowReach(px: number): number {
 
 /** The gap kept between a swiped row and the pill that says what letting go does. */
 export const PILL_GAP = 8;
-/** The pill's mark starts to show once the row is this far across, and is all there at `ROW_COMMIT`. */
-const MARK_FROM = 52;
+/**
+ * The pill fades in between these widths: narrower than its two rounded ends, it would be a pointed sliver.
+ */
+const PILL_FROM = 12;
+const PILL_WHOLE = 40;
+/** The pill's mark starts to show once its word fits (the row this far across), and is all there at `ROW_COMMIT`. */
+const MARK_FROM = 72;
 
 /**
- * The pill beside a row that sits `x` px aside: how wide it is (`width`), how far
- * its mark is from the slot's edge (`mark`: the pill's middle, though it stays put
+ * The pill beside a row that sits `x` px aside: how wide it is (`width`) and
+ * how much of it shows (`tint`, 0 to 1), how far its mark is from the slot's edge (`mark`: the pill's middle, though it stays put
  * as a completed row leaves) and how much of the mark shows (`shown`, 0 to 1).
  */
-export function rowPill(x: number): { width: number; mark: number; shown: number } {
+export function rowPill(x: number): {
+  width: number;
+  tint: number;
+  mark: number;
+  shown: number;
+} {
   const width = Math.max(0, x - PILL_GAP);
+  const part = (at: number, from: number, to: number) => Math.min(1, Math.max(0, (at - from) / (to - from)));
   return {
     width,
+    tint: part(width, PILL_FROM, PILL_WHOLE),
     mark: Math.min(width, ROW_COMMIT + ROW_SLACK - PILL_GAP) / 2,
-    shown: Math.min(1, Math.max(0, (x - MARK_FROM) / (ROW_COMMIT - MARK_FROM))),
+    shown: part(x, MARK_FROM, ROW_COMMIT),
   };
 }
 

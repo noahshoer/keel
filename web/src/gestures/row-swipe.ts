@@ -42,14 +42,15 @@ const pillOf = (task: HTMLElement) => ({
  */
 function moveRow(task: HTMLElement, row: HTMLElement, x: number, ms = 0, ease = EASE): void {
   const { fill, mark } = pillOf(task);
-  const { width, mark: middle, shown } = rowPill(Math.abs(x));
+  const { width, tint, mark: middle, shown } = rowPill(Math.abs(x));
   const move = ms > 0 ? `transform ${ms}ms ${ease}` : "";
   const dir = Math.sign(x);
   row.style.transition = move;
   row.style.transform = `translateX(${x}px)`;
   if (!fill || !mark) return;
-  fill.style.transition = move;
+  fill.style.transition = move && `${move}, opacity ${ms}ms ${ease}`;
   fill.style.transform = `translateX(${width * dir}px)`;
+  fill.style.opacity = `${tint}`;
   mark.style.transition = move && `${move}, opacity ${ms / 2}ms`;
   mark.style.transform = `translateX(${middle * dir}px)`;
   mark.style.opacity = `${shown}`;
@@ -105,8 +106,9 @@ export function installRowSwipe(doc: Document): () => void {
         onStart: () => {
           // Taken again while it was still springing back.
           if (settling.has(task)) settle(task);
-          away = ctx.width - row.getBoundingClientRect().left;
-          task.style.setProperty("--swipe-h", `${row.offsetHeight}px`);
+          const { left, height } = row.getBoundingClientRect();
+          away = ctx.width - left;
+          task.style.setProperty("--swipe-h", `${height}px`);
           task.dataset["swiping"] = "";
           task.dispatchEvent(new CustomEvent(ROW_SWIPE, { detail: action }));
         },
