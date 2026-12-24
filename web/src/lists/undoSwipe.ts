@@ -35,7 +35,10 @@ export function installUndoSwipe(
         dir,
         range,
         commits: (progress, speed) => toastGoes(progress * range, speed),
-        onStart: () => onHold(true),
+        onStart: () => {
+          card.dataset["pressed"] = "card";
+          onHold(true);
+        },
         onMove: (progress) => place(progress * range, 0),
         onEnd: (commit) => {
           const still = prefersReducedMotion(win);
@@ -53,9 +56,28 @@ export function installUndoSwipe(
         },
       };
     });
+  // What's under the finger is tinted (`app.css`): the card or its Undo button,
+  // and the card once it's a drag. `:active` alone may not last through one.
+  const cardAt = (ev: Event) =>
+    ev.target instanceof Element ? ev.target.closest<HTMLElement>(".undo-toast") : null;
+  const press = (ev: Event) => {
+    const card = cardAt(ev);
+    if (!card) return;
+    card.dataset["pressed"] = (ev.target as Element).closest(".undo-btn") ? "undo" : "card";
+  };
+  const release = (ev: Event) => {
+    const card = cardAt(ev);
+    if (card) delete card.dataset["pressed"];
+  };
+  doc.addEventListener("touchstart", press, { passive: true });
+  doc.addEventListener("touchend", release);
+  doc.addEventListener("touchcancel", release);
   const stops = [pan("x", -1), pan("x", 1), pan("y", 1)];
   return () => {
     for (const stop of stops) stop();
+    doc.removeEventListener("touchstart", press);
+    doc.removeEventListener("touchend", release);
+    doc.removeEventListener("touchcancel", release);
     clearTimeout(leaving);
   };
 }
