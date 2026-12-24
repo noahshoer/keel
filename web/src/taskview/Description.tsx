@@ -1,14 +1,15 @@
-// The task view's description: formatted while it's read, the text as typed
-// while it's edited. The field is always there, out of sight under the
-// formatted text, so Tab and VoiceOver reach it and a tap can focus it at once
-// (iOS raises the keyboard only for a focus inside the tap). A description
-// without formatting is just the field.
-import { useEffect, useMemo, useRef, useState } from "react";
+// The task view's description: a rich text field (`RichText`), so it reads the
+// same edited or not. With a link in it, it's drawn formatted over the field
+// until it's tapped: there the link opens, and in the field it's as typed. The
+// field stays underneath, out of sight, so Tab and VoiceOver reach it and a tap
+// can focus it at once (iOS raises the keyboard only for a focus inside the tap).
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { readMarkdown } from "../core";
+import { markdownForEditing, readMarkdown } from "../core";
 import { MarkdownText } from "../markdown/MarkdownText";
-import { sourceAt } from "../markdown/sourceAt";
-import { GrowingText } from "./GrowingText";
+import { RichText } from "../markdown/RichText";
+import { placeCaret } from "../markdown/richDom";
+import { editingPoint, sourceAt } from "../markdown/sourceAt";
 
 export function Description({
   value,
@@ -17,14 +18,20 @@ export function Description({
   onCommit,
 }: {
   value: string;
+  /** Focus on mount. A tap that opens the field renders it in `flushSync`, so this lands inside the tap and iOS raises the keyboard. */
   autoFocus: boolean;
   onInput: (text: string) => void;
   onCommit: () => void;
 }) {
-  const field = useRef<HTMLTextAreaElement>(null);
+  const field = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const markdown = useMemo(() => readMarkdown(value), [value]);
-  const reading = !editing && markdown.formatted;
+  const reading = !editing && markdown.lines.some((l) => l.runs.some((r) => r.link !== null));
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: focuses once, when the field appears.
+  useLayoutEffect(() => {
+    if (autoFocus) field.current?.focus();
+  }, []);
 
   // Whether a finger or the mouse button is down.
   const pressed = useRef(false);
@@ -69,10 +76,12 @@ export function Description({
   };
 
   const edit = (x: number, y: number) => {
-    const caret = sourceAt(x, y) ?? value.length;
+    const caret = editingPoint(markdownForEditing(value), sourceAt(x, y) ?? value.length);
     flushSync(() => setEditing(true));
-    field.current?.focus();
-    field.current?.setSelectionRange(caret, caret);
+    const root = field.current;
+    if (root === null) return;
+    root.focus();
+    placeCaret(root, caret);
   };
 
   return (
@@ -101,15 +110,13 @@ export function Description({
           <MarkdownText markdown={markdown} />
         </div>
       ) : null}
-      <GrowingText
+      <RichText
         className="tv-desc"
         value={value}
         placeholder="Description"
-        multiline
-        autoFocus={autoFocus}
         fieldRef={field}
         onInput={onInput}
-        onCommit={onCommit}
+        onBlur={onCommit}
       />
     </div>
   );

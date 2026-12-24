@@ -25,7 +25,11 @@ export function holdPage(): () => void {
 export function holdWhileFieldFocused(el: HTMLElement): () => void {
   let release: (() => void) | null = null;
   const onIn = (e: FocusEvent) => {
-    if (release === null && e.target instanceof HTMLElement && e.target.matches("input, textarea"))
+    if (
+      release === null &&
+      e.target instanceof HTMLElement &&
+      e.target.matches("input, textarea, [contenteditable]")
+    )
       release = holdPage();
   };
   const onOut = (e: FocusEvent) => {

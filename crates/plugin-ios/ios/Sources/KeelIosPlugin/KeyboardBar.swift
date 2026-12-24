@@ -24,6 +24,7 @@ enum KeyboardBar {
     let none: @convention(block) (AnyObject) -> UIView? = { _ in nil }
     let types = class_getInstanceMethod(UIResponder.self, selector).flatMap(method_getTypeEncoding)
     class_addMethod(sub, selector, imp_implementationWithBlock(none), types)
+    FormatMenu.trim(sub, over: base)
     objc_registerClassPair(sub)
     object_setClass(content, sub)
     Diag.log("KB bar: hidden")

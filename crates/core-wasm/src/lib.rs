@@ -18,7 +18,7 @@ use keel_core::filter;
 use keel_core::ids::Id;
 use keel_core::import::todoist::ImportSummary;
 use keel_core::lists::{self, DeleteTarget};
-use keel_core::markdown;
+use keel_core::markdown::{self, MarkdownLine};
 use keel_core::model::{Label, Project, Reminder, Section, Task};
 use keel_core::page::{self, PageInput};
 use keel_core::postpone;
@@ -656,6 +656,31 @@ pub fn title_suggestions(
 #[wasm_bindgen(js_name = readMarkdown, unchecked_return_type = "import('../../bindings').Markdown")]
 pub fn read_markdown(description: &str) -> Result<JsValue, JsError> {
     output(&markdown::read(description))
+}
+
+/// `markdown::read_for_editing`: a description's lines for its field.
+#[wasm_bindgen(js_name = markdownForEditing, unchecked_return_type = "import('../../bindings').MarkdownLine[]")]
+pub fn markdown_for_editing(description: &str) -> Result<JsValue, JsError> {
+    output(&markdown::read_for_editing(description))
+}
+
+/// `markdown::write`: the description the edited lines are stored as.
+#[wasm_bindgen(js_name = writeMarkdown)]
+pub fn write_markdown(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').MarkdownLine[]")]
+    lines: JsValue,
+) -> Result<String, JsError> {
+    let lines: Vec<MarkdownLine> = input("lines", lines)?;
+    Ok(markdown::write(&lines))
+}
+
+/// `markdown::typed_marks`: the line once its typed marks are read, or `null`.
+#[wasm_bindgen(js_name = typedMarks, unchecked_return_type = "import('../../bindings').MarkdownLine | null")]
+pub fn typed_marks(
+    #[wasm_bindgen(unchecked_param_type = "import('../../bindings').MarkdownLine")] line: JsValue,
+) -> Result<JsValue, JsError> {
+    let line: MarkdownLine = input("line", line)?;
+    output(&markdown::typed_marks(&line))
 }
 
 /// `filter::read`: a filter query cut into segments, with its problem and fix.

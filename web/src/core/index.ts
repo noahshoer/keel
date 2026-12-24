@@ -64,6 +64,7 @@ export {
   locationChoices,
   locationPick,
   locationText,
+  markdownForEditing,
   monthFirstWeeks,
   monthNames,
   monthView,
@@ -94,6 +95,7 @@ export {
   timeLabel,
   titleSuggestions,
   toggleLabel,
+  typedMarks,
   typedTime,
   unhighlightAt,
   upcomingTasks,
@@ -104,6 +106,7 @@ export {
   withProject,
   withStoredPlain,
   withTitle,
+  writeMarkdown,
   yearChoices,
 } from "./pkg/keel_core_wasm.js";
 
