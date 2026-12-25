@@ -4,7 +4,7 @@
 //! (`UnderPage.swift`), holding the page still under the task view
 //! (`PageScroll.swift`), vibrations (`Haptics.swift`), opening Keel's page in iOS Settings
 //! (`openAppSettings` in `KeelIosPlugin.swift`), opening a description's link
-//! (`openLink`, same file), and the simulator-check script runner
+//! (`openLink`, same file), the Today widget's file (`Widget.swift`), and the simulator-check script runner
 //! (`Script.swift`, `KEEL_SCRIPT`). It draws no views. The Liquid Glass
 //! controls are a separate, parked plugin (`tauri-plugin-glass`) that only a
 //! build with the `glass` feature loads. On other platforms this plugin does nothing.
@@ -123,6 +123,31 @@ pub fn open_app_settings<R: Runtime>(_app: &tauri::AppHandle<R>) -> Result<(), S
         use tauri::Manager;
         if let Some(h) = _app.try_state::<IosHandle<R>>() {
             h.0.run_mobile_plugin::<()>("openAppSettings", ())
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "ios")]
+#[derive(serde::Serialize)]
+struct WidgetArgs {
+    json: String,
+}
+
+/// Saves what the Today widget shows where the widget can read it, and redraws
+/// it if that changed. iOS only; a no-op elsewhere. Call it from an async
+/// command: it waits for Swift.
+pub fn save_widget<R: Runtime>(
+    _app: &tauri::AppHandle<R>,
+    _days: &impl serde::Serialize,
+) -> Result<(), String> {
+    #[cfg(target_os = "ios")]
+    {
+        use tauri::Manager;
+        if let Some(h) = _app.try_state::<IosHandle<R>>() {
+            let json = serde_json::to_string(_days).map_err(|e| e.to_string())?;
+            h.0.run_mobile_plugin::<()>("saveWidget", WidgetArgs { json })
                 .map_err(|e| e.to_string())?;
         }
     }

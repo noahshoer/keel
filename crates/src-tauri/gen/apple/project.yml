@@ -58,6 +58,8 @@ targets:
         CFBundleVersion: "0.1.0"
     entitlements:
       path: keel_iOS/keel_iOS.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.nshoe.keel]
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full
@@ -74,6 +76,7 @@ targets:
         EXCLUDED_ARCHS[sdk=iphoneos*]: x86_64
       groups: [app]
     dependencies:
+      - target: KeelWidget
       - framework: libapp.a
         embed: false
       - sdk: AppIntents.framework
@@ -92,3 +95,28 @@ targets:
         outputFiles:
           - $(SRCROOT)/Externals/x86_64/${CONFIGURATION}/libapp.a
           - $(SRCROOT)/Externals/arm64/${CONFIGURATION}/libapp.a
+  # The Today widget. Its name must not contain "_iOS": tauri-cli writes the
+  # app's bundle id into the first target whose name does.
+  KeelWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KeelWidget
+    info:
+      path: KeelWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Keel
+        CFBundleShortVersionString: 0.1.0
+        CFBundleVersion: "0.1.0"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: KeelWidget/KeelWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.nshoe.keel]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nshoe.keel.widget
+        DEVELOPMENT_TEAM: SMD3LL6NFU
+        ARCHS: [arm64]
+        VALID_ARCHS: arm64

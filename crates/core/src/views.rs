@@ -570,6 +570,23 @@ pub fn due_date_of(task: &Task) -> Option<NaiveDate> {
     task.due.as_ref().and_then(|d| parse_ymd_prefix(&d.date))
 }
 
+/// The open tasks whose date `keep` accepts, by date and then priority (high
+/// first): the order Today and Upcoming list them in.
+pub fn open_by_date(tasks: Vec<Task>, keep: impl Fn(NaiveDate) -> bool) -> Vec<Task> {
+    let mut dated: Vec<(NaiveDate, Task)> = tasks
+        .into_iter()
+        .filter(|t| !t.checked)
+        .filter_map(|t| due_date_of(&t).map(|d| (d, t)))
+        .filter(|(d, _)| keep(*d))
+        .collect();
+    dated.sort_by(|(da, a), (db, b)| {
+        da.cmp(db)
+            .then(b.priority.to_api().cmp(&a.priority.to_api()))
+            .then(a.child_order.cmp(&b.child_order))
+    });
+    dated.into_iter().map(|(_, t)| t).collect()
+}
+
 /// Whether the task has an occurrence `d` with `from <= d < to`. Its next date
 /// always counts (even when moved off the rule); a repeating task then also
 /// occurs on every later date the rule contains, up to its end (inclusive).

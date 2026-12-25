@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A11D7A5C0000000000000014 /* KeelWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000010 /* KeelWidget.swift */; };
+		A11D7A5C0000000000000015 /* KeelWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000013 /* KeelWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A11D7A5C0000000000000002 /* AddTaskIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000001 /* AddTaskIntent.swift */; };
 		A11D7A5C0000000000000005 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000004 /* AppIntents.framework */; };
 		01B092AD2076761F1E392F41 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 6289DA92EE2620E21B2C29F9 /* libapp.a */; };
@@ -23,7 +25,35 @@
 		FC58647244682354AC68CB36 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 358E4BDB81D4D418D11885A5 /* QuartzCore.framework */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		A11D7A5C000000000000001A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 87509CF55568C95BDA0679DD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A11D7A5C0000000000000017;
+			remoteInfo = KeelWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A11D7A5C0000000000000019 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A11D7A5C0000000000000015 /* KeelWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		A11D7A5C0000000000000010 /* KeelWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeelWidget.swift; sourceTree = "<group>"; };
+		A11D7A5C0000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A11D7A5C0000000000000012 /* KeelWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KeelWidget.entitlements; sourceTree = "<group>"; };
+		A11D7A5C0000000000000013 /* KeelWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KeelWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A11D7A5C0000000000000001 /* AddTaskIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTaskIntent.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000003 /* Keel-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Keel-Bridging-Header.h"; sourceTree = "<group>"; };
 		A11D7A5C0000000000000004 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
@@ -68,6 +98,16 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		A11D7A5C0000000000000016 /* KeelWidget */ = {
+			isa = PBXGroup;
+			children = (
+				A11D7A5C0000000000000011 /* Info.plist */,
+				A11D7A5C0000000000000012 /* KeelWidget.entitlements */,
+				A11D7A5C0000000000000010 /* KeelWidget.swift */,
+			);
+			path = KeelWidget;
+			sourceTree = "<group>";
+		};
 		157ED5C6DB7054E651EA4307 /* src */ = {
 			isa = PBXGroup;
 			children = (
@@ -120,6 +160,7 @@
 				E0BEF32FEC98EB3DC116516A /* LaunchScreen.storyboard */,
 				CA3DD892FFC6A4239DF8F252 /* Externals */,
 				946969AE6F90010D22B84FF1 /* keel_iOS */,
+				A11D7A5C0000000000000016 /* KeelWidget */,
 				43D267F9421C220004DC3D40 /* Sources */,
 				157ED5C6DB7054E651EA4307 /* src */,
 				6EB0A767FD945C4EB09DB6B8 /* Frameworks */,
@@ -157,6 +198,7 @@
 			isa = PBXGroup;
 			children = (
 				C659936AD34E6A6D0A00D677 /* Keel.app */,
+				A11D7A5C0000000000000013 /* KeelWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -172,10 +214,12 @@
 				8727AD93892CD8904F451465 /* Sources */,
 				3746D1EE0950B1DA9971D516 /* Resources */,
 				20F6F9E52C1D3F3633E26D61 /* Frameworks */,
+				A11D7A5C0000000000000019 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A11D7A5C000000000000001B /* PBXTargetDependency */,
 			);
 			name = keel_iOS;
 			packageProductDependencies = (
@@ -183,6 +227,23 @@
 			productName = keel_iOS;
 			productReference = C659936AD34E6A6D0A00D677 /* Keel.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A11D7A5C0000000000000017 /* KeelWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A11D7A5C000000000000001C /* Build configuration list for PBXNativeTarget "KeelWidget" */;
+			buildPhases = (
+				A11D7A5C0000000000000018 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KeelWidget;
+			packageProductDependencies = (
+			);
+			productName = KeelWidget;
+			productReference = A11D7A5C0000000000000013 /* KeelWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -208,6 +269,7 @@
 			projectRoot = "";
 			targets = (
 				B4F4CD6EE58C7FFDF236A4D5 /* keel_iOS */,
+				A11D7A5C0000000000000017 /* KeelWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -259,7 +321,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A11D7A5C0000000000000018 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A11D7A5C0000000000000014 /* KeelWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A11D7A5C000000000000001B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A11D7A5C0000000000000017 /* KeelWidget */;
+			targetProxy = A11D7A5C000000000000001A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		090CC4707AC78D7D697522CB /* release */ = {
@@ -467,6 +545,52 @@
 			};
 			name = release;
 		};
+		A11D7A5C000000000000001D /* debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ARCHS = arm64;
+				CODE_SIGN_ENTITLEMENTS = KeelWidget/KeelWidget.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = "SMD3LL6NFU";
+				INFOPLIST_FILE = KeelWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.nshoe.keel.widget;
+				PRODUCT_NAME = KeelWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALID_ARCHS = arm64;
+			};
+			name = debug;
+		};
+		A11D7A5C000000000000001E /* release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ARCHS = arm64;
+				CODE_SIGN_ENTITLEMENTS = KeelWidget/KeelWidget.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = "SMD3LL6NFU";
+				INFOPLIST_FILE = KeelWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.nshoe.keel.widget;
+				PRODUCT_NAME = KeelWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALID_ARCHS = arm64;
+			};
+			name = release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -484,6 +608,15 @@
 			buildConfigurations = (
 				F5867EBE89306BE219D45677 /* debug */,
 				090CC4707AC78D7D697522CB /* release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = debug;
+		};
+		A11D7A5C000000000000001C /* Build configuration list for PBXNativeTarget "KeelWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A11D7A5C000000000000001D /* debug */,
+				A11D7A5C000000000000001E /* release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = debug;
