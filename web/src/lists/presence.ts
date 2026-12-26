@@ -4,12 +4,14 @@
 // - cards, rows and headings (`useSlides`, drawn by `SlideList`): one that
 //   arrives opens to its own height, and one that goes, for whatever reason
 //   (completed, deleted, moved, re-dated), stays in place, inert, while it closes.
+//   One that was just postponed zaps away as it does (postponed.ts).
 // Real heights change, not drawn positions, so rows can't overlap however many
 // come and go at once. A view's first render shows what it has without
 // animating; MainPane keys the list by view, so a switch starts over.
 import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { prefersReducedMotion } from "../shell/device";
 import { OFF_MS } from "./completion";
+import { justPostponed, wasPostponed } from "./postponed";
 
 /** How long a collapse or grow takes (`.presence` and `row-collapse` in app.css match it). */
 export const LEAVE_MS = 320;
@@ -17,6 +19,8 @@ export const LEAVE_MS = 320;
 export const SLIDE_EASE = "cubic-bezier(.4,0,.2,1)";
 /** How long something that went stays mounted: long enough for a row still switching off, too. */
 export const KEEP_MS = OFF_MS + 60;
+/** How far into a zap the gap starts closing; what else comes and goes with a postponed task waits as long. */
+const ZAP_HOLD_MS = OFF_MS - LEAVE_MS;
 
 type Presence = "out" | "entering" | "shown" | "leaving";
 type PresenceEvent = "show" | "hide" | "frame" | "done";
@@ -199,7 +203,9 @@ export function growIn(el: HTMLElement, reduced: boolean): Animation | undefined
     return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LEAVE_MS, easing: "ease" });
   }
   const { open, closed } = openAndClosed(el);
-  return el.animate([closed, open], { duration: LEAVE_MS, easing: SLIDE_EASE });
+  const timing = { duration: LEAVE_MS, easing: SLIDE_EASE };
+  if (!justPostponed()) return el.animate([closed, open], timing);
+  return el.animate([closed, open], { ...timing, delay: ZAP_HOLD_MS, fill: "backwards" });
 }
 
 /**
@@ -216,10 +222,15 @@ export function slideOut(el: HTMLElement, reduced: boolean): Animation | undefin
     });
   }
   const { open, closed } = openAndClosed(el);
-  return el.animate([open, closed], { duration: LEAVE_MS, easing: SLIDE_EASE, fill: "forwards" });
+  return el.animate([open, closed], {
+    duration: LEAVE_MS,
+    easing: SLIDE_EASE,
+    fill: "forwards",
+    delay: justPostponed() ? ZAP_HOLD_MS : 0,
+  });
 }
 
-/** Grows `ref`'s element in when it mounts `fresh`, and closes it once it's `leaving`. */
+/** Grows `ref`'s element in when it mounts `fresh`, and closes it (or zaps it, just postponed) once it's `leaving`. */
 export function useSlide(ref: React.RefObject<HTMLElement | null>, { fresh, leaving }: Slide): void {
   const first = useRef(fresh);
   useLayoutEffect(() => {
@@ -231,7 +242,13 @@ export function useSlide(ref: React.RefObject<HTMLElement | null>, { fresh, leav
   useLayoutEffect(() => {
     const el = ref.current;
     if (!leaving || el === null) return;
-    const close = slideOut(el, prefersReducedMotion());
+    const reduced = prefersReducedMotion();
+    if (!reduced && wasPostponed(el)) {
+      markCollapse(el);
+      el.dataset["zap"] = "";
+      return () => void delete el.dataset["zap"];
+    }
+    const close = slideOut(el, reduced);
     return () => close?.cancel();
   }, [ref, leaving]);
 }
