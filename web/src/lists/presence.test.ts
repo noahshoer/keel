@@ -188,7 +188,7 @@ it("app.css closes a switched-off row at the pace everything else does", () => {
   const s = (ms: number) => `${ms / 1000}s`.replace("0.", ".");
   expect(css).toContain(`--ease-slide: ${SLIDE_EASE};`);
   const delay = s(OFF_MS - LEAVE_MS);
-  expect(css.split(`row-collapse ${s(LEAVE_MS)} var(--ease-slide) ${delay} forwards`)).toHaveLength(3);
+  expect(css.split(`row-collapse ${s(LEAVE_MS)} var(--ease-slide) ${delay} forwards`)).toHaveLength(4);
   expect(css).toContain(`sub-collapse ${s(LEAVE_MS)} var(--ease-slide) ${delay} forwards`);
   expect(css).toContain(`grid-template-rows ${s(LEAVE_MS)} var(--ease-slide)`);
 });
