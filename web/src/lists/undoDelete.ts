@@ -6,6 +6,7 @@ import type { ApplyResult, Deleted, EditorValues, Postponed, Task } from "../bin
 import { localToday } from "../clock";
 import { saveEdit } from "../editor/save";
 import { deleteTask, restoreTasks, undoPostpone } from "../ipc/actions";
+import { forgetPostponed } from "./postponed";
 
 /** How long the message stays, in ms (it waits while pointed at or focused). */
 export const UNDO_MS = 4000;
@@ -83,6 +84,7 @@ export async function undoLast(): Promise<void> {
   const item = current;
   if (item === null) return;
   set(null);
+  forgetPostponed();
   try {
     if (item.kind === "deleted") await restoreTasks(item.deleted);
     else await undoPostpone(item.postponed);

@@ -4,6 +4,7 @@
 import type { EditorValues, Id, Label, Postponed, Project, Recurrence, Section } from "../bindings";
 import { addPlan, editPlan, reminderActions, taskWithProject } from "../core";
 import { addLabel, addProjectGetId, dispatchAction, setStreak } from "../ipc/actions";
+import { markPostponed } from "../lists/postponed";
 
 /** Sends each action, ignoring failures (reminders and labels are best effort). */
 async function bestEffort(sends: Array<() => Promise<unknown>>): Promise<void> {
@@ -54,5 +55,8 @@ export async function saveEdit(
   const plan = editPlan(id, before, after, existing, today);
   if (plan.moved !== null) await dispatchAction(plan.moved);
   await bestEffort(plan.reminders.map((a) => () => dispatchAction(a)));
-  return plan.update === null ? null : (await dispatchAction(plan.update)).postponed;
+  if (plan.update === null) return null;
+  const { postponed } = await dispatchAction(plan.update);
+  if (postponed !== null) markPostponed(id);
+  return postponed;
 }
