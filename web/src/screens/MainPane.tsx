@@ -79,6 +79,8 @@ export function MainPane({
   holdName,
   motion,
   swap,
+  addNow,
+  onAddOpened,
   onChanged,
   children,
 }: {
@@ -101,6 +103,9 @@ export function MainPane({
   motion: Motion;
   /** Bumped when a different view lands; alternates the fade-in. */
   swap: number;
+  /** Opens the page's add card without a tap; `onAddOpened` says it did. */
+  addNow: boolean;
+  onAddOpened: () => void;
   onChanged: () => void;
   /** The Search pane in the Search view, Browse's page in the Browse view. */
   children?: React.ReactNode;
@@ -240,6 +245,8 @@ export function MainPane({
     <AddTask
       key={`add-${viewKey(view)}`}
       main
+      openNow={addNow}
+      onOpened={onAddOpened}
       defaults={blankValues(
         projectId ?? loaded.inbox.id,
         null,

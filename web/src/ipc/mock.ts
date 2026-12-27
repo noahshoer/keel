@@ -14,6 +14,7 @@ import type {
   DueEdit,
   Filter,
   Label,
+  OpenRequest,
   PlacedArrangement,
   Postponed,
   Project,
@@ -37,6 +38,7 @@ function fresh() {
     diag: false,
     pageScrollHeld: false,
     haptics: [] as string[],
+    openRequest: null as OpenRequest | null,
     appSettingsOpened: 0,
     linksOpened: [] as string[],
     nextId: 1,
@@ -58,6 +60,11 @@ export function mockLinksOpened(): string[] {
 /** Whether the page's scroll is held (`hold_page_scroll`), for tests. */
 export function mockPageScrollHeld(): boolean {
   return state.pageScrollHeld;
+}
+
+/** What a widget asks Keel to open, for tests; `take_open_request` hands it over once. */
+export function mockOpenRequest(request: OpenRequest): void {
+  state.openRequest = request;
 }
 
 /** The vibrations played (`haptic`), oldest first, for tests. */
@@ -435,6 +442,11 @@ const handlers: Handlers = {
   open_link: async ({ url }) => {
     state.linksOpened.push(url);
     return null;
+  },
+  take_open_request: async () => {
+    const request = state.openRequest;
+    state.openRequest = null;
+    return request;
   },
   haptic: async ({ kind }) => {
     state.haptics.push(kind);

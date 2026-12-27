@@ -1,4 +1,4 @@
-//! What the Today widget shows, today and on the days after.
+//! What the widgets show, today and on the days after, and completing from one.
 
 mod common;
 
@@ -6,7 +6,7 @@ use common::{d, Fx, NewTask};
 use keel_core::commands::Action;
 use keel_core::model::{Due, Priority};
 use keel_core::recurrence::Recurrence;
-use keel_core::widget::{WidgetDay, ROWS};
+use keel_core::widget::{PageGroup, WidgetDay, WidgetPage, ROWS};
 
 /// Wednesday.
 fn fx() -> Fx {
@@ -17,8 +17,18 @@ fn on(date: &str) -> Option<Due> {
     Some(Due::new(date, date))
 }
 
+fn pages(fx: &Fx) -> Vec<WidgetPage> {
+    fx.svc.widget_pages_at(fx.today).unwrap().pages
+}
+
+/// The page called `name`, on each day.
+fn page(fx: &Fx, name: &str) -> Vec<WidgetDay> {
+    let page = pages(fx).into_iter().find(|p| p.name == name);
+    page.unwrap_or_else(|| panic!("no page {name}")).days
+}
+
 fn days(fx: &Fx) -> Vec<WidgetDay> {
-    fx.svc.widget_days_at(fx.today).unwrap().days
+    page(fx, "Today")
 }
 
 fn titles(day: &WidgetDay) -> Vec<&str> {
@@ -136,4 +146,126 @@ fn a_long_day_lists_the_first_tasks_and_counts_all() {
     }
     let today = &days(&fx)[0];
     assert_eq!((today.tasks.len(), today.count), (ROWS, ROWS + 3));
+}
+
+#[test]
+fn every_page_is_offered_in_the_sidebars_order() {
+    let mut fx = fx();
+    let home = fx
+        .run(Action::ProjectAdd {
+            name: "Home".into(),
+        })
+        .id_mapping["t"]
+        .clone();
+    fx.run(Action::LabelAdd {
+        name: "errand".into(),
+    });
+    fx.run(Action::FilterAdd {
+        name: "Urgent".into(),
+        query: "p1".into(),
+    });
+    let pages = pages(&fx);
+    let listed: Vec<_> = pages.iter().map(|p| (p.name.as_str(), p.group)).collect();
+    assert_eq!(
+        listed,
+        [
+            ("Today", PageGroup::Main),
+            ("Upcoming", PageGroup::Main),
+            ("Inbox", PageGroup::Main),
+            ("Home", PageGroup::Project),
+            ("errand", PageGroup::Label),
+            ("Urgent", PageGroup::Filter),
+        ]
+    );
+    assert_eq!(pages[3].id, format!("project:{home}"));
+    let inboxes: Vec<_> = pages.iter().filter(|p| p.inbox).map(|p| &p.name).collect();
+    assert_eq!(inboxes, ["Inbox"]);
+}
+
+#[test]
+fn a_project_page_lists_its_open_tasks_with_their_dates() {
+    let mut fx = fx();
+    let home = fx
+        .run(Action::ProjectAdd {
+            name: "Home".into(),
+        })
+        .id_mapping["t"]
+        .clone();
+    fx.add_task(NewTask::new("Elsewhere"));
+    fx.add_task(NewTask::new("Paint").due(on("2026-12-24")).project(&home));
+    fx.add_task(NewTask::new("Sweep").due(on("2026-12-23")).project(&home));
+    let day = &page(&fx, "Home")[0];
+    assert_eq!(titles(day), ["Paint", "Sweep"]);
+    assert_eq!(day.tasks[0].when.as_deref(), Some("Tomorrow"));
+    assert_eq!(day.tasks[1].when.as_deref(), Some("Today"));
+    assert_eq!(day.tasks[0].project, None);
+}
+
+#[test]
+fn label_and_filter_pages_list_what_matches() {
+    let mut fx = fx();
+    fx.run(Action::LabelAdd {
+        name: "errand".into(),
+    });
+    fx.run(Action::FilterAdd {
+        name: "Urgent".into(),
+        query: "p1, @errand".into(),
+    });
+    fx.run(Action::FilterAdd {
+        name: "Broken".into(),
+        query: "p1 &".into(),
+    });
+    fx.add_task(
+        NewTask::new("Post office")
+            .priority(Priority::P1)
+            .labels(&["errand"]),
+    );
+    fx.add_task(NewTask::new("Plain"));
+    assert_eq!(titles(&page(&fx, "errand")[0]), ["Post office"]);
+    // In both comma groups, listed once.
+    let urgent = &page(&fx, "Urgent")[0];
+    assert_eq!((titles(urgent), urgent.count), (vec!["Post office"], 1));
+    assert_eq!(page(&fx, "Broken")[0].count, 0);
+}
+
+#[test]
+fn upcoming_reaches_two_weeks() {
+    let mut fx = fx();
+    fx.add_task(NewTask::new("Late").due(on("2026-12-20")));
+    fx.add_task(NewTask::new("In").due(on("2027-01-05")));
+    fx.add_task(NewTask::new("Out").due(on("2027-01-06")));
+    let days = page(&fx, "Upcoming");
+    assert_eq!(titles(&days[0]), ["Late", "In"]);
+    assert_eq!(titles(&days[1]), ["Late", "In", "Out"]);
+}
+
+#[test]
+fn completing_twice_moves_a_repeating_task_once() {
+    let mut fx = fx();
+    let id = fx.add_task(
+        NewTask::new("Water")
+            .due(on("2026-12-23"))
+            .recurrence(Recurrence::Daily),
+    );
+    let shown = days(&fx)[0].tasks[0].due.clone();
+    let complete = |fx: &Fx| {
+        fx.svc
+            .complete_from_widget_at(&id, shown.as_deref(), fx.today)
+            .unwrap()
+    };
+    assert!(complete(&fx));
+    assert_eq!(fx.date(&id), "2026-12-24");
+    assert!(!complete(&fx));
+    assert_eq!(fx.date(&id), "2026-12-24");
+    assert_eq!(days(&fx)[0].count, 0);
+}
+
+#[test]
+fn completing_an_undated_task_once() {
+    let mut fx = fx();
+    let id = fx.add_task(NewTask::new("Someday"));
+    let complete = |fx: &Fx| fx.svc.complete_from_widget_at(&id, None, fx.today).unwrap();
+    assert!(complete(&fx));
+    assert!(fx.get(&id).checked);
+    assert!(!complete(&fx));
 }

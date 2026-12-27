@@ -39,7 +39,7 @@ fn exports_command_names() {
     json.push('\n');
     std::fs::write(bindings_dir().join("commands.json"), json).expect("write commands.json");
 
-    assert_eq!(names.len(), 34, "{names:?}");
+    assert_eq!(names.len(), 35, "{names:?}");
     for n in [
         "today_view",
         "dispatch",
@@ -107,6 +107,7 @@ mod ts {
     use keel_core::reminders::{PlannedReminder, ReminderSettings};
     use keel_core::search::SearchResults;
     use keel_core::views::CompletedList;
+    use keel_core::widget::OpenRequest;
     use keel_lib::args::*;
     use ts_rs::TS;
 
@@ -216,6 +217,7 @@ mod ts {
             haptic => HapticArgs => (),
             open_app_settings => NoArgs => (),
             open_link => OpenLinkArgs => (),
+            take_open_request => NoArgs => Option<OpenRequest>,
         );
         let mut covered: Vec<String> = commands.iter().map(|(c, _, _)| c.clone()).collect();
         covered.sort();

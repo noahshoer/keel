@@ -26,7 +26,7 @@ class LinkArgs: Decodable {
   let url: String
 }
 
-/// `json` is what the Today widget shows (`Widget`).
+/// `json` is what the widgets show (`Widget`).
 class WidgetArgs: Decodable {
   let json: String
 }
@@ -35,7 +35,7 @@ class WidgetArgs: Decodable {
 /// keyboard pace (`KeyboardPace`), the page's focus and the keyboard
 /// (`PageFocus`), the color past the page's end
 /// (`UnderPage`), holding the page still under the task
-/// view (`PageScroll`), vibrations (`Haptics`), the Today widget's file (`Widget`) and the simulator-check script runner
+/// view (`PageScroll`), vibrations (`Haptics`), the widgets' file (`Widget`) and the simulator-check script runner
 /// (`Script`). It draws nothing over the web view.
 class KeelIosPlugin: Plugin {
   public override func load(webview: WKWebView) {
@@ -78,7 +78,7 @@ class KeelIosPlugin: Plugin {
     }
   }
 
-  /// Saves what the Today widget shows (see `Widget`).
+  /// Saves what the widgets show (see `Widget`).
   @objc public func saveWidget(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(WidgetArgs.self)
     do {

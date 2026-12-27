@@ -10,3 +10,13 @@ char *_Nonnull keel_add_task(const char *_Nonnull text, bool *_Nonnull added);
 
 /// Frees a sentence from `keel_add_task`.
 void keel_free_text(char *_Nonnull text);
+
+/// Completes the task `id` from a widget that showed it with the date `due`
+/// (null for none), unless it has changed since. Returns once the widgets'
+/// file is rewritten. Waits for Keel to start, so never call it on the main
+/// thread.
+void keel_complete_task(const char *_Nonnull id, const char *_Nullable due);
+
+/// Shows a page, named by its key (`ViewPlace::key`), with the add card open
+/// if `add`. Doesn't wait: a page that isn't up yet opens there when it is.
+void keel_open_page(const char *_Nonnull key, bool add);

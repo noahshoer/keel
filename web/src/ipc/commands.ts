@@ -39,6 +39,7 @@ export const COMMAND_TYPES: { [K in CommandName]: true } = {
   search: true,
   set_diag_enabled: true,
   set_reminder_settings: true,
+  take_open_request: true,
   test_notification: true,
   today_view: true,
   upcoming_reminders: true,

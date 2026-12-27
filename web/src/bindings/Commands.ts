@@ -20,6 +20,7 @@ import type { ListSectionsArgs } from "./ListSectionsArgs";
 import type { ListTasksArgs } from "./ListTasksArgs";
 import type { NoArgs } from "./NoArgs";
 import type { OpenLinkArgs } from "./OpenLinkArgs";
+import type { OpenRequest } from "./OpenRequest";
 import type { PlacedArrangement } from "./PlacedArrangement";
 import type { PlannedReminder } from "./PlannedReminder";
 import type { Project } from "./Project";
@@ -69,4 +70,5 @@ export interface Commands {
   haptic: { args: HapticArgs; ret: null };
   open_app_settings: { args: NoArgs; ret: null };
   open_link: { args: OpenLinkArgs; ret: null };
+  take_open_request: { args: NoArgs; ret: OpenRequest | null };
 }

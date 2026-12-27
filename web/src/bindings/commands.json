@@ -29,6 +29,7 @@
   "search",
   "set_diag_enabled",
   "set_reminder_settings",
+  "take_open_request",
   "test_notification",
   "today_view",
   "upcoming_reminders",

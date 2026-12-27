@@ -18,6 +18,8 @@ export function AddTask({
   sections,
   labels,
   main = false,
+  openNow = false,
+  onOpened,
   onChanged,
 }: {
   /** What a new task starts with (the view's project, date or label). */
@@ -27,6 +29,9 @@ export function AddTask({
   labels: Label[];
   /** The view's own row (`view-add`), as opposed to a section's. */
   main?: boolean;
+  /** Opens the editor without a tap (the Add Task widget); `onOpened` says it did. */
+  openNow?: boolean;
+  onOpened?: (() => void) | undefined;
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,6 +50,14 @@ export function AddTask({
     flushSync(() => setOpen(true));
     title.current?.focus();
   };
+  // keel-ios lets a focus outside a tap raise the keyboard (PageFocus.swift).
+  useLayoutEffect(() => {
+    if (!openNow) return;
+    if (open) {
+      title.current?.focus();
+      onOpened?.();
+    } else setOpen(true);
+  }, [openNow, open, onOpened]);
   const rowClass = main ? "add-task-row view-add" : "add-task-row";
   if (!open) {
     return (

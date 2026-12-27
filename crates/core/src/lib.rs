@@ -40,7 +40,7 @@
 //!   remembered filter and sort
 //! - [`task_view`], [`editor`], [`settings`], [`calendar`] - the task view,
 //!   the task editor, Settings, and the date picker's calendar
-//! - [`widget`] - the days the iPhone's Today widget shows
+//! - [`widget`] - the pages the iPhone's widgets show
 //!
 //! **Planning and import**
 //! - [`reminders`] - which notifications should exist right now

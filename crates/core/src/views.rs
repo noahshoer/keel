@@ -570,6 +570,11 @@ pub fn due_date_of(task: &Task) -> Option<NaiveDate> {
     task.due.as_ref().and_then(|d| parse_ymd_prefix(&d.date))
 }
 
+/// Whether the task carries the label `name` (any case).
+pub fn has_label(task: &Task, name: &str) -> bool {
+    task.labels.iter().any(|l| l.eq_ignore_ascii_case(name))
+}
+
 /// The open tasks whose date `keep` accepts, by date and then priority (high
 /// first): the order Today and Upcoming list them in.
 pub fn open_by_date(tasks: Vec<Task>, keep: impl Fn(NaiveDate) -> bool) -> Vec<Task> {

@@ -161,7 +161,7 @@ async fn dispatch(
     let result = state.dispatch(args.cmd).map_err(|e| e.to_string())?;
     // Any change can move a due date: re-plan notifications.
     notifications::resync(&app);
-    widget::update(&app);
+    widget::update_soon(&app);
     Ok(result)
 }
 
@@ -180,7 +180,7 @@ async fn import_todoist_csv(
 ) -> Result<ImportSummary, String> {
     let summary = state.import_todoist_csv(&args.project_name, &args.text)?;
     notifications::resync(&app);
-    widget::update(&app);
+    widget::update_soon(&app);
     Ok(summary)
 }
 
@@ -352,7 +352,7 @@ pub fn run() {
             diag::init(app.handle(), &app.state::<AppService>(), &dir);
             app.manage(notifications::Reminders::default());
             notifications::resync(app.handle());
-            widget::update(app.handle());
+            widget::update_soon(app.handle());
             #[cfg(desktop)]
             notifications::start_ticker(app.handle().clone());
             #[cfg(target_os = "ios")]
@@ -393,7 +393,8 @@ pub fn run() {
             hold_page_scroll,
             haptic,
             open_app_settings,
-            open_link
+            open_link,
+            widget::take_open_request
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")

@@ -70,6 +70,7 @@ export type * from "./NewNames";
 export type * from "./NextOccurrence";
 export type * from "./NoArgs";
 export type * from "./OpenLinkArgs";
+export type * from "./OpenRequest";
 export type * from "./OrderLevel";
 export type * from "./PageCards";
 export type * from "./PageGroup";

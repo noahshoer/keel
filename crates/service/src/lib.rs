@@ -19,7 +19,7 @@ use keel_core::search::{self, SearchResults, SearchScope};
 use keel_core::spoken;
 use keel_core::streak;
 use keel_core::views::{self, CompletedList, CompletedRange};
-use keel_core::widget::{self, WidgetDays};
+use keel_core::widget::{self, WidgetPages};
 use keel_storage::SqliteRepo;
 
 const REMINDER_SETTINGS_KEY: &str = "reminders";
@@ -31,6 +31,23 @@ const DIAG_KEY: &str = "diag_enabled";
 /// Every `*_at` method takes an explicit `today` (or `now`) so tests are deterministic; the method without the suffix passes the local clock. Reads apply lazy streak-miss detection and reopen due sub-tasks, saving whatever that changes.
 pub struct AppService {
     repo: SqliteRepo,
+}
+
+/// Every project, section and label: what pages and filters read names from.
+struct Lists {
+    projects: Vec<Project>,
+    sections: Vec<Section>,
+    labels: Vec<Label>,
+}
+
+impl Lists {
+    fn names(&self) -> ArrangeNames<'_> {
+        ArrangeNames {
+            projects: &self.projects,
+            sections: &self.sections,
+            labels: &self.labels,
+        }
+    }
 }
 
 fn today() -> NaiveDate {
@@ -459,32 +476,64 @@ impl AppService {
         Ok(spoken::added_line(&task, &projects, today))
     }
 
-    /// What the Today widget shows on each of the next days, without saving
-    /// anything a later day would change. See [`keel_core::widget`].
-    pub fn widget_days(&self) -> Result<WidgetDays, RepoError> {
-        self.widget_days_at(today())
-    }
-
-    /// [`AppService::widget_days`] with an explicit `today`.
-    pub fn widget_days_at(&self, today: NaiveDate) -> Result<WidgetDays, RepoError> {
-        let all = self.all_tasks_at(today)?;
+    /// Every project, section and label.
+    fn lists(&self) -> Result<Lists, RepoError> {
         let projects = self.list_projects()?;
         let mut sections = Vec::new();
         for p in &projects {
             sections.extend(self.list_sections(p.id.as_str())?);
         }
-        let labels = self.list_labels()?;
-        let names = ArrangeNames {
-            projects: &projects,
-            sections: &sections,
-            labels: &labels,
-        };
-        Ok(widget::days_ahead(
-            &all,
-            &names,
+        Ok(Lists {
+            projects,
+            sections,
+            labels: self.list_labels()?,
+        })
+    }
+
+    /// What the widgets show: every page on each of the next days, without
+    /// saving anything a later day would change. See [`keel_core::widget`].
+    pub fn widget_pages(&self) -> Result<WidgetPages, RepoError> {
+        self.widget_pages_at(today())
+    }
+
+    /// [`AppService::widget_pages`] with an explicit `today`.
+    pub fn widget_pages_at(&self, today: NaiveDate) -> Result<WidgetPages, RepoError> {
+        Ok(widget::pages_ahead(
+            &self.all_tasks_at(today)?,
+            &self.lists()?.names(),
+            &self.list_filters()?,
             &self.list_arrangements()?,
             today,
         ))
+    }
+
+    /// Completes a task from a widget that showed it with the date `due`.
+    /// Returns whether it did: not when the task has changed since
+    /// ([`widget::can_complete`]).
+    pub fn complete_from_widget(&self, id: &Id, due: Option<&str>) -> Result<bool, RepoError> {
+        self.complete_from_widget_at(id, due, today())
+    }
+
+    /// [`AppService::complete_from_widget`] with an explicit `today`.
+    pub fn complete_from_widget_at(
+        &self,
+        id: &Id,
+        due: Option<&str>,
+        today: NaiveDate,
+    ) -> Result<bool, RepoError> {
+        let open = self
+            .all_tasks_at(today)?
+            .iter()
+            .any(|t| &t.id == id && widget::can_complete(t, due));
+        if open {
+            let cmd = Command {
+                uuid: Id::new().to_string(),
+                temp_id: None,
+                action: Action::TaskComplete { id: id.clone() },
+            };
+            self.dispatch_at(cmd, today)?;
+        }
+        Ok(open)
     }
 
     /// Every page's saved arrangement (pages without one are absent).
@@ -506,22 +555,9 @@ impl AppService {
 
     /// The names a filter can mention, plus the projects and sections they came from.
     fn filter_names(&self) -> Result<(FilterNames, Vec<Project>, Vec<Section>), RepoError> {
-        let projects = self.repo.list_projects()?;
-        let mut sections = Vec::new();
-        for p in &projects {
-            sections.extend(self.repo.list_sections(&p.id)?);
-        }
-        let names = FilterNames {
-            projects: projects.iter().map(|p| p.name.clone()).collect(),
-            sections: sections.iter().map(|s| s.name.clone()).collect(),
-            labels: self
-                .repo
-                .list_labels()?
-                .into_iter()
-                .map(|l| l.name)
-                .collect(),
-        };
-        Ok((names, projects, sections))
+        let lists = self.lists()?;
+        let names = FilterNames::of(&lists.names());
+        Ok((names, lists.projects, lists.sections))
     }
 
     /// Open tasks matching each comma group of a filter `query`. Fails with a backend error if the query doesn't parse; see [`AppService::check_filter`].
@@ -536,37 +572,9 @@ impl AppService {
         query: &str,
         today: NaiveDate,
     ) -> Result<Vec<FilterGroup>, RepoError> {
-        let (names, projects, sections) = self.filter_names()?;
-        let groups = filter::parse(query, today, &names)
-            .map_err(|e| RepoError::Backend(format!("Invalid filter: {e}")))?;
-        let ctx = FilterContext {
-            today,
-            projects: projects.into_iter().map(|p| (p.id, p.name)).collect(),
-            sections: sections.into_iter().map(|s| (s.id, s.name)).collect(),
-        };
-        let mut open = self.open_tasks(today)?;
-        open.sort_by(|a, b| {
-            let (da, db) = (views::due_date_of(a), views::due_date_of(b));
-            // Dated before undated, earlier first.
-            da.is_none()
-                .cmp(&db.is_none())
-                .then(da.cmp(&db))
-                .then(b.priority.to_api().cmp(&a.priority.to_api()))
-                .then(a.child_order.cmp(&b.child_order))
-        });
-        let texts = filter::group_texts(query);
-        Ok(groups
-            .iter()
-            .enumerate()
-            .map(|(i, expr)| FilterGroup {
-                query: texts.get(i).cloned().unwrap_or_default(),
-                tasks: open
-                    .iter()
-                    .filter(|t| filter::matches(expr, t, &ctx))
-                    .cloned()
-                    .collect(),
-            })
-            .collect())
+        let lists = self.lists()?;
+        filter::run(query, self.open_tasks(today)?, &lists.names(), today)
+            .map_err(|e| RepoError::Backend(format!("Invalid filter: {e}")))
     }
 
     /// A project's sections.
@@ -589,7 +597,7 @@ impl AppService {
         Ok(self
             .open_tasks(today)?
             .into_iter()
-            .filter(|t| t.labels.iter().any(|l| l.eq_ignore_ascii_case(name)))
+            .filter(|t| views::has_label(t, name))
             .collect())
     }
 

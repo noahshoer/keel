@@ -1,14 +1,14 @@
 import Foundation
 import WidgetKit
 
-/// Hands the Today widget what it shows, through a file in the folder the app
-/// and the widget share (the App Group). `KeelWidget.swift` in `gen/apple`
+/// Hands the widgets what they show, through a file in the folder the app and
+/// the widgets share (the App Group). `Pages.swift` in `gen/apple/KeelWidget`
 /// reads it; the group and file names there must match these.
 enum Widget {
   private static let group = "group.com.nshoe.keel"
-  private static let file = "today.json"
+  private static let file = "pages.json"
 
-  /// Saves the days and redraws the widget, unless nothing changed.
+  /// Saves the pages and redraws the widgets, unless nothing changed.
   static func save(_ json: String) throws {
     guard
       let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
