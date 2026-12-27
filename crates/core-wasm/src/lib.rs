@@ -969,14 +969,14 @@ pub fn moved_note(
     Ok(views::moved_note(&task))
 }
 
-/// `postpone::postponement`: where postponing the task puts it, and whether that costs its streak.
-#[wasm_bindgen(unchecked_return_type = "import('../../bindings').Postponement")]
-pub fn postponement(
+/// `postpone::next_occurrence`: where skipping the task's occurrence takes it, or null.
+#[wasm_bindgen(js_name = nextOccurrence, unchecked_return_type = "import('../../bindings').NextOccurrence | null")]
+pub fn next_occurrence(
     #[wasm_bindgen(unchecked_param_type = "import('../../bindings').Task")] task: JsValue,
     today: &str,
 ) -> Result<JsValue, JsError> {
     let task: Task = input("task", task)?;
-    output(&postpone::postponement(&task, date(today)?))
+    output(&postpone::next_occurrence(&task, date(today)?))
 }
 
 /// `editor::moves_occurrence`: whether saving `after` moves one occurrence of a repeating task.

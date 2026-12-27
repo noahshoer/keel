@@ -21,7 +21,8 @@ auto_completed: Array<Id>,
  */
 deleted: Deleted, 
 /**
- * What a `TaskPostpone` changed, for `TaskUndoPostpone` to put back;
- * `None` after any other command, and when nothing moved.
+ * What a `TaskPostpone`, or a `TaskUpdate` that changed the due, changed,
+ * for `TaskUndoPostpone` to put back; `None` after any other command, and
+ * when the due stayed as it was.
  */
 postponed: Postponed | null, };

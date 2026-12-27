@@ -77,6 +77,19 @@ it("a sidebar row without a task marks itself", () => {
   expect(el("nav").classList.contains("pressed")).toBe(true);
 });
 
+it("a move that starts a swipe (8 px) cancels the hold", () => {
+  const pressed = vi.fn();
+  el("task").addEventListener(ROW_PRESS, pressed);
+  touch("touchstart", el("body"));
+  touch("touchmove", el("body"), 18, 10);
+  vi.advanceTimersByTime(HOLD_MS);
+  expect(pressed).not.toHaveBeenCalled();
+  touch("touchstart", el("body"));
+  touch("touchmove", el("body"), 17, 10);
+  vi.advanceTimersByTime(HOLD_MS);
+  expect(pressed).toHaveBeenCalledTimes(1);
+});
+
 it("moving more than 10 px cancels the hold", () => {
   const opened = vi.fn();
   el("task").addEventListener(ROW_PRESS, opened);

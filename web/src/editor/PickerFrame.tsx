@@ -4,8 +4,11 @@
 // that holds its content either way, so its styles and the scenarios'
 // selectors (`.scheduler`, `.reminder-pop`) find it.
 import { type ReactNode, type RefObject, useContext, useRef } from "react";
+import { createPortal } from "react-dom";
+import { useCoverUndo } from "../lists/undoDelete";
 import { PickerHost } from "../sheets/pickerHost";
 import { Sheet, type SheetCloser } from "../sheets/Sheet";
+import { useDialogFocus } from "../shell/focus";
 import { useLayer } from "../shell/layers";
 import { usePlacedPopover } from "./popover";
 
@@ -39,8 +42,45 @@ function Placed({ className, frameRef, onClose, children }: Omit<FrameProps, "ti
   );
 }
 
+// Hanging from something with no picker button: on the body, where the row can't clip it, over its own backdrop.
+function Hanging({
+  anchor,
+  title,
+  className,
+  frameRef,
+  onClose,
+  children,
+}: Omit<FrameProps, "closer"> & { anchor: RefObject<HTMLElement | null> }) {
+  const own = useRef<HTMLDivElement>(null);
+  const ref = frameRef ?? own;
+  usePlacedPopover(ref, "start", undefined, anchor);
+  useDialogFocus(ref);
+  useLayer(true, onClose);
+  useCoverUndo();
+  return createPortal(
+    <>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes it (above); the backdrop is a pointer target only. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: same. */}
+      <div className="pop-backdrop hanging" onClick={onClose} />
+      <div
+        ref={ref}
+        className={`popover hanging ${className}`}
+        role="dialog"
+        tabIndex={-1}
+        aria-label={title}
+      >
+        {children}
+      </div>
+    </>,
+    document.body,
+  );
+}
+
 export function PickerFrame({ title, onClose, closer, ...placed }: FrameProps) {
-  if (!useContext(PickerHost)) return <Placed onClose={onClose} {...placed} />;
+  const host = useContext(PickerHost);
+  if (typeof host === "object")
+    return <Hanging anchor={host.anchor} title={title} onClose={onClose} {...placed} />;
+  if (!host) return <Placed onClose={onClose} {...placed} />;
   return (
     <Sheet
       title={title}

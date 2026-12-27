@@ -21,7 +21,7 @@
 //! - [`ids`] - identifiers
 //! - [`recurrence`] - repeat rules and their occurrence dates
 //! - [`streak`] - streak counting
-//! - [`postpone`] - where postponing a task puts it
+//! - [`postpone`] - the days postponing a task can put it on, and undoing that
 //! - [`repository`] - the storage interface and its errors
 //! - [`commands`] - actions and how they change the data
 //!

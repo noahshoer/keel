@@ -4,7 +4,7 @@
 import { rowSwipes, type Swipe } from "./sheet-rules";
 
 const BLOCK =
-  "input, textarea, select, [contenteditable], .editor, .editor-scrim, .pop-backdrop, .popover, .menu";
+  "input, textarea, select, [contenteditable], .editor, .editor-scrim, .pop-backdrop, .popover, .menu, .undo-toast";
 /**
  * A touch on the scrim counts as in the sheet, so a swipe there doesn't open the drawer over it;
  * the same for the filter, sort and picker sheets (sheets/Sheet.tsx).

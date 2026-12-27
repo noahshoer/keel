@@ -1,4 +1,4 @@
-// What a long press (or a right click) on a task opens: postpone it, add a sub-task, its
+// What a long press (or a right click) on a task opens: Schedule…, add a sub-task, its
 // streak when it repeats, Move to…, Make sub-task of…, and Delete last (the shared menu,
 // MenuList). It opens under the row, or above it near the bottom; the row is
 // lifted out of the dimmed page (`.lifted`).
@@ -19,7 +19,7 @@ export function TaskMenu({
   anchor,
   label,
   recurring,
-  postpone,
+  onSchedule,
   onAddSubtask,
   onStreak,
   onMove,
@@ -32,8 +32,8 @@ export function TaskMenu({
   label: string;
   /** Streak is for repeating tasks. */
   recurring: boolean;
-  /** Postpone, and the day it moves to ("Tomorrow"); a sub-task in the task view has none. */
-  postpone?: { to: string; run: () => void };
+  /** Opens the scheduler; a sub-task in the task view has none. */
+  onSchedule?: () => void;
   onAddSubtask: () => void;
   onStreak: () => void;
   /** Opens the Move to… list. */
@@ -49,14 +49,13 @@ export function TaskMenu({
     act();
   };
   const items: MenuAction[] = [
-    ...(postpone
+    ...(onSchedule
       ? [
           {
             kind: "action",
-            label: "Postpone",
-            hint: postpone.to,
+            label: "Schedule…",
             icon: <PostponeIcon />,
-            run: choose(postpone.run),
+            run: choose(onSchedule),
           } satisfies MenuAction,
         ]
       : []),

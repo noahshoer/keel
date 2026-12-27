@@ -402,6 +402,11 @@ it("editing and deleting a filter", async () => {
   fireEvent.click(screen.getByText("Save"));
   await waitFor(() => expect(within(sidebar()).getByText("Top")).toBeTruthy());
   const top = within(sidebar()).getByText("Top").closest(".nav-item") as HTMLElement;
+  // The renamed row is on screen a moment before it listens for a press.
+  await waitFor(() => {
+    fireEvent(top, new Event(ROW_PRESS));
+    expect(document.querySelector(".row-menu")).not.toBeNull();
+  });
   pickFromMenu(top, "Delete");
   expect(question()).toEqual(["Delete filter “Top”?", "Your tasks stay. This can’t be undone."]);
   fireEvent.click(within(document.querySelector(".row-menu") as HTMLElement).getByText("Delete"));

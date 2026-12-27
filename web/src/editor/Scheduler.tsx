@@ -2,7 +2,7 @@
 // wheels) with Time and Repeat rows, then the repeat options. A deadline is the
 // grid alone. keel-core builds the grid and reads typed times; this draws them.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Repeats } from "../bindings";
+import type { NextOccurrence, Repeats } from "../bindings";
 import { dueBucket, monthNames, monthView, quickDates, timeLabel, typedTime, yearChoices } from "../core";
 import { BUCKET_CLASS } from "../lists/chips";
 import { isTouch } from "../shell/device";
@@ -55,6 +55,7 @@ export function Scheduler({
   close,
   onCalendar,
   actions,
+  next = null,
 }: {
   /** `YYYY-MM-DD` or `null`. */
   selected: string | null;
@@ -76,6 +77,8 @@ export function Scheduler({
   onCalendar?: (() => void) | undefined;
   /** The calendar's check and X; with them a day selects and stays open. */
   actions?: CalendarActions | undefined;
+  /** Adds "Next occurrence" to the quick choices (a repeating task's row). */
+  next?: NextOccurrence | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // Filled by the sheet: a pick that ends the picker slides it away; placed, it closes at once.
@@ -150,6 +153,9 @@ export function Scheduler({
     return true;
   };
 
+  const quick = quickDates(today);
+  if (next !== null) quick.push(["Next occurrence", next.hint, next.date]);
+
   return (
     // Escape closes it, not the editor: the frame is a layer.
     <PickerFrame
@@ -167,7 +173,7 @@ export function Scheduler({
     >
       {step === "quick" ? (
         <div className="sched-quick">
-          {quickDates(today).map(([label, hint, d]) => (
+          {quick.map(([label, hint, d]) => (
             <button
               key={label}
               type="button"

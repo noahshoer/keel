@@ -29,7 +29,7 @@ use keel_core::model::{
     Task, ViewStyle,
 };
 use keel_core::page::{PageCards, PageGroup, PageHeading, PageInput, PageKind};
-use keel_core::postpone::Postponement;
+use keel_core::postpone::NextOccurrence;
 use keel_core::quickadd::{QuickAdd, Span, SpanKind};
 use keel_core::recurrence::Recurrence;
 use keel_core::reminders::{PlannedReminder, ReminderSettings};
@@ -79,7 +79,7 @@ fn write_index(dir: &std::path::Path) {
 #[test]
 fn bindings_cover_ipc_types() {
     export_all!(
-        Postponement,
+        NextOccurrence,
         // model
         Id,
         Task,

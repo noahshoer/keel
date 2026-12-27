@@ -37,8 +37,8 @@ export type Pan = {
   onMove: (progress: number) => void;
   /** Whether a release carries on, from the progress and the speed (px per ms) along `dir`; `panCommits` by default. */
   commits?: (progress: number, speed: number) => boolean;
-  /** Released (or cancelled): `commit` says carry on, `progress` where it was let go. */
-  onEnd: (commit: boolean, progress: number) => void;
+  /** Released (or cancelled): `commit` says carry on, `progress` where it was let go, `speed` how fast (px per ms along `dir`). */
+  onEnd: (commit: boolean, progress: number, speed: number) => void;
 };
 
 type Active = {
@@ -72,7 +72,8 @@ export function installPan(
     // A finger that rested before lifting is not a flick: the speed runs to the lift.
     const last = a.samples.at(-1);
     if (at !== undefined && last) a.samples.push([at, last[1]]);
-    a.pan.onEnd(commit ? (a.pan.commits ?? panCommits)(a.progress, velocity(a.samples)) : false, a.progress);
+    const speed = velocity(a.samples);
+    a.pan.onEnd(commit && (a.pan.commits ?? panCommits)(a.progress, speed), a.progress, speed);
   };
 
   const onStart = (ev: TouchEvent) => {

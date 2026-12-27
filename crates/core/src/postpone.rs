@@ -1,9 +1,9 @@
-//! Postponing a task (a swipe on its row): the day it goes to, and what
-//! undoing it puts back.
+//! Postponing a task: the days it can go to, and what undoing a new date puts back.
 
 use chrono::{Days, NaiveDate};
 use serde::{Deserialize, Serialize};
 
+use crate::calendar::day_label;
 use crate::ids::Id;
 use crate::model::{parse_ymd_prefix, ymd, Due, LastCompletion, Task};
 
@@ -36,37 +36,45 @@ pub(crate) fn postponed_due(due: Option<&Due>, today: NaiveDate) -> Due {
     }
 }
 
-/// What postponing a task would do, for its row to show before it does.
+/// Where skipping a repeating task's occurrence takes it: the row scheduler's
+/// "Next occurrence".
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
-pub struct Postponement {
-    /// The day it goes to, `YYYY-MM-DD`.
+pub struct NextOccurrence {
+    /// The day, `YYYY-MM-DD`.
     pub date: String,
-    /// It ends a streak that's going, so the UI asks first.
-    pub loses_streak: bool,
+    /// It as the scheduler shows it: "Wed 28 Oct".
+    pub hint: String,
 }
 
-/// See [`Postponement`].
-pub fn postponement(task: &Task, today: NaiveDate) -> Postponement {
-    let due = task.due.as_ref();
-    Postponement {
-        date: ymd(postponed_date(
-            due.and_then(|d| parse_ymd_prefix(&d.date)),
-            today,
-        )),
-        loses_streak: task.streak_enabled
-            && task.streak_current > 0
-            && due.is_some_and(|d| d.is_recurring),
+/// The first day `task` repeats on after today and after the occurrence it's
+/// on now (a moved one's own day included). `None` when it doesn't repeat, or
+/// when the repeat ends before then.
+pub fn next_occurrence(task: &Task, today: NaiveDate) -> Option<NextOccurrence> {
+    let due = task.due.as_ref()?;
+    let rule = due.recurrence.as_ref()?;
+    let passed = [Some(due.date.as_str()), due.moved_from.as_deref()]
+        .into_iter()
+        .flatten()
+        .filter_map(parse_ymd_prefix)
+        .fold(today, NaiveDate::max);
+    let next = rule.next_after(passed);
+    if due.until_date().is_some_and(|end| next > end) {
+        return None;
     }
+    Some(NextOccurrence {
+        date: ymd(next),
+        hint: day_label(next, today),
+    })
 }
 
-/// What one `TaskPostpone` changed: all there is to undo it with.
+/// What a `TaskPostpone`, or a `TaskUpdate` of the due, changed: all there is to undo it with.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Postponed {
-    /// The postponed task.
+    /// The task.
     pub task_id: Id,
-    /// The due date it was given. Once the date is anything else, it can't be undone.
+    /// The due date it was given, "" for none. Once the date is anything else, it can't be undone.
     pub to: String,
     /// The due before; `None` when it had none.
     pub due: Option<Due>,
@@ -77,6 +85,30 @@ pub struct Postponed {
     pub streak_last_period: Option<String>,
     /// The completion that could be undone before.
     pub last_completion: Option<LastCompletion>,
+}
+
+impl Postponed {
+    /// `after` is `before` with another due.
+    pub(crate) fn between(before: Task, after: &Task) -> Postponed {
+        Postponed {
+            task_id: before.id,
+            to: due_text(after).to_string(),
+            due: before.due,
+            streak_current: before.streak_current,
+            streak_last_period: before.streak_last_period,
+            last_completion: before.last_completion,
+        }
+    }
+
+    /// The task still has the date it was given.
+    pub(crate) fn undoes(&self, task: &Task) -> bool {
+        !task.is_deleted && !task.checked && due_text(task) == self.to
+    }
+}
+
+/// A task's due date and time as stored, "" for none.
+fn due_text(task: &Task) -> &str {
+    task.due.as_ref().map_or("", |d| &d.date)
 }
 
 #[cfg(test)]
@@ -108,20 +140,53 @@ mod tests {
     }
 
     #[test]
-    fn only_a_running_streak_is_lost() {
-        let today = d("2026-12-23");
+    fn the_next_occurrence_is_after_today_and_after_the_one_its_on() {
+        // 2026-10-21 is a Wednesday.
+        let next = |date: &str, moved_from: Option<&str>, today: &str| {
+            let mut task = Task::new("Run", Id::from("p"));
+            task.due = Some(Due {
+                moved_from: moved_from.map(str::to_string),
+                ..Due::repeating(date, "every Wed", Recurrence::Weekly(vec![2]))
+            });
+            next_occurrence(&task, d(today)).unwrap().date
+        };
+        assert_eq!(next("2026-10-21", None, "2026-10-21"), "2026-10-28");
+        assert_eq!(
+            next("2026-10-21T09:00:00", None, "2026-10-19"),
+            "2026-10-28"
+        );
+        // Overdue: never a day that's gone too.
+        assert_eq!(next("2026-10-07", None, "2026-10-20"), "2026-10-21");
+        // Moved a day later, or earlier: not the occurrence it stands in for.
+        assert_eq!(
+            next("2026-10-22", Some("2026-10-21"), "2026-10-22"),
+            "2026-10-28"
+        );
+        assert_eq!(
+            next("2026-10-19", Some("2026-10-21"), "2026-10-19"),
+            "2026-10-28"
+        );
+    }
+
+    #[test]
+    fn no_next_occurrence_without_a_repeat_or_past_its_end() {
+        let today = d("2026-10-21");
         let mut task = Task::new("Run", Id::from("p"));
-        assert!(!postponement(&task, today).loses_streak);
-        task.due = Some(Due {
-            is_recurring: true,
-            recurrence: Some(Recurrence::Daily),
-            ..Due::new("2026-12-23", "every day")
-        });
-        task.streak_enabled = true;
-        assert!(!postponement(&task, today).loses_streak);
-        task.streak_current = 3;
-        assert!(postponement(&task, today).loses_streak);
-        task.streak_enabled = false;
-        assert!(!postponement(&task, today).loses_streak);
+        assert_eq!(next_occurrence(&task, today), None);
+        task.due = Some(Due::new("2026-10-21", "today"));
+        assert_eq!(next_occurrence(&task, today), None);
+        let mut due = Due::repeating("2026-10-21", "every Wed", Recurrence::Weekly(vec![2]));
+        due.until = Some("2026-10-28".into());
+        task.due = Some(due.clone());
+        assert_eq!(
+            next_occurrence(&task, today),
+            Some(NextOccurrence {
+                date: "2026-10-28".into(),
+                hint: "Wed 28 Oct".into(),
+            })
+        );
+        due.until = Some("2026-10-27".into());
+        task.due = Some(due);
+        assert_eq!(next_occurrence(&task, today), None);
     }
 }

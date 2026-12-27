@@ -15,6 +15,7 @@ import type {
   Filter,
   Label,
   PlacedArrangement,
+  Postponed,
   Project,
   Section,
   Task,
@@ -108,7 +109,17 @@ function newId(prefix: string): string {
   return `mock-${prefix}-${state.nextId++}`;
 }
 
-/** Applies one action; returns the new row's id for creates, and puts in `result` what a delete or a postpone changed. */
+/** What a new due changed, to undo it with. */
+const newDue = (before: Task, after: Task): Postponed => ({
+  task_id: before.id,
+  to: after.due?.date ?? "",
+  due: before.due,
+  streak_current: before.streak_current,
+  streak_last_period: before.streak_last_period,
+  last_completion: before.last_completion ?? null,
+});
+
+/** Applies one action; returns the new row's id for creates, and puts in `result` what a delete or a new date changed. */
 function apply(a: Action, result: Pick<ApplyResult, "deleted" | "postponed">): string | null {
   const now = new Date().toISOString();
   const { deleted } = result;
@@ -139,7 +150,12 @@ function apply(a: Action, result: Pick<ApplyResult, "deleted" | "postponed">): s
       if (a.priority != null) t.priority = a.priority;
       if (a.project_id != null) t.project_id = a.project_id;
       if (a.labels != null) t.labels = a.labels;
-      if (a.due != null) t.due = dueFrom(a.due);
+      if (a.due != null) {
+        const before = structuredClone(t);
+        t.due = dueFrom(a.due);
+        if (before.due?.is_recurring && t.due?.date !== before.due.date) t.streak_current = 0;
+        result.postponed = newDue(before, t);
+      }
       if (a.is_collapsed != null) t.is_collapsed = a.is_collapsed;
       if (a.deadline != null) t.deadline = a.deadline === "" ? null : a.deadline;
       return null;
@@ -195,18 +211,12 @@ function apply(a: Action, result: Pick<ApplyResult, "deleted" | "postponed">): s
     }
     case "task_postpone": {
       const t = find(state.tasks, a.id);
+      const before = structuredClone(t);
       // A sketch of keel-core's rule: always tomorrow, at the same time.
       const to = localToday(new Date(Date.now() + 86_400_000)) + (t.due?.date.slice(10) ?? "");
-      result.postponed = structuredClone({
-        task_id: t.id,
-        to,
-        due: t.due,
-        streak_current: t.streak_current,
-        streak_last_period: t.streak_last_period,
-        last_completion: t.last_completion ?? null,
-      });
       t.due = t.due === null ? dueFrom({ date: to }) : { ...t.due, date: to };
       if (t.due?.is_recurring) t.streak_current = 0;
+      result.postponed = newDue(before, t);
       return null;
     }
     case "task_undo_postpone": {

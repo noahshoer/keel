@@ -60,6 +60,14 @@ jobs:
           # run. Bump this when a step starts building something new; the next
           # run on main then starts cold once and saves everything.
           key: build-steps-2
+      # install-action unpacks cargo-binstall with unzip, which the runner image
+      # doesn't have. The Rust cache usually brings cargo-binstall, so it only
+      # shows on a cold start, such as after a new Rust release.
+      - name: Install unzip (cold cache)
+        run: |
+          if [ ! -x ~/.cargo/bin/cargo-binstall.exe ] && ! command -v unzip; then
+            choco install unzip -y --no-progress
+          fi
       - uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2
         with:
           tool: tauri-cli@${{ env.TAURI_CLI_VERSION }}

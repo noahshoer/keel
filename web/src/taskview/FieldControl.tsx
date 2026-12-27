@@ -7,9 +7,9 @@ import { locationPick, priorityName, readRepeat } from "../core";
 import { useAllDayTime } from "../editor/allDayTime";
 import { DatePicker } from "../editor/DatePicker";
 import { DeadlinePicker } from "../editor/DeadlinePicker";
-import { flagClass, locationItems, priorityItems } from "../editor/items";
+import { flagClass, locationItems, priorityItems, repeatChoice, repeatItems } from "../editor/items";
 import { LabelPicker } from "../editor/LabelPicker";
-import { Menu, type MenuItem } from "../editor/Menu";
+import { Menu } from "../editor/Menu";
 import type { Face, PopProps } from "../editor/pop";
 import { ReminderPicker } from "../editor/ReminderPicker";
 import { BUCKET_CLASS } from "../lists/chips";
@@ -61,7 +61,6 @@ export function FieldControl({
     field === "Repeat" ? null : (field ?? (missing?.missing.kind === "Field" ? missing.missing.field : null));
   const face = (cls: string, text: string) => (missing !== null ? pillFace(missing) : rowFace(cls, text));
   const pop = { open, setOpen };
-  const repeatItems: MenuItem[] = view.repeat_options.map(([value, label]) => ({ value, label }));
   const typed = {
     read: (text: string) => readRepeat(text, v.date, today),
     onSubmit: (text: string) => onPick({ type: "repeatText", text }),
@@ -75,7 +74,7 @@ export function FieldControl({
       title="Repeat"
       icon={<RepeatSmallIcon />}
       text={view.repeat_chip_text}
-      items={repeatItems}
+      items={repeatItems(view)}
       selected={view.repeat_selected}
       {...pop}
       face={f}
@@ -109,13 +108,7 @@ export function FieldControl({
           text={text}
           bucket={bucket}
           repeats={view.repeat_days}
-          repeat={{
-            items: repeatItems,
-            selected: view.repeat_selected,
-            text: repeatItems.find((i) => i.value === view.repeat_selected)?.label ?? view.repeat_chip_text,
-            onSelect: (value) => onPick({ type: "repeat", value }),
-            typed,
-          }}
+          repeat={repeatChoice(view, onPick, typed)}
           today={today}
           {...pop}
           face={face(`due-chip ${bucket !== null ? BUCKET_CLASS[bucket] : ""}`.trim(), text)}
