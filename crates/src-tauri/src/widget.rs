@@ -10,9 +10,10 @@
 use std::sync::Mutex;
 
 use keel_core::widget::OpenRequest;
+use keel_service::AppService;
 use tauri::{AppHandle, Runtime};
 
-use crate::args::NoArgs;
+use crate::args::{NoArgs, SetCompletionMarkArgs};
 
 static OPEN: Mutex<Option<OpenRequest>> = Mutex::new(None);
 
@@ -29,11 +30,27 @@ pub fn take_open_request(_args: NoArgs) -> Option<OpenRequest> {
     OPEN.lock().expect("open request lock").take()
 }
 
+/// The completion mark the page uses, so the widgets' circles fill with it
+/// too. The page keeps the choice and says so at start and on each change.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn set_completion_mark<R: Runtime>(
+    args: SetCompletionMarkArgs,
+    app: AppHandle<R>,
+    state: tauri::State<'_, AppService>,
+) -> Result<(), String> {
+    if state
+        .set_completion_mark(args.mark)
+        .map_err(|e| e.to_string())?
+    {
+        update_soon(&app);
+    }
+    Ok(())
+}
+
 /// Call after anything that can change a page. It waits for Swift, so a
 /// command that calls it must be async (as with `notifications::resync`).
 #[cfg(target_os = "ios")]
 pub fn update<R: Runtime>(app: &AppHandle<R>) {
-    use keel_service::AppService;
     use tauri::Manager;
 
     // One at a time, so an older reading never lands on a newer one.

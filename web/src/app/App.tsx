@@ -12,6 +12,7 @@ import { installRowSwipe } from "../gestures/row-swipe";
 import { installSheet } from "../gestures/sheet";
 import { backSwipe, searchSwipe } from "../gestures/sheet-rules";
 import { installSwipe } from "../gestures/swipe";
+import { invoke } from "../ipc/invoke";
 import { DEFAULT_RANGE } from "../lists/completedRange";
 import { CompletionIconContext, savedIcon } from "../lists/completion";
 import { ShowSubtasksContext, savedShowSubtasks } from "../lists/showSubtasks";
@@ -65,6 +66,10 @@ export function App() {
   const tabMemory = useRef<TabMemory>({ browse: { kind: "browse" } });
   tabMemory.current = remember(tabMemory.current, view);
   const [icon, setIcon] = useState(savedIcon);
+  // The widgets' circles fill with it too.
+  useEffect(() => {
+    invoke("set_completion_mark", { mark: icon }).catch((e) => console.error(`completion mark: ${e}`));
+  }, [icon]);
   const [showSubtasks, setShowSubtasks] = useState(savedShowSubtasks);
   const subtasks = useMemo(() => ({ show: showSubtasks, setShow: setShowSubtasks }), [showSubtasks]);
   const [theme, setTheme] = useState<Theme>(savedTheme);

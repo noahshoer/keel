@@ -7,6 +7,7 @@
 use keel_core::commands::Command;
 use keel_core::reminders::ReminderSettings;
 use keel_core::views::CompletedRange;
+use keel_core::widget::CompletionMark;
 use serde::Deserialize;
 
 /// For commands that take nothing; the frontend sends `{ args: {} }`.
@@ -109,6 +110,12 @@ pub struct SetReminderSettingsArgs {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SetDiagEnabledArgs {
     pub on: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct SetCompletionMarkArgs {
+    pub mark: CompletionMark,
 }
 
 #[derive(Debug, Deserialize)]

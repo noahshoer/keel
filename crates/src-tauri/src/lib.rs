@@ -394,6 +394,7 @@ pub fn run() {
             haptic,
             open_app_settings,
             open_link,
+            widget::set_completion_mark,
             widget::take_open_request
         ])
         .build(tauri::generate_context!())

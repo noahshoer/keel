@@ -6,7 +6,7 @@ use common::{d, Fx, NewTask};
 use keel_core::commands::Action;
 use keel_core::model::{Due, Priority};
 use keel_core::recurrence::Recurrence;
-use keel_core::widget::{PageGroup, WidgetDay, WidgetPage, ROWS};
+use keel_core::widget::{CompletionMark, PageGroup, WidgetDay, WidgetPage, ROWS};
 
 /// Wednesday.
 fn fx() -> Fx {
@@ -268,4 +268,15 @@ fn completing_an_undated_task_once() {
     assert!(complete(&fx));
     assert!(fx.get(&id).checked);
     assert!(!complete(&fx));
+}
+
+#[test]
+fn circles_fill_with_the_mark_chosen_in_settings() {
+    let fx = fx();
+    let mark = || fx.svc.widget_pages_at(fx.today).unwrap().mark;
+    assert_eq!(mark(), CompletionMark::Wave);
+    assert!(fx.svc.set_completion_mark(CompletionMark::Pine).unwrap());
+    assert_eq!(mark(), CompletionMark::Pine);
+    // Said again at every start: nothing to redraw.
+    assert!(!fx.svc.set_completion_mark(CompletionMark::Pine).unwrap());
 }

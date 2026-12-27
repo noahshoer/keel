@@ -29,6 +29,22 @@ const UPCOMING_DAYS: u64 = 14;
 pub struct WidgetPages {
     /// The pages.
     pub pages: Vec<WidgetPage>,
+    /// What a circle fills with when its task is completed.
+    pub mark: CompletionMark,
+}
+
+/// The mark in a completed task's circle, chosen in Settings.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "snake_case")]
+pub enum CompletionMark {
+    /// Keel's waterline.
+    #[default]
+    Wave,
+    /// A pine.
+    Pine,
+    /// A pine over its reflection.
+    Reflection,
 }
 
 /// Which list of the widget's page picker a page is in.
@@ -182,7 +198,10 @@ pub fn pages_ahead(
             Source::Filter(&f.query),
         ));
     }
-    WidgetPages { pages }
+    WidgetPages {
+        pages,
+        mark: CompletionMark::default(),
+    }
 }
 
 /// Where a page's tasks come from.

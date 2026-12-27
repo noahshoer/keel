@@ -443,6 +443,7 @@ const handlers: Handlers = {
     state.linksOpened.push(url);
     return null;
   },
+  set_completion_mark: async () => null,
   take_open_request: async () => {
     const request = state.openRequest;
     state.openRequest = null;

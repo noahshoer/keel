@@ -19,12 +19,15 @@ use keel_core::search::{self, SearchResults, SearchScope};
 use keel_core::spoken;
 use keel_core::streak;
 use keel_core::views::{self, CompletedList, CompletedRange};
-use keel_core::widget::{self, WidgetPages};
+use keel_core::widget::{self, CompletionMark, WidgetPages};
 use keel_storage::SqliteRepo;
 
 const REMINDER_SETTINGS_KEY: &str = "reminders";
 const SCHEDULED_IDS_KEY: &str = "reminders_scheduled_ids";
 const DIAG_KEY: &str = "diag_enabled";
+
+/// `local_setting` key for the mark the widgets fill a completed circle with.
+const MARK_KEY: &str = "completion_mark";
 
 /// The application service: owns the local store and is the one place the app asks for views, applies commands, searches and plans reminders.
 ///
@@ -498,13 +501,15 @@ impl AppService {
 
     /// [`AppService::widget_pages`] with an explicit `today`.
     pub fn widget_pages_at(&self, today: NaiveDate) -> Result<WidgetPages, RepoError> {
-        Ok(widget::pages_ahead(
+        let mut pages = widget::pages_ahead(
             &self.all_tasks_at(today)?,
             &self.lists()?.names(),
             &self.list_filters()?,
             &self.list_arrangements()?,
             today,
-        ))
+        );
+        pages.mark = self.completion_mark()?;
+        Ok(pages)
     }
 
     /// Completes a task from a widget that showed it with the date `due`.
@@ -615,6 +620,26 @@ impl AppService {
         let json =
             serde_json::to_string(settings).map_err(|e| RepoError::Backend(e.to_string()))?;
         self.repo.set_setting(REMINDER_SETTINGS_KEY, &json)
+    }
+
+    /// The completion mark chosen on this device, as the widgets draw it.
+    fn completion_mark(&self) -> Result<CompletionMark, RepoError> {
+        Ok(self
+            .repo
+            .get_setting(MARK_KEY)?
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default())
+    }
+
+    /// Passes the page's choice of completion mark on to the widgets. Returns
+    /// whether it changed.
+    pub fn set_completion_mark(&self, mark: CompletionMark) -> Result<bool, RepoError> {
+        if self.completion_mark()? == mark {
+            return Ok(false);
+        }
+        let json = serde_json::to_string(&mark).map_err(|e| RepoError::Backend(e.to_string()))?;
+        self.repo.set_setting(MARK_KEY, &json)?;
+        Ok(true)
     }
 
     /// Whether diagnostics logging is on for this device (off by default).

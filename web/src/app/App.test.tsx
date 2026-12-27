@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { mockPageScrollHeld } from "../ipc/mock";
+import { mockHandlers, mockPageScrollHeld } from "../ipc/mock";
 import { stubMediaLive } from "../test/media";
 import { rejectFilterCheck } from "../test/rejectCheck";
 import { setWidth, touch } from "../test/touch";
@@ -729,4 +729,13 @@ it("every button has a name: Today, the task view and its •••, a project p
   fireEvent.click(within(container.querySelector(".sidebar") as HTMLElement).getByText("Home"));
   fireEvent.click(await screen.findByRole("button", { name: "Project options" }));
   expect(nameless()).toEqual([]);
+});
+
+it("tells the widgets which completion mark to draw", async () => {
+  localStorage.setItem("completion-icon", "pine");
+  const set = vi.spyOn(mockHandlers, "set_completion_mark");
+  render(<App />);
+  await waitFor(() => expect(set).toHaveBeenCalledWith({ mark: "pine" }));
+  localStorage.removeItem("completion-icon");
+  set.mockRestore();
 });
