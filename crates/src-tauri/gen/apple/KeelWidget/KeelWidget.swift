@@ -311,7 +311,7 @@ struct ListView: View {
   /// middle of its row, so the first and last rows reach into what's around them.
   private func fitted(_ space: CGFloat) -> (Int, CGFloat, CGFloat) {
     let circle = TaskToggle.circle
-    let least = max(31, least)
+    let least = max(31, self.least)
     if wide {
       // From a circle at the top margin to one at the bottom margin.
       let steps = space - margins.top - margins.bottom - circle
