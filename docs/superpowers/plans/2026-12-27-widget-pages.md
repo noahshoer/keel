@@ -29,3 +29,4 @@ Issue #51, after the Today widget (`2026-12-24-today-widget.md`). Noah asked for
 - iOS moves to the next entry on whole seconds, so the row stays filled for about half a second to a second and a half. Two steps can't be two entries: the second came up to a second late.
 - `AccessoryWidgetBackground` inside a button takes the tap, so it sits behind the button.
 - An already placed Today widget survives the update, and says "Open Keel to see your tasks" until Keel has run once.
+- Spacing follows Apple's widget guidelines: 16 pt margins, and equal space between the circles. Four tasks under the name didn't fit with that, so Noah chose (Dec 27) the medium widget with the name and a large count on the left and four tasks on the right. The small one shows three.

@@ -202,55 +202,134 @@ struct TasksView: View {
   }
 }
 
-/// The Home Screen sizes: a heading with the count, then as many tasks as fit.
+/// The Home Screen sizes: as many tasks as fit, under the page's name and count
+/// in the small one and beside them in the medium one. Apple's margins (16 pt)
+/// go around it all, and every circle has the same space over it.
 struct ListView: View {
   let entry: TasksEntry
   let open: OpenPageIntent
   let wide: Bool
   let margins: EdgeInsets
 
-  /// The lowest a row gets; larger text makes it higher, and fewer fit.
-  @ScaledMetric(relativeTo: .subheadline) private var least = 28.0
+  /// The lowest a row gets: a circle and the space over it. Larger text makes
+  /// it higher, and fewer fit.
+  @ScaledMetric(relativeTo: .subheadline) private var least = 31.0
+  private static let most: CGFloat = 40
+
+  /// How far the medium widget's circles are from its left margin.
+  private static let column: CGFloat = 88
+  /// How far left of its circle a row starts there, for the tap.
+  private static let lead: CGFloat = 12
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Button(intent: open) {
-        HStack(alignment: .firstTextBaseline) {
-          Text(entry.name).foregroundStyle(Palette.accent).lineLimit(1).privacySensitive()
-          Spacer(minLength: 4)
-          if let day = entry.day, day.count > 0 {
-            Text("\(day.count)").foregroundStyle(Palette.muted)
-          }
-        }
-        .font(.headline)
-        .padding(.leading, margins.leading)
-        .padding(.trailing, margins.trailing)
-        .padding(.top, margins.top - 2)
-        .padding(.bottom, 1)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .widgetAccentable()
-      if let day = entry.day {
-        if day.tasks.isEmpty {
-          message(["today", "upcoming"].contains(entry.page) ? "Nothing due" : "No tasks")
-        } else {
-          GeometryReader { space in
-            // Not ViewThatFits: it draws every choice, and a circle's tap and
-            // a row's exit need the row to stay the same view.
-            let room = space.size.height - margins.bottom / 2
-            let fit = min(4, max(1, Int(room / max(28, least))))
-            rows(day, limit: fit, height: min(31, room / CGFloat(fit)))
-          }
+    Group {
+      if wide {
+        HStack(spacing: 0) {
+          Button(intent: open) { side }
+            .buttonStyle(.plain)
+            .widgetAccentable()
+            .frame(width: margins.leading + Self.column - Self.lead)
+          tasks
         }
       } else {
-        message(
-          entry.gone
-            ? "This page is gone. Hold the widget to choose another."
-            : "Open Keel to see your tasks")
+        VStack(spacing: 0) {
+          Button(intent: open) { heading }
+            .buttonStyle(.plain)
+            .widgetAccentable()
+          tasks
+        }
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  private var count: Int? { entry.day.flatMap { $0.count > 0 ? $0.count : nil } }
+
+  private var name: some View {
+    Text(entry.name).font(.headline).foregroundStyle(Palette.accent).privacySensitive()
+  }
+
+  /// Higher than the margin by the space over the letters, so they look as far
+  /// from the top as the last circle is from the bottom.
+  private var top: CGFloat { max(0, margins.top - 3) }
+
+  private var heading: some View {
+    HStack(alignment: .firstTextBaseline) {
+      name.lineLimit(1)
+      Spacer(minLength: 4)
+      if let count {
+        Text("\(count)").font(.headline).foregroundStyle(Palette.muted)
+      }
+    }
+    .padding(.leading, margins.leading)
+    .padding(.trailing, margins.trailing)
+    .padding(.top, top)
+    .contentShape(Rectangle())
+  }
+
+  private var side: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      name.lineLimit(3).minimumScaleFactor(0.85)
+      Spacer(minLength: 0)
+      if let count {
+        Text("\(count)")
+          .font(.largeTitle.weight(.semibold))
+          .foregroundStyle(.primary)
+          .lineLimit(1)
+          .minimumScaleFactor(0.5)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .padding(.leading, margins.leading)
+    .padding(.top, top)
+    // Without the space under the digits, as at the top.
+    .padding(.bottom, max(0, margins.bottom - 8))
+    .contentShape(Rectangle())
+  }
+
+  @ViewBuilder private var tasks: some View {
+    if let day = entry.day {
+      if day.tasks.isEmpty {
+        message(["today", "upcoming"].contains(entry.page) ? "Nothing due" : "No tasks")
+      } else {
+        // Not ViewThatFits: it draws every choice, and a circle's tap and a
+        // row's exit need the row to stay the same view.
+        GeometryReader { space in
+          let (fit, height, start) = fitted(space.size.height)
+          rows(day, limit: fit, height: height).offset(y: start)
+        }
+      }
+    } else {
+      message(
+        entry.gone
+          ? "This page is gone. Hold the widget to choose another."
+          : "Open Keel to see your tasks")
+    }
+  }
+
+  /// How many rows, how high, and where the first starts. A circle is in the
+  /// middle of its row, so the first and last rows reach into what's around them.
+  private func fitted(_ space: CGFloat) -> (Int, CGFloat, CGFloat) {
+    let circle = TaskToggle.circle
+    let least = max(31, least)
+    if wide {
+      // From a circle at the top margin to one at the bottom margin.
+      let steps = space - margins.top - margins.bottom - circle
+      let fit = min(4, 1 + max(0, Int(steps / least)))
+      let height = fit > 1 ? min(Self.most, steps / CGFloat(fit - 1)) : least
+      return (fit, height, margins.top - (height - circle) / 2)
+    }
+    // The first circle has the same space over it, under the name.
+    let room = space - margins.bottom
+    let fit = min(4, max(1, Int(room / least)))
+    let height = min(Self.most, room / CGFloat(fit))
+    return (fit, height, (height - circle) / 2)
+  }
+
+  private var rowMargins: EdgeInsets {
+    var row = margins
+    if wide { row.leading = Self.lead }
+    return row
   }
 
   private func rows(_ day: Day, limit: Int, height: CGFloat) -> some View {
@@ -265,7 +344,7 @@ struct ListView: View {
       ForEach(shown, id: \.key) { task in
         TaskLine(
           task: task, done: entry.done[task.key] != nil, mark: entry.mark, open: open,
-          wide: wide, height: height, margins: margins
+          wide: wide, height: height, margins: rowMargins
         )
         .modifier(SwitchOff(off: entry.done[task.key] == true, height: height))
         .transition(
@@ -299,7 +378,7 @@ struct TaskLine: View {
   let height: CGFloat
   let margins: EdgeInsets
 
-  /// From the widget's edge to the title: what takes the circle's tap.
+  /// From the row's edge to the title: what takes the circle's tap.
   private var reach: CGFloat { max(44, margins.leading + TaskToggle.circle + 6) }
 
   var body: some View {
