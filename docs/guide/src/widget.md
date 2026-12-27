@@ -7,7 +7,7 @@ On iPhone, Keel has two widgets. To add one, hold an empty spot on the Home Scre
 The Tasks widget lists one of Keel's pages, with the same tasks, filter and order as in the app. It starts on Today.
 
 - **Choose the page:** hold the widget and tap **Edit Widget**, then **Page**. You can pick Today, Upcoming, the Inbox, or any project, label or filter. Add the widget more than once to see several pages.
-- **Complete a task:** tap its circle. The task's sub-tasks, repeat and streak follow the same rules as in Keel. To undo, open Keel.
+- **Complete a task:** tap its circle. The task leaves the list after a few seconds. Its sub-tasks, repeat and streak follow the same rules as in Keel. To undo, open Keel.
 - **Open the page:** tap anywhere else.
 
 It comes in small and medium for the Home Screen. On the Lock Screen there's a round one with the count, a wide one with the first two tasks, and a line above the clock.

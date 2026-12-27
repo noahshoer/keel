@@ -41,23 +41,25 @@ struct AddProvider: AppIntentTimelineProvider {
 struct AddTaskView: View {
   @Environment(\.widgetFamily) private var family
   @Environment(\.widgetContentMargins) private var margins
+  @Environment(\.widgetRenderingMode) private var mode
   let entry: AddEntry
 
   var body: some View {
     // Before Keel has run there's no Inbox id to ask for: Today is always there.
     Button(intent: OpenPageIntent(page: entry.page?.id ?? "today", add: true)) {
       if family == .accessoryCircular {
-        ZStack {
-          AccessoryWidgetBackground()
-          Image(systemName: "plus").font(.title2.bold())
-        }
+        Image(systemName: "plus").font(.title2.bold())
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .contentShape(Circle())
       } else {
         VStack(alignment: .leading, spacing: 2) {
           Image(systemName: "plus")
             .font(.title2.bold())
             .foregroundStyle(.white)
             .frame(width: 48, height: 48)
-            .background(Palette.button, in: Circle())
+            // A tinted or clear Home Screen draws every color as white, so
+            // there the plus needs a faint circle to show.
+            .background(Palette.button.opacity(mode == .fullColor ? 1 : 0.25), in: Circle())
             .widgetAccentable()
           Spacer(minLength: 4)
           Text("Add task").font(.headline).foregroundStyle(.primary)
@@ -73,6 +75,8 @@ struct AddTaskView: View {
       }
     }
     .buttonStyle(.plain)
+    // Not in the button: there it takes the tap, and Keel opens as it was.
+    .background { if family == .accessoryCircular { AccessoryWidgetBackground() } }
     .accessibilityLabel("Add task to \(entry.page?.name ?? "Keel")")
     .containerBackground(Palette.page, for: .widget)
   }

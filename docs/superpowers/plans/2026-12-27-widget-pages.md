@@ -20,3 +20,9 @@ Issue #51, after the Today widget (`2026-12-24-today-widget.md`). Noah asked for
 - [ ] The widget already on the Home Screen still works after updating, on Today.
 - [ ] Completing with Keel closed: how long until the task leaves the widget.
 - [ ] Add Task raises the keyboard, with Keel closed and open.
+
+## Found in the simulator (iOS 26.1 and 27.0)
+
+- The circle is a `Button`, not a `Toggle`: on iOS 27.0 a toggle faded and the widget kept the old list until its Home Screen page was left. Nothing shows between the tap and the task leaving (4 to 9 seconds in a debug build). `invalidatableContent()` on the circle let the tap through to the button behind the list.
+- `AccessoryWidgetBackground` inside a button takes the tap, so it sits behind the button.
+- An already placed Today widget survives the update, and says "Open Keel to see your tasks" until Keel has run once.

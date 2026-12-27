@@ -127,7 +127,11 @@ struct TasksView: View {
     switch family {
     case .accessoryInline: Text(line)
     case .accessoryCircular:
-      Button(intent: open) { CircularView(entry: entry) }.buttonStyle(.plain)
+      // The background isn't in the button: there it takes the tap, and Keel
+      // opens as it was.
+      Button(intent: open) { CircularView(entry: entry) }
+        .buttonStyle(.plain)
+        .background { AccessoryWidgetBackground() }
     case .accessoryRectangular:
       Button(intent: open) { RectangularView(day: entry.day, line: line) }.buttonStyle(.plain)
     default:
@@ -227,11 +231,13 @@ struct TaskLine: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      // A toggle, not a button: it shows its check at once, while Keel saves.
-      Toggle(isOn: false, intent: CompleteTaskIntent(id: task.id, due: task.due)) {
-        Text("Complete \(task.title)")
+      // A button, not a toggle: on iOS 27.0 a toggle in a widget fades and
+      // the widget isn't redrawn until its page is left.
+      Button(intent: CompleteTaskIntent(id: task.id, due: task.due)) {
+        TaskCircle(color: Palette.priority(task.priority))
       }
-      .toggleStyle(CircleToggle(color: Palette.priority(task.priority)))
+      .buttonStyle(.plain)
+      .accessibilityLabel("Complete \(task.title)")
       Button(intent: open) {
         HStack(spacing: 4) {
           Text(task.title).font(.subheadline).lineLimit(1).privacySensitive()
@@ -249,29 +255,28 @@ struct TaskLine: View {
       }
       .buttonStyle(.plain)
     }
+    // As high as the title: the circle would take all the height there is,
+    // and a few tasks would spread over the widget.
+    .fixedSize(horizontal: false, vertical: true)
   }
 }
 
 /// Keel's round checkbox, in the priority's color. What takes the tap reaches
 /// past the circle.
-struct CircleToggle: ToggleStyle {
+struct TaskCircle: View {
   let color: Color
 
-  func makeBody(configuration: Configuration) -> some View {
+  var body: some View {
     ZStack {
-      Circle().fill(color.opacity(configuration.isOn ? 1 : 0.12))
+      Circle().fill(color.opacity(0.12))
       Circle().strokeBorder(color, lineWidth: 1.5)
-      if configuration.isOn {
-        Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
-      }
     }
     .frame(width: 15, height: 15)
+    // Not `invalidatableContent()`: on iOS 27.0 a tap on such a drawing goes
+    // through its button to the one behind the list.
     .frame(width: 22, alignment: .leading)
     .frame(maxHeight: .infinity)
     .contentShape(Rectangle())
-    .accessibilityRepresentation {
-      Toggle(isOn: configuration.$isOn) { configuration.label }
-    }
   }
 }
 
@@ -280,8 +285,7 @@ struct CircularView: View {
   let entry: TasksEntry
 
   var body: some View {
-    ZStack {
-      AccessoryWidgetBackground()
+    Group {
       if let day = entry.day {
         VStack(spacing: -2) {
           Text("\(day.count)").font(.title2.bold()).minimumScaleFactor(0.6)
@@ -295,6 +299,8 @@ struct CircularView: View {
         Image(systemName: "checklist")
       }
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .contentShape(Circle())
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(entry.day.map { "\(entry.name): \($0.count) tasks" } ?? "Open Keel")
   }
