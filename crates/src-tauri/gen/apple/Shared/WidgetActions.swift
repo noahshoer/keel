@@ -6,11 +6,15 @@ import Foundation
 // starting it when it's closed, because only Keel can open its database. There
 // Rust does the work (crates/src-tauri/src/shortcuts.rs).
 
-/// Completes the task whose circle was tapped. `LiveActivityIntent` is what
-/// makes iOS run it in the app, in the background; Keel has no Live Activity.
-struct CompleteTaskIntent: LiveActivityIntent {
+/// Completes the task whose circle was tapped.
+struct CompleteTaskIntent: AppIntent {
   static let title: LocalizedStringResource = "Complete Task"
   static let isDiscoverable = false
+  /// `.foreground(.dynamic)` is what makes iOS run it in Keel and not in the
+  /// widget; Keel never asks to come to the front. `LiveActivityIntent` does
+  /// that too, but iOS then waits 3 seconds for a Live Activity before it
+  /// redraws the widget.
+  static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
   @Parameter(title: "Task")
   var id: String
@@ -34,14 +38,22 @@ struct CompleteTaskIntent: LiveActivityIntent {
       // It has rewritten the widgets' file when it returns, and iOS then
       // redraws the widget.
       await withCheckedContinuation { done in
-        DispatchQueue.global(qos: .userInitiated).async {
-          keel_complete_task(id, due)
+        Self.queue.async {
+          let before = SharedFile.pages.read()
+          if keel_complete_task(id, due), let before {
+            Completed.add(Completed.key(id, due), before: before)
+          }
           done.resume()
         }
       }
     #endif
     return .result()
   }
+
+  #if !KEEL_WIDGET
+    /// One at a time, so each finds the pages the last one left.
+    private static let queue = DispatchQueue(label: "com.nshoe.keel.complete", qos: .userInitiated)
+  #endif
 }
 
 /// Opens Keel on a page, with the add card open for the Add Task widget. Not a

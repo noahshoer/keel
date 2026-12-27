@@ -6,18 +6,25 @@ import Foundation
 // keel-ios), and its fields are Rust's.
 
 struct Pages: Decodable {
-  let pages: [Page]
+  var pages: [Page] = []
+  /// The mark a completed circle fills with (Settings → Completion mark).
+  var mark = "wave"
 
-  /// Every page, or none before Keel has been opened. The names are the same
-  /// as in keel-ios's Widget.swift.
-  static func load() -> [Page] {
-    guard
-      let folder = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.com.nshoe.keel"),
-      let data = try? Data(contentsOf: folder.appendingPathComponent("pages.json"))
-    else { return [] }
-    return (try? JSONDecoder().decode(Pages.self, from: data))?.pages ?? []
+  private enum Key: CodingKey { case pages, mark }
+
+  init(from decoder: Decoder) throws {
+    let file = try decoder.container(keyedBy: Key.self)
+    pages = try file.decode([Page].self, forKey: .pages)
+    mark = try file.decodeIfPresent(String.self, forKey: .mark) ?? mark
   }
+
+  /// No pages if it can't be read.
+  init(_ data: Data) {
+    if let read = try? JSONDecoder().decode(Pages.self, from: data) { self = read }
+  }
+
+  /// What Keel left last: no pages before it has been opened.
+  static func load() -> Pages { Pages(SharedFile.pages.read() ?? Data()) }
 }
 
 struct Page: Decodable {
@@ -52,8 +59,8 @@ struct Page: Decodable {
 
 struct Day: Decodable {
   let date: String
-  let count: Int
-  let tasks: [Row]
+  var count: Int
+  var tasks: [Row]
 
   /// Midnight at its start, where the phone is.
   var start: Date? {
@@ -72,6 +79,9 @@ struct Row: Decodable, Identifiable {
   let overdue: Bool
   let when: String?
   let project: String?
+
+  /// The task on this date: a repeating task's next occurrence is another row.
+  var key: String { Completed.key(id, due) }
 }
 
 // MARK: - Pickers
@@ -98,15 +108,15 @@ struct ListPage: AppEntity {
 
 struct ListPageQuery: EntityQuery {
   func entities(for ids: [String]) async throws -> [ListPage] {
-    Pages.load().filter { ids.contains($0.id) }.map(ListPage.init)
+    Pages.load().pages.filter { ids.contains($0.id) }.map(ListPage.init)
   }
 
   func suggestedEntities() async throws -> IntentItemCollection<ListPage> {
-    sections(Pages.load(), of: Page.Group.allCases, ListPage.init)
+    sections(Pages.load().pages, of: Page.Group.allCases, ListPage.init)
   }
 
   func defaultResult() async -> ListPage? {
-    Pages.load().first { $0.id == "today" }.map(ListPage.init)
+    Pages.load().pages.first { $0.id == "today" }.map(ListPage.init)
   }
 }
 
@@ -133,16 +143,16 @@ struct AddPage: AppEntity {
 
 struct AddPageQuery: EntityQuery {
   func entities(for ids: [String]) async throws -> [AddPage] {
-    Pages.load().filter { ids.contains($0.id) }.map(AddPage.init)
+    Pages.load().pages.filter { ids.contains($0.id) }.map(AddPage.init)
   }
 
   func suggestedEntities() async throws -> IntentItemCollection<AddPage> {
-    let pages = Pages.load().filter { $0.id != "upcoming" }
+    let pages = Pages.load().pages.filter { $0.id != "upcoming" }
     return sections(pages, of: [.main, .project, .label], AddPage.init)
   }
 
   func defaultResult() async -> AddPage? {
-    Pages.load().first { $0.inbox }.map(AddPage.init)
+    Pages.load().pages.first { $0.inbox }.map(AddPage.init)
   }
 }
 

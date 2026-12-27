@@ -25,7 +25,7 @@ struct AddProvider: AppIntentTimelineProvider {
   }
 
   func snapshot(for configuration: AddTaskConfiguration, in context: Context) async -> AddEntry {
-    let pages = Pages.load()
+    let pages = Pages.load().pages
     // By id again, so a renamed page shows its new name.
     let page = pages.first { $0.id == configuration.page?.id } ?? pages.first { $0.inbox }
     return AddEntry(date: .now, page: page.map(AddPage.init))

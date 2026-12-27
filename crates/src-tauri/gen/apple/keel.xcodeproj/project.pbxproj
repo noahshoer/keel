@@ -9,9 +9,12 @@
 /* Begin PBXBuildFile section */
 		A11D7A5C0000000000000030 /* Pages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000020 /* Pages.swift */; };
 		A11D7A5C0000000000000031 /* Look.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000021 /* Look.swift */; };
+		A11D7A5C0000000000000041 /* Marks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000040 /* Marks.swift */; };
 		A11D7A5C0000000000000032 /* AddTaskWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000022 /* AddTaskWidget.swift */; };
 		A11D7A5C0000000000000033 /* WidgetActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000023 /* WidgetActions.swift */; };
+		A11D7A5C0000000000000043 /* Completed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000042 /* Completed.swift */; };
 		A11D7A5C0000000000000034 /* WidgetActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000023 /* WidgetActions.swift */; };
+		A11D7A5C0000000000000044 /* Completed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000042 /* Completed.swift */; };
 		A11D7A5C0000000000000014 /* KeelWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000010 /* KeelWidget.swift */; };
 		A11D7A5C0000000000000015 /* KeelWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000013 /* KeelWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A11D7A5C0000000000000002 /* AddTaskIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000001 /* AddTaskIntent.swift */; };
@@ -57,8 +60,10 @@
 /* Begin PBXFileReference section */
 		A11D7A5C0000000000000020 /* Pages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pages.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000021 /* Look.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Look.swift; sourceTree = "<group>"; };
+		A11D7A5C0000000000000040 /* Marks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Marks.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000022 /* AddTaskWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTaskWidget.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000023 /* WidgetActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetActions.swift; sourceTree = "<group>"; };
+		A11D7A5C0000000000000042 /* Completed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Completed.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000010 /* KeelWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeelWidget.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A11D7A5C0000000000000012 /* KeelWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KeelWidget.entitlements; sourceTree = "<group>"; };
@@ -111,6 +116,7 @@
 			isa = PBXGroup;
 			children = (
 				A11D7A5C0000000000000023 /* WidgetActions.swift */,
+				A11D7A5C0000000000000042 /* Completed.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -123,6 +129,7 @@
 				A11D7A5C0000000000000010 /* KeelWidget.swift */,
 				A11D7A5C0000000000000020 /* Pages.swift */,
 				A11D7A5C0000000000000021 /* Look.swift */,
+				A11D7A5C0000000000000040 /* Marks.swift */,
 				A11D7A5C0000000000000022 /* AddTaskWidget.swift */,
 			);
 			path = KeelWidget;
@@ -339,6 +346,7 @@
 			files = (
 				A11D7A5C0000000000000002 /* AddTaskIntent.swift in Sources */,
 				A11D7A5C0000000000000033 /* WidgetActions.swift in Sources */,
+				A11D7A5C0000000000000043 /* Completed.swift in Sources */,
 				63C78795A5667EE23A3DA638 /* main.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -350,8 +358,10 @@
 				A11D7A5C0000000000000014 /* KeelWidget.swift in Sources */,
 				A11D7A5C0000000000000030 /* Pages.swift in Sources */,
 				A11D7A5C0000000000000031 /* Look.swift in Sources */,
+				A11D7A5C0000000000000041 /* Marks.swift in Sources */,
 				A11D7A5C0000000000000032 /* AddTaskWidget.swift in Sources */,
 				A11D7A5C0000000000000034 /* WidgetActions.swift in Sources */,
+				A11D7A5C0000000000000044 /* Completed.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

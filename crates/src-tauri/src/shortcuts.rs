@@ -78,8 +78,11 @@ fn complete_task(id: &str, due: Option<&str>) -> Result<bool, String> {
         .state::<AppService>()
         .complete_from_widget(&Id::from(id), due)
         .map_err(|e| e.to_string())?;
-    // Also when it did nothing: the widget showed something out of date.
-    changed(&app);
+    // Also when it did nothing: the widget showed something out of date. Its
+    // file goes before the reminders, which nobody is watching.
+    crate::widget::update(&app);
+    crate::notifications::resync(&app);
+    tell(&app, CHANGED);
     Ok(completed)
 }
 
@@ -129,20 +132,22 @@ pub unsafe extern "C" fn keel_free_text(text: *mut c_char) {
 }
 
 /// Completes the task `id` from a widget that showed it with the date `due`
-/// (null for none). Does nothing if the task has changed since.
+/// (null for none), unless it has changed since. Returns whether it did.
 ///
 /// # Safety
 /// `id` must be a NUL-terminated string, and `due` one or null.
 #[no_mangle]
-pub unsafe extern "C" fn keel_complete_task(id: *const c_char, due: *const c_char) {
+pub unsafe extern "C" fn keel_complete_task(id: *const c_char, due: *const c_char) -> bool {
     let id = CStr::from_ptr(id).to_string_lossy();
     let due = (!due.is_null()).then(|| CStr::from_ptr(due).to_string_lossy());
-    let said = match complete_task(&id, due.as_deref()) {
+    let result = complete_task(&id, due.as_deref());
+    let said = match &result {
         Ok(true) => "complete task: completed".to_string(),
         Ok(false) => "complete task: it had changed".to_string(),
         Err(e) => format!("complete task failed: {e}"),
     };
     crate::diag::log("widget", &said);
+    result == Ok(true)
 }
 
 /// Shows the page `key` (`ViewPlace::key`), with the add card open if `add`.

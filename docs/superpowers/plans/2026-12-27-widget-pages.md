@@ -23,6 +23,9 @@ Issue #51, after the Today widget (`2026-12-24-today-widget.md`). Noah asked for
 
 ## Found in the simulator (iOS 26.1 and 27.0)
 
-- The circle is a `Button`, not a `Toggle`: on iOS 27.0 a toggle faded and the widget kept the old list until its Home Screen page was left. Nothing shows between the tap and the task leaving (4 to 9 seconds in a debug build). `invalidatableContent()` on the circle let the tap through to the button behind the list.
+- The circle is a `Toggle`, so it fills at the tap, before Keel has saved anything. In the iOS 27.0 and 27.1 simulators a tapped toggle only fades, and the widget keeps the old list until its Home Screen page is redrawn. Apple's Reminders widget does the same there, so it's the simulator: judge the motion on 26.1 or on a phone.
+- `LiveActivityIntent` made iOS wait 3 seconds after a completion for a Live Activity that never came. `supportedModes` with `.foreground(.dynamic)` runs the action in Keel's process without that.
+- A widget plays only SwiftUI's own transitions (any other becomes a fade), and only between two entries of one timeline that both hold the row; a row missing from a new timeline fades the whole list. So the new timeline starts with the completed row still there, and the next entry has it at no height (`TasksEntry.done`, `SwitchOff`). Keel leaves the pages as they were in `completed.json` for that (`Completed.swift`).
+- iOS moves to the next entry on whole seconds, so the row stays filled for about half a second to a second and a half. Two steps can't be two entries: the second came up to a second late.
 - `AccessoryWidgetBackground` inside a button takes the tap, so it sits behind the button.
 - An already placed Today widget survives the update, and says "Open Keel to see your tasks" until Keel has run once.
