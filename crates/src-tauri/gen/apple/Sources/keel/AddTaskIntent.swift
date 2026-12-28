@@ -23,7 +23,7 @@ struct AddTaskIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    let line = try await askKeel(keel_add_task, text)
+    let line = try await askKeel({ keel_add_task($0, $1) }, text)
     return .result(dialog: "\(line)")
   }
 }

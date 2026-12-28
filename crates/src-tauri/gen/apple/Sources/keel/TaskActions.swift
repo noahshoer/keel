@@ -44,7 +44,7 @@ struct CompleteTaskByNameIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    let line = try await askKeel(keel_finish_task, task.id)
+    let line = try await askKeel({ keel_finish_task($0, $1) }, task.id)
     return .result(dialog: "\(line)")
   }
 }
@@ -57,7 +57,8 @@ struct ShowPageIntent: AppIntent {
     "Opens Keel on Today, Upcoming, the Inbox, or one of your projects, labels or filters.")
   static let openAppWhenRun = true
 
-  @Parameter(title: "Page", requestValueDialog: "Which page?")
+  @Parameter(
+    title: "Page", requestValueDialog: "Which page?", optionsProvider: PageChoices())
   var page: ListPage
 
   static var parameterSummary: some ParameterSummary {
@@ -67,6 +68,14 @@ struct ShowPageIntent: AppIntent {
   func perform() async throws -> some IntentResult {
     keel_open_page(page.id, false)
     return .result()
+  }
+}
+
+/// The widgets' pages without their default (Today): with one, iOS opens it and
+/// never asks which page.
+struct PageChoices: DynamicOptionsProvider {
+  func results() async throws -> IntentItemCollection<ListPage> {
+    try await ListPageQuery().suggestedEntities()
   }
 }
 
@@ -158,7 +167,7 @@ struct TaskRequest: Encodable {
 
   func send() async throws -> Answer {
     let request = String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
-    let answer = try await askKeel(keel_tasks, request)
+    let answer = try await askKeel({ keel_tasks($0, $1) }, request)
     return try JSONDecoder().decode(Answer.self, from: Data(answer.utf8))
   }
 }
