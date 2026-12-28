@@ -1,4 +1,4 @@
-# Widgets
+# Widgets and controls
 
 On iPhone, Keel has two widgets. To add one, hold an empty spot on the Home Screen, tap **Edit**, then **Add Widget**, and search for Keel. For the Lock Screen, hold it and tap **Customize**.
 
@@ -17,3 +17,13 @@ The widget changes when your tasks do, and moves to the next day at midnight wit
 ## Add Task
 
 Tapping the Add Task widget opens Keel with a new task ready to type. It goes to the Inbox, unless you choose another place under **Edit Widget**. It's small on the Home Screen and round on the Lock Screen.
+
+## Controls
+
+Keel also has controls for Control Center, the Lock Screen and the Action button. In Control Center, tap **+**, then **Add a Control**, and search for Keel.
+
+- **Add Task** opens Keel with a new task ready to type, in the Inbox or a place you choose.
+- **Open Page** opens Keel on Today, or a page you choose.
+- **Complete Task** completes one task you choose, without opening Keel. It's best for a task that repeats: the circle stays filled until the task is due again, and tapping it in the meantime changes nothing. A task that doesn't repeat leaves the control once it's done, and you can choose another.
+
+To change what a control does, hold an empty spot in Control Center, then tap the control.

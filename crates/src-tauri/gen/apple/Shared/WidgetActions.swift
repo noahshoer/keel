@@ -1,7 +1,7 @@
 import AppIntents
 import Foundation
 
-// What tapping a widget does. Both targets compile this file: the widget needs
+// What tapping a widget or a control does. Both targets compile this file: the widget needs
 // the types to draw its buttons, and iOS runs them in Keel's own process,
 // starting it when it's closed, because only Keel can open its database. There
 // Rust does the work (crates/src-tauri/src/shortcuts.rs).
@@ -54,6 +54,29 @@ struct CompleteTaskIntent: AppIntent {
     /// One at a time, so each finds the pages the last one left.
     private static let queue = DispatchQueue(label: "com.nshoe.keel.complete", qos: .userInitiated)
   #endif
+}
+
+/// Completes the task a control is set to. One that's done for now stays as it
+/// is, so a second tap can't complete the next occurrence.
+struct FinishTaskIntent: AppIntent {
+  static let title: LocalizedStringResource = "Finish Task"
+  static let isDiscoverable = false
+  /// In Keel, as for `CompleteTaskIntent`.
+  static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+
+  @Parameter(title: "Task")
+  var id: String
+
+  init() {}
+
+  init(id: String) { self.id = id }
+
+  func perform() async throws -> some IntentResult {
+    #if !KEEL_WIDGET
+      _ = try await askKeel({ keel_finish_task($0, $1) }, id)
+    #endif
+    return .result()
+  }
 }
 
 /// Opens Keel on a page, with the add card open for the Add Task widget. Not a

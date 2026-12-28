@@ -53,17 +53,6 @@ impl Lists {
     }
 }
 
-/// The open tasks, by date and then the undated ones as they are stored.
-fn open_in_order(all: Vec<Task>) -> Vec<Task> {
-    let (dated, undated): (Vec<Task>, Vec<Task>) = all
-        .into_iter()
-        .filter(|t| !t.checked)
-        .partition(|t| views::due_date_of(t).is_some());
-    let mut open = views::open_by_date(dated, |_| true);
-    open.extend(undated);
-    open
-}
-
 fn today() -> NaiveDate {
     Local::now().date_naive()
 }
@@ -518,10 +507,10 @@ impl AppService {
                 return Ok(TaskAnswer { line, tasks });
             }
             TaskRequest::Ids { ids } => all.into_iter().filter(|t| ids.contains(&t.id)).collect(),
-            TaskRequest::Open => open_in_order(all),
+            TaskRequest::Open => views::open_in_order(all),
             TaskRequest::Matching { text } => {
                 let words = search::words(text);
-                let mut found = open_in_order(all);
+                let mut found = views::open_in_order(all);
                 found.retain(|t| search::matches(t, &words));
                 found.sort_by_key(|t| search::rank(t, &words));
                 found

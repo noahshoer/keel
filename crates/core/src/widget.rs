@@ -31,6 +31,23 @@ pub struct WidgetPages {
     pub pages: Vec<WidgetPage>,
     /// What a circle fills with when its task is completed.
     pub mark: CompletionMark,
+    /// The open tasks the Complete Task control offers, repeating ones first:
+    /// a one-off is only good for one tap.
+    pub tasks: Vec<ControlTask>,
+}
+
+/// A task as the Complete Task control shows it.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize)]
+pub struct ControlTask {
+    /// The task's id.
+    pub id: Id,
+    /// Its title.
+    pub title: String,
+    /// Its project's name.
+    pub project: Option<String>,
+    /// For a repeating task that's done for now, the day (`YYYY-MM-DD`) it's
+    /// due again; it shows as done until then.
+    pub again: Option<String>,
 }
 
 /// The mark in a completed task's circle, chosen in Settings.
@@ -201,7 +218,27 @@ pub fn pages_ahead(
     WidgetPages {
         pages,
         mark: CompletionMark::default(),
+        tasks: control_tasks(all, names, today),
     }
+}
+
+fn control_tasks(all: &[Task], names: &ArrangeNames, today: NaiveDate) -> Vec<ControlTask> {
+    let mut open = views::open_in_order(tasks_on(all, today));
+    open.sort_by_key(|t| !views::repeats(t));
+    open.into_iter()
+        .map(|t| ControlTask {
+            again: views::due_date_of(&t)
+                .filter(|_| views::done_for_now(&t, today))
+                .map(ymd),
+            project: names
+                .projects
+                .iter()
+                .find(|p| p.id == t.project_id)
+                .map(|p| p.name.clone()),
+            id: t.id,
+            title: t.content,
+        })
+        .collect()
 }
 
 /// A page's name and all its tasks today, in the page's order: what the "Get

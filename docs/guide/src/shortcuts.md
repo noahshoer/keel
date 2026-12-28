@@ -1,6 +1,6 @@
 # Shortcuts and Siri
 
-On iPhone, Keel has actions for Apple's Shortcuts app. Combine them with each other or with other apps' actions, or put one on the Action button. Keel doesn't have to be open.
+On iPhone, Keel has actions for Apple's Shortcuts app. Combine them with each other or with other apps' actions, or put one on the Action button. For Control Center, use Keel's own [controls](widget.md#controls). Keel doesn't have to be open.
 
 | Action | What it does | Ask Siri |
 |---|---|---|

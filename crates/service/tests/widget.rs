@@ -280,3 +280,34 @@ fn circles_fill_with_the_mark_chosen_in_settings() {
     // Said again at every start: nothing to redraw.
     assert!(!fx.svc.set_completion_mark(CompletionMark::Pine).unwrap());
 }
+
+#[test]
+fn the_control_offers_repeating_tasks_first_and_knows_what_is_done() {
+    let mut fx = fx();
+    fx.add_task(NewTask::new("Call mom").due(on("2026-12-20")));
+    fx.add_task(NewTask::new("Someday"));
+    let stretch = fx.add_task(
+        NewTask::new("Stretch")
+            .due(on("2026-12-23"))
+            .recurrence(Recurrence::Daily),
+    );
+    let done = fx.add_task(NewTask::new("Done"));
+    fx.complete(&done);
+    let offered = |fx: &Fx, day| {
+        let tasks = fx.svc.widget_pages_at(day).unwrap().tasks;
+        let read = tasks.into_iter().map(|t| (t.title, t.again));
+        read.collect::<Vec<_>>()
+    };
+    let open = |title: &str| (title.to_string(), None);
+    let all_open = [open("Stretch"), open("Call mom"), open("Someday")];
+    assert_eq!(offered(&fx, fx.today), all_open);
+
+    fx.svc
+        .complete_from_shortcut_at(&stretch, fx.today)
+        .unwrap();
+    assert_eq!(
+        offered(&fx, fx.today)[0],
+        ("Stretch".to_string(), Some("2026-12-24".to_string()))
+    );
+    assert_eq!(offered(&fx, d(2026, 12, 24)), all_open);
+}

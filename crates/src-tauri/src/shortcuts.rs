@@ -58,8 +58,9 @@ fn add_task(text: &str) -> Result<String, String> {
 
 /// What follows a change made outside the page.
 fn changed(app: &AppHandle) {
-    crate::notifications::resync(app);
+    // The widgets and controls first: a control waits for its new state.
     crate::widget::update(app);
+    crate::notifications::resync(app);
     tell(app, CHANGED);
 }
 
@@ -83,7 +84,7 @@ fn tasks(request: &str) -> Result<String, String> {
 /// One completion at a time: a double tap must find the first one's change.
 static COMPLETING: Mutex<()> = Mutex::new(());
 
-/// Completes a task from a shortcut and says so.
+/// Completes a task from a shortcut or a control and says so.
 fn finish_task(id: &str) -> Result<String, String> {
     let app = started().ok_or(SLOW_START)?;
     let _one_at_a_time = COMPLETING.lock().map_err(|e| e.to_string())?;

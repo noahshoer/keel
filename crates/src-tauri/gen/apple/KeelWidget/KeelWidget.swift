@@ -10,6 +10,9 @@ struct KeelWidgets: WidgetBundle {
   var body: some Widget {
     TasksWidget()
     AddTaskWidget()
+    AddTaskControl()
+    OpenPageControl()
+    CompleteTaskControl()
   }
 }
 

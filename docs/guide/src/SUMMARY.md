@@ -11,7 +11,7 @@
 - [Streaks](streaks.md)
 - [Filters, sorting and search](filters-and-search.md)
 - [Reminders](reminders.md)
-- [Widgets](widget.md)
+- [Widgets and controls](widget.md)
 - [Shortcuts and Siri](shortcuts.md)
 - [Settings](settings.md)
 
