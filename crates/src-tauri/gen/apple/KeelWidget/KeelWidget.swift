@@ -147,7 +147,7 @@ struct TasksProvider: AppIntentTimelineProvider {
       starts = starts.filter { -$0.value.timeIntervalSinceNow < Completed.window }
       if let start = starts[row] { return start }
       // Redrawn this late, it was most likely redrawn before.
-      let start = -completed.timeIntervalSinceNow > 3 ? completed : .now.addingTimeInterval(0.5)
+      let start = -completed.timeIntervalSinceNow > 3 ? completed : .now.addingTimeInterval(0.15)
       starts[row] = start
       return start
     }
@@ -462,14 +462,14 @@ struct TaskToggle: ToggleStyle {
 }
 
 /// How a completed row leaves, as in the app (`tv-off` and `row-collapse` in
-/// app.css): like an old TV it squashes to a line, then shrinks to a dot, while
-/// the rows below rise. Not a `Transition`: a widget plays only SwiftUI's own,
+/// app.css) but a third faster, since a widget's row waits first: like an old TV
+/// it squashes to a line, then shrinks to a dot, while the rows below rise. Not a `Transition`: a widget plays only SwiftUI's own,
 /// and fades instead of any other. The second step narrows a mask, because two
 /// scales on one view play as one. Nothing goes down to zero, or iOS drops the
 /// row and fades the whole list; and an animated opacity on the row itself would
 /// blur every title.
 struct SwitchOff: ViewModifier {
-  static let rise = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.32)
+  static let rise = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.21)
 
   @Environment(\.accessibilityReduceMotion) private var still
   let off: Bool
@@ -478,16 +478,16 @@ struct SwitchOff: ViewModifier {
   func body(content: Content) -> some View {
     content
       .scaleEffect(x: 1, y: off && !still ? 0.03 : 1)
-      .animation(.easeIn(duration: 0.17), value: off)
+      .animation(.easeIn(duration: 0.11), value: off)
       .mask {
         Rectangle()
           .scaleEffect(x: off && !still ? 0.001 : 1)
           .opacity(off && still ? 0.01 : 1)
-          .animation(.easeOut(duration: still ? 0.3 : 0.2).delay(still ? 0 : 0.17), value: off)
+          .animation(.easeOut(duration: still ? 0.2 : 0.13).delay(still ? 0 : 0.11), value: off)
       }
       .frame(height: off ? 0 : height)
       .animation(
-        still ? .linear(duration: 0.01).delay(0.3) : Self.rise.delay(0.14), value: off)
+        still ? .linear(duration: 0.01).delay(0.2) : Self.rise.delay(0.09), value: off)
   }
 }
 
