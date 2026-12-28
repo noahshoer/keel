@@ -1,7 +1,6 @@
 import AppIntents
 import SwiftUI
 import WidgetKit
-import os
 
 // The task list widget: one of Keel's pages, chosen in Edit Widget. It only
 // draws (see Pages.swift); its circles and titles run WidgetActions.swift.
@@ -50,10 +49,10 @@ struct TasksEntry: TimelineEntry {
   var gone = false
   /// The mark a completed circle shows.
   var mark = "wave"
-  /// The rows just completed, by `Row.key`, and whether each has left. One that
-  /// has is still in the list, at no height: a widget only animates what's there
-  /// before and after.
-  var done: [String: Bool] = [:]
+  /// The rows just completed, by `Row.key`. They are still in the list, at no
+  /// height, so the ones below rise into their place: iOS animates only a list
+  /// with the same rows before and after, and fades any other.
+  var done: Set<String> = []
 
   static let sample = TasksEntry(
     date: .now, page: "today", name: "Today",
@@ -79,7 +78,7 @@ struct TasksProvider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> TasksEntry { .sample }
 
   func snapshot(for configuration: TasksConfiguration, in context: Context) async -> TasksEntry {
-    context.isPreview ? .sample : entries(configuration, context).last { $0.date <= .now } ?? .sample
+    context.isPreview ? .sample : entries(configuration).last { $0.date <= .now } ?? .sample
   }
 
   func timeline(for configuration: TasksConfiguration, in context: Context) async -> Timeline<
@@ -87,19 +86,19 @@ struct TasksProvider: AppIntentTimelineProvider {
   > {
     // Keel asks for a new timeline when tasks change; until then each day's
     // entry takes over at its midnight.
-    Timeline(entries: entries(configuration, context), policy: .never)
+    Timeline(entries: entries(configuration), policy: .never)
   }
 
   /// Now, then one entry per later day, then one past the last day. Just after
-  /// tasks were completed here, their rows are still there, to leave.
-  private func entries(_ configuration: TasksConfiguration, _ context: Context) -> [TasksEntry] {
+  /// tasks were completed here, their rows are still in the first (see `done`).
+  private func entries(_ configuration: TasksConfiguration) -> [TasksEntry] {
     let file = Pages.load()
     let id = configuration.page?.id ?? "today"
     let name = configuration.page?.name ?? "Today"
     guard let page = file.pages.first(where: { $0.id == id }) else {
       return [TasksEntry(date: .now, page: id, name: name, day: nil, gone: !file.pages.isEmpty)]
     }
-    func entry(_ date: Date, _ day: Day?, done: [String: Bool] = [:]) -> TasksEntry {
+    func entry(_ date: Date, _ day: Day?, done: Set<String> = []) -> TasksEntry {
       TasksEntry(date: date, page: id, name: page.name, day: day, mark: file.mark, done: done)
     }
     let calendar = Calendar(identifier: .gregorian)
@@ -111,20 +110,12 @@ struct TasksProvider: AppIntentTimelineProvider {
     if let current, let completed = Completed.load() {
       let before = Pages(completed.before).pages.first { $0.id == id }?
         .days.first { $0.start == today }
-      let listed = Set(current.tasks.map(\.key))
-      var day = current
-      var left: [String: Date] = [:]
-      for (index, task) in (before?.tasks ?? []).enumerated() where !listed.contains(task.key) {
-        guard let time = completed.tasks[task.key] else { continue }
-        day.tasks.insert(task, at: min(index, day.tasks.count))
-        left[task.key] = Self.start("\(context.family) \(id) \(task.key)", completed: time)
-      }
-      if let last = left.values.max() {
-        entries = ([now] + left.values.filter { $0 > now }.sorted()).map { date in
-          day.count = current.count + left.values.count { $0 > date }
-          return entry(date, day, done: left.mapValues { $0 <= date })
-        }
-        entries.append(entry(last.addingTimeInterval(Completed.window), current))
+      let (day, done) = current.keeping(completed, from: before)
+      if !done.isEmpty {
+        entries = [
+          entry(now, day, done: done),
+          entry(completed.last.addingTimeInterval(Completed.window), current),
+        ]
       }
     }
     for (start, day) in days where start > today {
@@ -137,23 +128,6 @@ struct TasksProvider: AppIntentTimelineProvider {
     }
     return entries
   }
-
-  /// When a completed row leaves: a moment after iOS first redraws this
-  /// widget, which has to show the row in place before it can animate it. iOS
-  /// then waits for the next whole second. Remembered, so a widget redrawn
-  /// again doesn't show the row leaving twice.
-  private static func start(_ row: String, completed: Date) -> Date {
-    starts.withLock { starts in
-      starts = starts.filter { -$0.value.timeIntervalSinceNow < Completed.window }
-      if let start = starts[row] { return start }
-      // Redrawn this late, it was most likely redrawn before.
-      let start = -completed.timeIntervalSinceNow > 3 ? completed : .now.addingTimeInterval(0.15)
-      starts[row] = start
-      return start
-    }
-  }
-
-  private static let starts = OSAllocatedUnfairLock(initialState: [String: Date]())
 }
 
 // MARK: - Look
@@ -334,27 +308,26 @@ struct ListView: View {
   }
 
   private func rows(_ day: Day, limit: Int, height: CGFloat) -> some View {
-    // Rows that are leaving don't count, so the ones that take their place are
-    // already there, below the edge.
+    // The first of them, whether or not they fit or have just left, so that a
+    // completion changes only heights (see `TasksEntry.done`).
     var staying = 0
-    let shown = day.tasks.prefix { task in
-      if entry.done[task.key] == nil { staying += 1 }
-      return staying <= limit
-    }
+    let shown = day.tasks.enumerated().prefix { index, task in
+      if !entry.done.contains(task.key) { staying += 1 }
+      return index < Day.rows || staying <= limit
+    }.map(\.element)
     return VStack(alignment: .leading, spacing: 0) {
       ForEach(shown, id: \.key) { task in
+        let done = entry.done.contains(task.key)
         TaskLine(
-          task: task, done: entry.done[task.key] != nil, mark: entry.mark, open: open,
-          wide: wide, height: height, margins: rowMargins
+          task: task, done: done, mark: entry.mark, open: open,
+          wide: wide, height: done ? 0 : height, margins: rowMargins
         )
-        .modifier(SwitchOff(off: entry.done[task.key] == true, height: height))
-        .transition(
-          .asymmetric(
-            insertion: entry.done.isEmpty ? .opacity : .move(edge: .bottom),
-            removal: entry.done.isEmpty ? .identity : .opacity))
+        .animation(SwitchOff.rise, value: done)
+        // The row is still there: it must not take its neighbors' taps.
+        .allowsHitTesting(!done)
+        .accessibilityHidden(done)
       }
     }
-    .animation(SwitchOff.rise, value: shown.map(\.key))
     .frame(height: height * CGFloat(limit), alignment: .top)
     .clipped()
   }
@@ -455,39 +428,41 @@ struct TaskToggle: ToggleStyle {
     .frame(height: height)
     .contentShape(Rectangle())
     .animation(.spring(duration: 0.3, bounce: 0.4), value: on)
+    .modifier(SwitchOff(off: on))
   }
 
   private var ring: Color { Palette.priority(task.priority) }
   private var fill: Color { task.priority == 4 ? Palette.button : ring }
 }
 
-/// How a completed row leaves, as in the app (`tv-off` and `row-collapse` in
-/// app.css) but a third faster, since a widget's row waits first: like an old TV
-/// it squashes to a line, then shrinks to a dot, while the rows below rise. Not a `Transition`: a widget plays only SwiftUI's own,
-/// and fades instead of any other. The second step narrows a mask, because two
-/// scales on one view play as one. Nothing goes down to zero, or iOS drops the
-/// row and fades the whole list; and an animated opacity on the row itself would
-/// blur every title.
+/// How a completed row leaves, much as in the app (`tv-off` and `row-collapse`
+/// in app.css): once its circle has filled, it closes to a line and then to a
+/// dot, like an old TV. It's in the toggle, so it plays from the tap without
+/// waiting for Keel or for the widget's next entry, which iOS shows only on a
+/// whole second. The redraw comes about when it has closed, takes the row's
+/// height away, and the ones below rise.
+///
+/// Masks, one for each step: iOS ignores the delay of a scale on the row itself
+/// and blurs the other titles, and two scales on one view play as one.
 struct SwitchOff: ViewModifier {
-  static let rise = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.21)
+  static let rise = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.32)
 
   @Environment(\.accessibilityReduceMotion) private var still
   let off: Bool
-  let height: CGFloat
 
   func body(content: Content) -> some View {
     content
-      .scaleEffect(x: 1, y: off && !still ? 0.03 : 1)
-      .animation(.easeIn(duration: 0.11), value: off)
       .mask {
         Rectangle()
-          .scaleEffect(x: off && !still ? 0.001 : 1)
-          .opacity(off && still ? 0.01 : 1)
-          .animation(.easeOut(duration: still ? 0.2 : 0.13).delay(still ? 0 : 0.11), value: off)
+          .scaleEffect(x: 1, y: off && !still ? 0.05 : 1)
+          .animation(.easeIn(duration: 0.11).delay(0.24), value: off)
       }
-      .frame(height: off ? 0 : height)
-      .animation(
-        still ? .linear(duration: 0.01).delay(0.2) : Self.rise.delay(0.09), value: off)
+      .mask {
+        Rectangle()
+          .scaleEffect(x: off && !still ? 0.001 : 1, y: 1)
+          .opacity(off && still ? 0.01 : 1)
+          .animation(.easeOut(duration: 0.13).delay(still ? 0.24 : 0.35), value: off)
+      }
   }
 }
 

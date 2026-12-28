@@ -62,6 +62,27 @@ struct Day: Decodable {
   var count: Int
   var tasks: [Row]
 
+  /// How many tasks Keel lists at most (`ROWS` in keel_core::widget).
+  static let rows = 12
+
+  /// This day with the tasks just completed still in their places, and which
+  /// those are. `before` is the day as it was before the first of them.
+  func keeping(_ completed: Completed, from before: Day?) -> (Day, Set<String>) {
+    var day = self
+    var done: Set<String> = []
+    var next = 0
+    for task in before?.tasks ?? [] {
+      if let index = day.tasks.firstIndex(where: { $0.key == task.key }) {
+        next = index + 1
+      } else if completed.tasks[task.key] != nil {
+        day.tasks.insert(task, at: next)
+        done.insert(task.key)
+        next += 1
+      }
+    }
+    return (day, done)
+  }
+
   /// Midnight at its start, where the phone is.
   var start: Date? {
     let parts = date.split(separator: "-").compactMap { Int($0) }
