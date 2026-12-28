@@ -93,8 +93,10 @@ struct OpenPageControlProvider: AppIntentControlValueProvider {
 /// "Complete Task": one chosen task, best a repeating one. Its circle is filled
 /// until the task is due again.
 struct CompleteTaskControl: ControlWidget {
+  static let kind = "complete-task"
+
   var body: some ControlWidgetConfiguration {
-    AppIntentControlConfiguration(kind: "complete-task", provider: CompleteTaskControlProvider()) {
+    AppIntentControlConfiguration(kind: Self.kind, provider: CompleteTaskControlProvider()) {
       task in
       ControlWidgetButton(action: FinishTaskIntent(id: task?.id ?? "")) {
         Label(

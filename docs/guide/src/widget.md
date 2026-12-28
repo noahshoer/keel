@@ -24,6 +24,6 @@ Keel also has controls for Control Center, the Lock Screen and the Action button
 
 - **Add Task** opens Keel with a new task ready to type, in the Inbox or a place you choose.
 - **Open Page** opens Keel on Today, or a page you choose.
-- **Complete Task** completes one task you choose, without opening Keel. It's best for a task that repeats: the circle stays filled until the task is due again, and tapping it in the meantime changes nothing. A task that doesn't repeat leaves the control once it's done, and you can choose another.
+- **Complete Task** completes one task you choose, without opening Keel. It's best for a task that repeats: the circle stays filled until the task is due again, and tapping it in the meantime changes nothing. If you don't have a Tasks widget, the circle can stay filled the next morning until Keel is opened; tapping it still completes the task. A task that doesn't repeat leaves the control once it's done, and you can choose another.
 
 To change what a control does, hold an empty spot in Control Center, then tap the control.
