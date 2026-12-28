@@ -8,7 +8,17 @@
 /// never call it on the main thread. Free the result with `keel_free_text`.
 char *_Nonnull keel_add_task(const char *_Nonnull text, bool *_Nonnull added);
 
-/// Frees a sentence from `keel_add_task`.
+/// The tasks a shortcut asks for, as JSON both ways (`TaskRequest` and
+/// `TaskAnswer` in keel_core::spoken); when `ok` is false, a sentence that says
+/// why not. Threads and freeing as for `keel_add_task`.
+char *_Nonnull keel_tasks(const char *_Nonnull request, bool *_Nonnull ok);
+
+/// Completes the task `id` from a shortcut, unless it's already done, and
+/// returns the sentence to answer with. Threads and freeing as for
+/// `keel_add_task`.
+char *_Nonnull keel_finish_task(const char *_Nonnull id, bool *_Nonnull ok);
+
+/// Frees a text from the functions above.
 void keel_free_text(char *_Nonnull text);
 
 /// Completes the task `id` from a widget that showed it with the date `due`

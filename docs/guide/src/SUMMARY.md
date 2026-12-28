@@ -12,6 +12,7 @@
 - [Filters, sorting and search](filters-and-search.md)
 - [Reminders](reminders.md)
 - [Widgets](widget.md)
+- [Shortcuts and Siri](shortcuts.md)
 - [Settings](settings.md)
 
 # Reference

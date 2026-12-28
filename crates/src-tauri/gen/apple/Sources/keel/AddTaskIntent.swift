@@ -23,20 +23,25 @@ struct AddTaskIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    let answer = await Self.add(text)
-    guard answer.added else { throw KeelProblem(line: answer.line) }
-    return .result(dialog: "\(answer.line)")
+    let line = try await askKeel({ keel_add_task($0, $1) }, text)
+    return .result(dialog: "\(line)")
   }
+}
 
-  /// Off the main thread: Rust may wait for Keel to finish starting there.
-  private static func add(_ text: String) async -> (added: Bool, line: String) {
-    await withCheckedContinuation { done in
-      DispatchQueue.global(qos: .userInitiated).async {
-        var added = false
-        let line = keel_add_task(text, &added)
-        defer { keel_free_text(line) }
-        done.resume(returning: (added, String(cString: line)))
-      }
+/// Calls one of Rust's functions with a text and gives its answer, or throws
+/// the sentence that says why not. Off the main thread: Rust may wait for Keel
+/// to finish starting there.
+func askKeel(
+  _ function: @escaping @Sendable (UnsafePointer<CChar>, UnsafeMutablePointer<Bool>) ->
+    UnsafeMutablePointer<CChar>, _ text: String
+) async throws -> String {
+  try await withCheckedThrowingContinuation { done in
+    DispatchQueue.global(qos: .userInitiated).async {
+      var ok = false
+      let answer = function(text, &ok)
+      defer { keel_free_text(answer) }
+      let line = String(cString: answer)
+      if ok { done.resume(returning: line) } else { done.resume(throwing: KeelProblem(line: line)) }
     }
   }
 }
@@ -60,6 +65,35 @@ struct KeelShortcuts: AppShortcutsProvider {
       ],
       shortTitle: "Add Task",
       systemImageName: "plus.circle"
+    )
+    AppShortcut(
+      intent: GetTasksIntent(),
+      phrases: [
+        "What’s due today in \(.applicationName)",
+        "What are my \(.applicationName) tasks",
+        "Get my \(.applicationName) tasks",
+      ],
+      shortTitle: "Today’s Tasks",
+      systemImageName: "checklist"
+    )
+    AppShortcut(
+      intent: CompleteTaskByNameIntent(),
+      phrases: [
+        "Complete a task in \(.applicationName)",
+        "Complete a \(.applicationName) task",
+        "Finish a \(.applicationName) task",
+      ],
+      shortTitle: "Complete Task",
+      systemImageName: "checkmark.circle"
+    )
+    AppShortcut(
+      intent: ShowPageIntent(),
+      phrases: [
+        "Open a page in \(.applicationName)",
+        "Open a \(.applicationName) page",
+      ],
+      shortTitle: "Open Page",
+      systemImageName: "rectangle.portrait.and.arrow.right"
     )
   }
 }

@@ -1,6 +1,6 @@
 //! What Apple's Shortcuts, Siri and Keel's widgets call (iOS). The Swift
-//! actions are in `gen/apple/Sources/keel/AddTaskIntent.swift` and
-//! `gen/apple/Shared/WidgetActions.swift`; they run in this process and
+//! actions are in `gen/apple/Sources/keel/` (`AddTaskIntent.swift`,
+//! `TaskActions.swift`) and `gen/apple/Shared/WidgetActions.swift`; they run in this process and
 //! reach Rust through the C functions here (declared in
 //! `Sources/keel/bindings/Keel-Bridging-Header.h`).
 //!
@@ -15,6 +15,7 @@ use std::time::Duration;
 
 use keel_core::arrange::ViewPlace;
 use keel_core::ids::Id;
+use keel_core::spoken::TaskRequest;
 use keel_core::widget::OpenRequest;
 use keel_service::AppService;
 use tauri::{AppHandle, Emitter, Manager};
@@ -27,6 +28,9 @@ const OPEN: &str = "open-request";
 
 /// How long an action waits for Keel to start. iOS gives it about 30 seconds.
 const START_WAIT: Duration = Duration::from_secs(15);
+
+/// Said when Keel didn't start in time.
+const SLOW_START: &str = "Keel took too long to start. Try again.";
 
 static APP: Mutex<Option<AppHandle>> = Mutex::new(None);
 static STARTED: Condvar = Condvar::new();
@@ -46,7 +50,7 @@ fn started() -> Option<AppHandle> {
 }
 
 fn add_task(text: &str) -> Result<String, String> {
-    let app = started().ok_or("Keel took too long to start. Try again.")?;
+    let app = started().ok_or(SLOW_START)?;
     let line = app.state::<AppService>().add_from_text(text)?;
     changed(&app);
     Ok(line)
@@ -68,10 +72,30 @@ fn tell(app: &AppHandle, event: &str) {
     }
 }
 
+/// The tasks a shortcut asks for, as JSON both ways.
+fn tasks(request: &str) -> Result<String, String> {
+    let request: TaskRequest = serde_json::from_str(request).map_err(|e| e.to_string())?;
+    let app = started().ok_or(SLOW_START)?;
+    let answer = app.state::<AppService>().shortcut_tasks(&request)?;
+    serde_json::to_string(&answer).map_err(|e| e.to_string())
+}
+
+/// One completion at a time: a double tap must find the first one's change.
+static COMPLETING: Mutex<()> = Mutex::new(());
+
+/// Completes a task from a shortcut and says so.
+fn finish_task(id: &str) -> Result<String, String> {
+    let app = started().ok_or(SLOW_START)?;
+    let _one_at_a_time = COMPLETING.lock().map_err(|e| e.to_string())?;
+    let line = app
+        .state::<AppService>()
+        .complete_from_shortcut(&Id::from(id))?;
+    changed(&app);
+    Ok(line)
+}
+
 /// Completes a task from a widget, which shows it with the date `due`.
 fn complete_task(id: &str, due: Option<&str>) -> Result<bool, String> {
-    // One at a time: a double tap must find the first one's change.
-    static COMPLETING: Mutex<()> = Mutex::new(());
     let app = started().ok_or("Keel took too long to start")?;
     let _one_at_a_time = COMPLETING.lock().map_err(|e| e.to_string())?;
     let completed = app
@@ -114,7 +138,15 @@ pub unsafe extern "C" fn keel_add_task(text: *const c_char, added: *mut bool) ->
             "add task: not added"
         },
     );
-    *added = result.is_ok();
+    answer(result, added)
+}
+
+/// Hands Swift what was asked for, or the sentence that says why not.
+///
+/// # Safety
+/// `ok` must be a valid pointer.
+unsafe fn answer(result: Result<String, String>, ok: *mut bool) -> *mut c_char {
+    *ok = result.is_ok();
     let line = result.unwrap_or_else(|problem| problem);
     // A NUL can't come out of a C string, but a title could hold one some day.
     CString::new(line.replace('\0', ""))
@@ -122,7 +154,42 @@ pub unsafe extern "C" fn keel_add_task(text: *const c_char, added: *mut bool) ->
         .into_raw()
 }
 
-/// Frees a sentence from [`keel_add_task`].
+/// The tasks a shortcut asks for with `request` (JSON,
+/// [`keel_core::spoken::TaskRequest`]), as JSON
+/// ([`keel_core::spoken::TaskAnswer`]); when `ok` is false, a sentence that says
+/// why not. Free it with [`keel_free_text`].
+///
+/// # Safety
+/// `request` must be a NUL-terminated string and `ok` a valid pointer.
+#[no_mangle]
+pub unsafe extern "C" fn keel_tasks(request: *const c_char, ok: *mut bool) -> *mut c_char {
+    let result = tasks(&CStr::from_ptr(request).to_string_lossy());
+    if result.is_err() {
+        crate::diag::log("shortcuts", "tasks: none given");
+    }
+    answer(result, ok)
+}
+
+/// Completes the task `id` from a shortcut and returns the sentence to answer
+/// with; `ok` says whether it is done. Free the sentence with [`keel_free_text`].
+///
+/// # Safety
+/// `id` must be a NUL-terminated string and `ok` a valid pointer.
+#[no_mangle]
+pub unsafe extern "C" fn keel_finish_task(id: *const c_char, ok: *mut bool) -> *mut c_char {
+    let result = finish_task(&CStr::from_ptr(id).to_string_lossy());
+    crate::diag::log(
+        "shortcuts",
+        if result.is_ok() {
+            "complete task: done"
+        } else {
+            "complete task: not done"
+        },
+    );
+    answer(result, ok)
+}
+
+/// Frees a text from this module.
 ///
 /// # Safety
 /// `text` must come from this module and not be used again.
