@@ -4,7 +4,7 @@
 // Search and Browse push / pop motion, and the task view's sheet.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { CompletedRange, SearchScope } from "../bindings";
+import type { CompletedRange, OpenRequest, SearchScope } from "../bindings";
 import { localToday } from "../clock";
 import { installDrag } from "../gestures/drag";
 import { installLongPress } from "../gestures/long-press";
@@ -12,6 +12,7 @@ import { installRowSwipe } from "../gestures/row-swipe";
 import { installSheet } from "../gestures/sheet";
 import { backSwipe, searchSwipe } from "../gestures/sheet-rules";
 import { installSwipe } from "../gestures/swipe";
+import { invoke } from "../ipc/invoke";
 import { DEFAULT_RANGE } from "../lists/completedRange";
 import { CompletionIconContext, savedIcon } from "../lists/completion";
 import { ShowSubtasksContext, savedShowSubtasks } from "../lists/showSubtasks";
@@ -34,6 +35,7 @@ import { TaskSheet } from "../taskview/TaskSheet";
 import { watchDayChange } from "./dayChange";
 import { useHeldNames } from "./heldNames";
 import { type Loaded, useLoaded } from "./load";
+import { viewOf, watchOpenRequests } from "./openRequest";
 import { watchOutsideChanges } from "./outsideChanges";
 import { holdPage } from "./pageHold";
 import { useSearchFocus } from "./searchFocus";
@@ -64,6 +66,10 @@ export function App() {
   const tabMemory = useRef<TabMemory>({ browse: { kind: "browse" } });
   tabMemory.current = remember(tabMemory.current, view);
   const [icon, setIcon] = useState(savedIcon);
+  // The widgets' circles fill with it too.
+  useEffect(() => {
+    invoke("set_completion_mark", { mark: icon }).catch((e) => console.error(`completion mark: ${e}`));
+  }, [icon]);
   const [showSubtasks, setShowSubtasks] = useState(savedShowSubtasks);
   const subtasks = useMemo(() => ({ show: showSubtasks, setShow: setShowSubtasks }), [showSubtasks]);
   const [theme, setTheme] = useState<Theme>(savedTheme);
@@ -88,6 +94,12 @@ export function App() {
   useEffect(() => watchDayChange(reload), [reload]);
   // Shortcuts and Siri add tasks without the page.
   useEffect(() => watchOutsideChanges(reload), [reload]);
+  // A widget asks for a page: held until the lists that name it have loaded.
+  const [openRequest, setOpenRequest] = useState<OpenRequest | null>(null);
+  useEffect(() => watchOpenRequests(setOpenRequest), []);
+  // The page whose add card opens as soon as it has landed (the Add Task widget).
+  const [addOn, setAddOn] = useState<View | null>(null);
+  const addOpened = useCallback(() => setAddOn(null), []);
   // Kept across visits to the Search view.
   const [searchQuery, setSearchQuery] = useState("");
   // Where the Search screen's Back goes.
@@ -149,6 +161,15 @@ export function App() {
     }
     setViewState(v);
   }, []);
+  useEffect(() => {
+    if (openRequest === null || loaded === null) return;
+    setOpenRequest(null);
+    const wanted = viewOf(openRequest.place, loaded);
+    if (wanted === null) return;
+    setShowSettings(false);
+    if (!sameView(requested.current, wanted)) setView(wanted);
+    setAddOn(openRequest.add ? wanted : null);
+  }, [openRequest, loaded, setView]);
   // The page dragged back, wanted again if the drag is let go short.
   const draggedFrom = useRef<View | null>(null);
   useEffect(
@@ -343,6 +364,8 @@ export function App() {
           holdName={holdName}
           motion={swap.motion}
           swap={swap.n}
+          addNow={addOn !== null && sameView(loaded.view, addOn)}
+          onAddOpened={addOpened}
           onChanged={reload}
         >
           {loaded.view.kind === "search" ? (
@@ -386,7 +409,7 @@ export function App() {
     <CompletionIconContext value={icon}>
       <ShowSubtasksContext value={subtasks}>
         <TaskNavProvider all={loaded?.all ?? []}>
-          <Frame loaded={loaded}>
+          <Frame loaded={loaded} leaveTask={openRequest !== null}>
             {body}
             <UndoToast onChanged={reload} />
           </Frame>
@@ -397,7 +420,16 @@ export function App() {
 }
 
 /** The `.app` element, inside the task view's nav: its classes and the sheet's listeners. */
-function Frame({ loaded, children }: { loaded: Loaded | null; children: ReactNode }) {
+function Frame({
+  loaded,
+  leaveTask,
+  children,
+}: {
+  loaded: Loaded | null;
+  /** A widget asked for a page: an open task view closes (saving first). */
+  leaveTask: boolean;
+  children: ReactNode;
+}) {
   const nav = useTaskNav();
   // Touch: the task sheet follows the finger between its two heights and
   // closes past a threshold (through the view, which saves first). Installed
@@ -405,6 +437,10 @@ function Frame({ loaded, children }: { loaded: Loaded | null; children: ReactNod
   const askClose = useRef(nav.askClose);
   askClose.current = nav.askClose;
   useEffect(() => installSheet(document, window, () => askClose.current()), []);
+  const taskOpen = nav.stack.length > 0;
+  useEffect(() => {
+    if (leaveTask && taskOpen) askClose.current();
+  }, [leaveTask, taskOpen]);
   // A deleted task's view closes, and every view above it.
   const { prune } = nav;
   useEffect(() => {

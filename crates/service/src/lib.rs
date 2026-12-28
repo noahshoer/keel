@@ -7,7 +7,7 @@
 pub mod diag;
 
 use chrono::{Local, NaiveDate, NaiveDateTime};
-use keel_core::arrange::PlacedArrangement;
+use keel_core::arrange::{ArrangeNames, PlacedArrangement};
 use keel_core::commands::{apply_at, Action, ApplyResult, Command};
 use keel_core::filter::{self, Expr, FilterContext, FilterError, FilterGroup, FilterNames, Term};
 use keel_core::ids::Id;
@@ -19,17 +19,38 @@ use keel_core::search::{self, SearchResults, SearchScope};
 use keel_core::spoken;
 use keel_core::streak;
 use keel_core::views::{self, CompletedList, CompletedRange};
+use keel_core::widget::{self, CompletionMark, WidgetPages};
 use keel_storage::SqliteRepo;
 
 const REMINDER_SETTINGS_KEY: &str = "reminders";
 const SCHEDULED_IDS_KEY: &str = "reminders_scheduled_ids";
 const DIAG_KEY: &str = "diag_enabled";
 
+/// `local_setting` key for the mark the widgets fill a completed circle with.
+const MARK_KEY: &str = "completion_mark";
+
 /// The application service: owns the local store and is the one place the app asks for views, applies commands, searches and plans reminders.
 ///
 /// Every `*_at` method takes an explicit `today` (or `now`) so tests are deterministic; the method without the suffix passes the local clock. Reads apply lazy streak-miss detection and reopen due sub-tasks, saving whatever that changes.
 pub struct AppService {
     repo: SqliteRepo,
+}
+
+/// Every project, section and label: what pages and filters read names from.
+struct Lists {
+    projects: Vec<Project>,
+    sections: Vec<Section>,
+    labels: Vec<Label>,
+}
+
+impl Lists {
+    fn names(&self) -> ArrangeNames<'_> {
+        ArrangeNames {
+            projects: &self.projects,
+            sections: &self.sections,
+            labels: &self.labels,
+        }
+    }
 }
 
 fn today() -> NaiveDate {
@@ -123,18 +144,7 @@ impl AppService {
         today: NaiveDate,
         keep: impl Fn(NaiveDate) -> bool,
     ) -> Result<Vec<Task>, RepoError> {
-        let mut tasks: Vec<(NaiveDate, Task)> = self
-            .open_tasks(today)?
-            .into_iter()
-            .filter_map(|t| views::due_date_of(&t).map(|d| (d, t)))
-            .filter(|(d, _)| keep(*d))
-            .collect();
-        tasks.sort_by(|(da, a), (db, b)| {
-            da.cmp(db)
-                .then(b.priority.to_api().cmp(&a.priority.to_api()))
-                .then(a.child_order.cmp(&b.child_order))
-        });
-        Ok(tasks.into_iter().map(|(_, t)| t).collect())
+        Ok(views::open_by_date(self.open_tasks(today)?, keep))
     }
 
     /// Today: open tasks due today or overdue, across every project.
@@ -469,6 +479,68 @@ impl AppService {
         Ok(spoken::added_line(&task, &projects, today))
     }
 
+    /// Every project, section and label.
+    fn lists(&self) -> Result<Lists, RepoError> {
+        let projects = self.list_projects()?;
+        let mut sections = Vec::new();
+        for p in &projects {
+            sections.extend(self.list_sections(p.id.as_str())?);
+        }
+        Ok(Lists {
+            projects,
+            sections,
+            labels: self.list_labels()?,
+        })
+    }
+
+    /// What the widgets show: every page on each of the next days, without
+    /// saving anything a later day would change. See [`keel_core::widget`].
+    pub fn widget_pages(&self) -> Result<WidgetPages, RepoError> {
+        self.widget_pages_at(today())
+    }
+
+    /// [`AppService::widget_pages`] with an explicit `today`.
+    pub fn widget_pages_at(&self, today: NaiveDate) -> Result<WidgetPages, RepoError> {
+        let mut pages = widget::pages_ahead(
+            &self.all_tasks_at(today)?,
+            &self.lists()?.names(),
+            &self.list_filters()?,
+            &self.list_arrangements()?,
+            today,
+        );
+        pages.mark = self.completion_mark()?;
+        Ok(pages)
+    }
+
+    /// Completes a task from a widget that showed it with the date `due`.
+    /// Returns whether it did: not when the task has changed since
+    /// ([`widget::can_complete`]).
+    pub fn complete_from_widget(&self, id: &Id, due: Option<&str>) -> Result<bool, RepoError> {
+        self.complete_from_widget_at(id, due, today())
+    }
+
+    /// [`AppService::complete_from_widget`] with an explicit `today`.
+    pub fn complete_from_widget_at(
+        &self,
+        id: &Id,
+        due: Option<&str>,
+        today: NaiveDate,
+    ) -> Result<bool, RepoError> {
+        let open = self
+            .all_tasks_at(today)?
+            .iter()
+            .any(|t| &t.id == id && widget::can_complete(t, due));
+        if open {
+            let cmd = Command {
+                uuid: Id::new().to_string(),
+                temp_id: None,
+                action: Action::TaskComplete { id: id.clone() },
+            };
+            self.dispatch_at(cmd, today)?;
+        }
+        Ok(open)
+    }
+
     /// Every page's saved arrangement (pages without one are absent).
     pub fn list_arrangements(&self) -> Result<Vec<PlacedArrangement>, RepoError> {
         self.repo.list_arrangements()
@@ -488,22 +560,9 @@ impl AppService {
 
     /// The names a filter can mention, plus the projects and sections they came from.
     fn filter_names(&self) -> Result<(FilterNames, Vec<Project>, Vec<Section>), RepoError> {
-        let projects = self.repo.list_projects()?;
-        let mut sections = Vec::new();
-        for p in &projects {
-            sections.extend(self.repo.list_sections(&p.id)?);
-        }
-        let names = FilterNames {
-            projects: projects.iter().map(|p| p.name.clone()).collect(),
-            sections: sections.iter().map(|s| s.name.clone()).collect(),
-            labels: self
-                .repo
-                .list_labels()?
-                .into_iter()
-                .map(|l| l.name)
-                .collect(),
-        };
-        Ok((names, projects, sections))
+        let lists = self.lists()?;
+        let names = FilterNames::of(&lists.names());
+        Ok((names, lists.projects, lists.sections))
     }
 
     /// Open tasks matching each comma group of a filter `query`. Fails with a backend error if the query doesn't parse; see [`AppService::check_filter`].
@@ -518,37 +577,9 @@ impl AppService {
         query: &str,
         today: NaiveDate,
     ) -> Result<Vec<FilterGroup>, RepoError> {
-        let (names, projects, sections) = self.filter_names()?;
-        let groups = filter::parse(query, today, &names)
-            .map_err(|e| RepoError::Backend(format!("Invalid filter: {e}")))?;
-        let ctx = FilterContext {
-            today,
-            projects: projects.into_iter().map(|p| (p.id, p.name)).collect(),
-            sections: sections.into_iter().map(|s| (s.id, s.name)).collect(),
-        };
-        let mut open = self.open_tasks(today)?;
-        open.sort_by(|a, b| {
-            let (da, db) = (views::due_date_of(a), views::due_date_of(b));
-            // Dated before undated, earlier first.
-            da.is_none()
-                .cmp(&db.is_none())
-                .then(da.cmp(&db))
-                .then(b.priority.to_api().cmp(&a.priority.to_api()))
-                .then(a.child_order.cmp(&b.child_order))
-        });
-        let texts = filter::group_texts(query);
-        Ok(groups
-            .iter()
-            .enumerate()
-            .map(|(i, expr)| FilterGroup {
-                query: texts.get(i).cloned().unwrap_or_default(),
-                tasks: open
-                    .iter()
-                    .filter(|t| filter::matches(expr, t, &ctx))
-                    .cloned()
-                    .collect(),
-            })
-            .collect())
+        let lists = self.lists()?;
+        filter::run(query, self.open_tasks(today)?, &lists.names(), today)
+            .map_err(|e| RepoError::Backend(format!("Invalid filter: {e}")))
     }
 
     /// A project's sections.
@@ -571,7 +602,7 @@ impl AppService {
         Ok(self
             .open_tasks(today)?
             .into_iter()
-            .filter(|t| t.labels.iter().any(|l| l.eq_ignore_ascii_case(name)))
+            .filter(|t| views::has_label(t, name))
             .collect())
     }
 
@@ -589,6 +620,26 @@ impl AppService {
         let json =
             serde_json::to_string(settings).map_err(|e| RepoError::Backend(e.to_string()))?;
         self.repo.set_setting(REMINDER_SETTINGS_KEY, &json)
+    }
+
+    /// The completion mark chosen on this device, as the widgets draw it.
+    fn completion_mark(&self) -> Result<CompletionMark, RepoError> {
+        Ok(self
+            .repo
+            .get_setting(MARK_KEY)?
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default())
+    }
+
+    /// Passes the page's choice of completion mark on to the widgets. Returns
+    /// whether it changed.
+    pub fn set_completion_mark(&self, mark: CompletionMark) -> Result<bool, RepoError> {
+        if self.completion_mark()? == mark {
+            return Ok(false);
+        }
+        let json = serde_json::to_string(&mark).map_err(|e| RepoError::Backend(e.to_string()))?;
+        self.repo.set_setting(MARK_KEY, &json)?;
+        Ok(true)
     }
 
     /// Whether diagnostics logging is on for this device (off by default).

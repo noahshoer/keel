@@ -3,17 +3,17 @@
 // "tasks-changed". iOS may have the page frozen at that moment and the event
 // could be lost, so coming back to the page reloads as well.
 
-/** Calls `onChange` when tasks may have changed outside the page; returns the stop function. */
-export function watchOutsideChanges(onChange: () => void): () => void {
+/** Calls `onChange` on Rust's `event` and on coming back to the page; returns the stop function. */
+export function watchOutside(event: string, onChange: () => void): () => void {
   let stopped = false;
   let unlisten: (() => void) | undefined;
   window.__TAURI__?.event
-    ?.listen("tasks-changed", onChange)
+    ?.listen(event, onChange)
     .then((stop) => {
       if (stopped) stop();
       else unlisten = stop;
     })
-    .catch((e) => console.error(`outside changes: ${e}`));
+    .catch((e) => console.error(`${event}: ${e}`));
   const back = () => {
     if (document.visibilityState !== "hidden") onChange();
   };
@@ -24,3 +24,7 @@ export function watchOutsideChanges(onChange: () => void): () => void {
     document.removeEventListener("visibilitychange", back);
   };
 }
+
+/** Calls `onChange` when tasks may have changed outside the page; returns the stop function. */
+export const watchOutsideChanges = (onChange: () => void): (() => void) =>
+  watchOutside("tasks-changed", onChange);

@@ -57,6 +57,8 @@ function Harness({
           onOpenSettings={() => {}}
           motion="fade"
           swap={0}
+          addNow={false}
+          onAddOpened={() => {}}
           onChanged={() => setReloadKey((k) => k + 1)}
         />
       </TaskNavProvider>

@@ -41,6 +41,7 @@ use keel_core::views::{
     Card, CardMode, CardRow, CompletedList, CompletedRange, DateGroup, DateGroupMode, DueBucket,
     LabelChoice, LabelGroup, Progress, ProjectCount, SidebarCounts,
 };
+use keel_core::widget::{CompletionMark, OpenRequest};
 use ts_rs::TS;
 
 /// `TS_RS_EXPORT_DIR` from `.cargo/config.toml` (absolute: `relative = true`).
@@ -109,6 +110,8 @@ fn bindings_cover_ipc_types() {
         OrderLevel,
         Arrangement,
         ArrangementFlags,
+        CompletionMark,
+        OpenRequest,
         ViewPlace,
         PlacedArrangement,
         SubHeading,

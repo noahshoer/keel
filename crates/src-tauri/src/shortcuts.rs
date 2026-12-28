@@ -1,5 +1,6 @@
-//! What Apple's Shortcuts and Siri call (iOS). The Swift actions are in
-//! `gen/apple/Sources/keel/AddTaskIntent.swift`; they run in this process and
+//! What Apple's Shortcuts, Siri and Keel's widgets call (iOS). The Swift
+//! actions are in `gen/apple/Sources/keel/AddTaskIntent.swift` and
+//! `gen/apple/Shared/WidgetActions.swift`; they run in this process and
 //! reach Rust through the C functions here (declared in
 //! `Sources/keel/bindings/Keel-Bridging-Header.h`).
 //!
@@ -12,11 +13,17 @@ use std::ffi::{c_char, CStr, CString};
 use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
+use keel_core::arrange::ViewPlace;
+use keel_core::ids::Id;
+use keel_core::widget::OpenRequest;
 use keel_service::AppService;
 use tauri::{AppHandle, Emitter, Manager};
 
 /// Tells the page that tasks changed outside it (`web/src/app/outsideChanges.ts`).
 const CHANGED: &str = "tasks-changed";
+
+/// Tells the page that a widget asked for a page (`web/src/app/openRequest.ts`).
+const OPEN: &str = "open-request";
 
 /// How long an action waits for Keel to start. iOS gives it about 30 seconds.
 const START_WAIT: Duration = Duration::from_secs(15);
@@ -41,11 +48,53 @@ fn started() -> Option<AppHandle> {
 fn add_task(text: &str) -> Result<String, String> {
     let app = started().ok_or("Keel took too long to start. Try again.")?;
     let line = app.state::<AppService>().add_from_text(text)?;
-    crate::notifications::resync(&app);
-    if let Err(e) = app.emit(CHANGED, ()) {
-        crate::diag::log("shortcuts", &format!("telling the page failed: {e}"));
-    }
+    changed(&app);
     Ok(line)
+}
+
+/// What follows a change made outside the page.
+fn changed(app: &AppHandle) {
+    crate::notifications::resync(app);
+    crate::widget::update(app);
+    tell(app, CHANGED);
+}
+
+fn tell(app: &AppHandle, event: &str) {
+    if let Err(e) = app.emit(event, ()) {
+        crate::diag::log(
+            "shortcuts",
+            &format!("telling the page {event} failed: {e}"),
+        );
+    }
+}
+
+/// Completes a task from a widget, which shows it with the date `due`.
+fn complete_task(id: &str, due: Option<&str>) -> Result<bool, String> {
+    // One at a time: a double tap must find the first one's change.
+    static COMPLETING: Mutex<()> = Mutex::new(());
+    let app = started().ok_or("Keel took too long to start")?;
+    let _one_at_a_time = COMPLETING.lock().map_err(|e| e.to_string())?;
+    let completed = app
+        .state::<AppService>()
+        .complete_from_widget(&Id::from(id), due)
+        .map_err(|e| e.to_string())?;
+    // Also when it did nothing: the widget showed something out of date. Its
+    // file goes before the reminders, which nobody is watching.
+    crate::widget::update(&app);
+    crate::notifications::resync(&app);
+    tell(&app, CHANGED);
+    Ok(completed)
+}
+
+/// Opens a page the widget names by its key, with the add card if `add`.
+fn open_page(key: &str, add: bool) -> Result<(), String> {
+    let place = ViewPlace::from_key(key).ok_or("unknown page")?;
+    crate::widget::request_open(OpenRequest { place, add });
+    // A page that isn't running yet takes the request when it starts.
+    if let Some(app) = APP.lock().map_err(|e| e.to_string())?.as_ref() {
+        tell(app, OPEN);
+    }
+    Ok(())
 }
 
 /// Adds a task from `text` and returns the sentence to answer with; `added`
@@ -80,4 +129,36 @@ pub unsafe extern "C" fn keel_add_task(text: *const c_char, added: *mut bool) ->
 #[no_mangle]
 pub unsafe extern "C" fn keel_free_text(text: *mut c_char) {
     drop(CString::from_raw(text));
+}
+
+/// Completes the task `id` from a widget that showed it with the date `due`
+/// (null for none), unless it has changed since. Returns whether it did.
+///
+/// # Safety
+/// `id` must be a NUL-terminated string, and `due` one or null.
+#[no_mangle]
+pub unsafe extern "C" fn keel_complete_task(id: *const c_char, due: *const c_char) -> bool {
+    let id = CStr::from_ptr(id).to_string_lossy();
+    let due = (!due.is_null()).then(|| CStr::from_ptr(due).to_string_lossy());
+    let result = complete_task(&id, due.as_deref());
+    let said = match &result {
+        Ok(true) => "complete task: completed".to_string(),
+        Ok(false) => "complete task: it had changed".to_string(),
+        Err(e) => format!("complete task failed: {e}"),
+    };
+    crate::diag::log("widget", &said);
+    result == Ok(true)
+}
+
+/// Shows the page `key` (`ViewPlace::key`), with the add card open if `add`.
+/// Safe on the main thread: it doesn't wait for Keel to start.
+///
+/// # Safety
+/// `key` must be a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn keel_open_page(key: *const c_char, add: bool) {
+    let key = CStr::from_ptr(key).to_string_lossy();
+    if let Err(e) = open_page(&key, add) {
+        crate::diag::log("widget", &format!("open page failed: {e}"));
+    }
 }

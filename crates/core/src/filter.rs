@@ -14,6 +14,7 @@ use std::fmt;
 
 use chrono::{Duration, NaiveDate, NaiveTime};
 
+use crate::arrange::ArrangeNames;
 use crate::ids::Id;
 use serde::Serialize;
 
@@ -53,6 +54,52 @@ pub fn group_texts(query: &str) -> Vec<String> {
     query.split(',').map(|s| s.trim().to_string()).collect()
 }
 
+/// The open tasks each comma group of `query` matches, by due date (undated
+/// last) and then priority: a filter's page.
+pub fn run(
+    query: &str,
+    mut open: Vec<Task>,
+    names: &ArrangeNames,
+    today: NaiveDate,
+) -> Result<Vec<FilterGroup>, FilterError> {
+    let groups = parse(query, today, &FilterNames::of(names))?;
+    let ctx = FilterContext {
+        today,
+        projects: names
+            .projects
+            .iter()
+            .map(|p| (p.id.clone(), p.name.clone()))
+            .collect(),
+        sections: names
+            .sections
+            .iter()
+            .map(|s| (s.id.clone(), s.name.clone()))
+            .collect(),
+    };
+    open.sort_by(|a, b| {
+        let (da, db) = (due_date_of(a), due_date_of(b));
+        // Dated before undated, earlier first.
+        da.is_none()
+            .cmp(&db.is_none())
+            .then(da.cmp(&db))
+            .then(b.priority.to_api().cmp(&a.priority.to_api()))
+            .then(a.child_order.cmp(&b.child_order))
+    });
+    let texts = group_texts(query);
+    Ok(groups
+        .iter()
+        .enumerate()
+        .map(|(i, expr)| FilterGroup {
+            query: texts.get(i).cloned().unwrap_or_default(),
+            tasks: open
+                .iter()
+                .filter(|t| matches(expr, t, &ctx))
+                .cloned()
+                .collect(),
+        })
+        .collect())
+}
+
 /// The names that exist, so a multi-word name reads whole (`/Next Up`).
 #[derive(Clone, Debug, Default)]
 pub struct FilterNames {
@@ -62,6 +109,17 @@ pub struct FilterNames {
     pub sections: Vec<String>,
     /// Label names.
     pub labels: Vec<String>,
+}
+
+impl FilterNames {
+    /// The names of these projects, sections and labels.
+    pub fn of(names: &ArrangeNames) -> FilterNames {
+        FilterNames {
+            projects: names.projects.iter().map(|p| p.name.clone()).collect(),
+            sections: names.sections.iter().map(|s| s.name.clone()).collect(),
+            labels: names.labels.iter().map(|l| l.name.clone()).collect(),
+        }
+    }
 }
 
 /// Why a query could not be read.

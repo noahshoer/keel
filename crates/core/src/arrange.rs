@@ -138,6 +138,19 @@ impl ViewPlace {
             ViewPlace::Filter { id } => format!("filter:{}", id.as_str()),
         }
     }
+
+    /// The page a [`ViewPlace::key`] names.
+    pub fn from_key(key: &str) -> Option<ViewPlace> {
+        match key.split_once(':') {
+            None if key == "today" => Some(ViewPlace::Today),
+            None if key == "upcoming" => Some(ViewPlace::Upcoming),
+            Some((_, "")) => None,
+            Some(("project", id)) => Some(ViewPlace::Project { id: Id::from(id) }),
+            Some(("label", id)) => Some(ViewPlace::Label { id: Id::from(id) }),
+            Some(("filter", id)) => Some(ViewPlace::Filter { id: Id::from(id) }),
+            _ => None,
+        }
+    }
 }
 
 /// An arrangement with the page it belongs to.
@@ -800,6 +813,12 @@ mod tests {
         assert_eq!(ViewPlace::Project { id: id.clone() }.key(), "project:a");
         assert_eq!(ViewPlace::Label { id: id.clone() }.key(), "label:a");
         assert_eq!(ViewPlace::Filter { id }.key(), "filter:a");
+        for key in ["today", "upcoming", "project:a", "label:a", "filter:a"] {
+            assert_eq!(ViewPlace::from_key(key).unwrap().key(), key);
+        }
+        for key in ["", "project", "project:", "today:a", "other:a"] {
+            assert_eq!(ViewPlace::from_key(key), None, "{key}");
+        }
     }
 
     #[test]
