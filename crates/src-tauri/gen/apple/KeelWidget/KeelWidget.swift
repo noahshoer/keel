@@ -211,10 +211,8 @@ struct ListView: View {
   let wide: Bool
   let margins: EdgeInsets
 
-  /// The lowest a row gets: a circle and the space over it. Larger text makes
-  /// it higher, and fewer fit.
-  @ScaledMetric(relativeTo: .subheadline) private var least = 31.0
-  private static let most: CGFloat = 40
+  /// A title's height. Larger text makes the rows higher, and fewer fit.
+  @ScaledMetric(relativeTo: .subheadline) private var line = 20.0
 
   /// How far the medium widget's circles are from its left margin.
   private static let column: CGFloat = 88
@@ -269,7 +267,9 @@ struct ListView: View {
 
   private var side: some View {
     VStack(alignment: .leading, spacing: 0) {
-      name.lineLimit(3).minimumScaleFactor(0.85)
+      // A line for each word at most: a long word gets smaller, not hyphenated.
+      name.lineLimit(min(3, max(1, entry.name.split(separator: " ").count)))
+        .minimumScaleFactor(0.8)
       Spacer(minLength: 0)
       if let count {
         Text("\(count)")
@@ -311,18 +311,19 @@ struct ListView: View {
   /// middle of its row, so the first and last rows reach into what's around them.
   private func fitted(_ space: CGFloat) -> (Int, CGFloat, CGFloat) {
     let circle = TaskToggle.circle
-    let least = max(31, self.least)
+    // The lowest a row gets: a circle and the space over it, or a large title.
+    let least = max(31, line + 6)
     if wide {
       // From a circle at the top margin to one at the bottom margin.
       let steps = space - margins.top - margins.bottom - circle
       let fit = min(4, 1 + max(0, Int(steps / least)))
-      let height = fit > 1 ? min(Self.most, steps / CGFloat(fit - 1)) : least
+      let height = fit > 1 ? steps / CGFloat(fit - 1) : least
       return (fit, height, margins.top - (height - circle) / 2)
     }
     // The first circle has the same space over it, under the name.
     let room = space - margins.bottom
     let fit = min(4, max(1, Int(room / least)))
-    let height = min(Self.most, room / CGFloat(fit))
+    let height = fit > 1 ? room / CGFloat(fit) : least
     return (fit, height, (height - circle) / 2)
   }
 
