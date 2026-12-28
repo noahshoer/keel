@@ -1797,6 +1797,16 @@ a.md-link { text-decoration: underline; text-underline-offset: 2px; -webkit-touc
    with OFF_MS. The top margin stays: the first card has one, and the next card takes it over. */
 @keyframes row-collapse { from { max-height: var(--collapse-from, 400px); }
   to { max-height: 0; margin-bottom: 0; border-top-width: 0; } }
+/* A task whose new date takes it off the list (lists/postponed.ts) goes the same way turned upright:
+   squashed from the sides to a standing line, which shrinks to a dot. */
+.task[data-zap], .task-card[data-zap] { overflow: hidden; transform-origin: center; pointer-events: none;
+  animation: tv-off-upright .38s cubic-bezier(.6, .05, .4, 1) forwards, row-collapse .32s var(--ease-slide) .14s forwards; }
+@keyframes tv-off-upright {
+  0%   { transform: scale(1, 1);     filter: brightness(1);   opacity: 1; }
+  45%  { transform: scale(.01, 1);   filter: brightness(2.6); opacity: 1; }
+  80%  { transform: scale(.01, .25); filter: brightness(3);   opacity: .9; }
+  100% { transform: scale(.01, 0);   filter: brightness(3);   opacity: 0; }
+}
 /* A sub-task in the task view (SubtaskRow) switches off the same way; its
    padding and minimum height close with it. */
 .tv-sub.switch-off { overflow: hidden; transform-origin: center; pointer-events: none;
