@@ -204,6 +204,47 @@ pub fn pages_ahead(
     }
 }
 
+/// A page's name and all its tasks today, in the page's order: what the "Get
+/// Tasks" shortcut hands on. `None` when the page is gone.
+pub fn page_tasks(
+    place: &ViewPlace,
+    all: &[Task],
+    names: &ArrangeNames,
+    filters: &[Filter],
+    arrangements: &[PlacedArrangement],
+    today: NaiveDate,
+) -> Option<(String, Vec<WidgetTask>)> {
+    let (name, source) = match place {
+        ViewPlace::Today => ("Today", Source::Today),
+        ViewPlace::Upcoming => ("Upcoming", Source::Upcoming),
+        ViewPlace::Project { id } => {
+            let p = names.projects.iter().find(|p| &p.id == id)?;
+            (p.name.as_str(), Source::Project(&p.id))
+        }
+        ViewPlace::Label { id } => {
+            let l = names.labels.iter().find(|l| &l.id == id)?;
+            (l.name.as_str(), Source::Label(&l.name))
+        }
+        ViewPlace::Filter { id } => {
+            let f = filters.iter().find(|f| &f.id == id)?;
+            (f.name.as_str(), Source::Filter(&f.query))
+        }
+    };
+    let arrangement = arrangements.iter().find(|p| &p.place == place);
+    let all = tasks_on(all, today);
+    let heads = page_heads(&source, &all, names, arrangement, today);
+    Some((name.to_string(), rows(heads, names, today)))
+}
+
+/// `tasks` as a shortcut gets them: away from any page, so each says its date
+/// and project.
+pub fn rows(tasks: Vec<Task>, names: &ArrangeNames, today: NaiveDate) -> Vec<WidgetTask> {
+    tasks
+        .into_iter()
+        .map(|t| row(t, &Source::Upcoming, names, today))
+        .collect()
+}
+
 /// Where a page's tasks come from.
 enum Source<'a> {
     Today,
@@ -233,6 +274,26 @@ fn read_day(
     arrangement: Option<&PlacedArrangement>,
     day: NaiveDate,
 ) -> WidgetDay {
+    let heads = page_heads(source, all, names, arrangement, day);
+    WidgetDay {
+        date: ymd(day),
+        count: heads.len(),
+        tasks: heads
+            .into_iter()
+            .take(ROWS)
+            .map(|t| row(t, source, names, day))
+            .collect(),
+    }
+}
+
+/// The tasks a page lists on `day`, in its order; sub-tasks are under theirs.
+fn page_heads(
+    source: &Source,
+    all: &[Task],
+    names: &ArrangeNames,
+    arrangement: Option<&PlacedArrangement>,
+    day: NaiveDate,
+) -> Vec<Task> {
     let open = || all.iter().filter(|t| !t.checked);
     let mut filter_groups = Vec::new();
     let (kind, tasks) = match source {
@@ -272,22 +333,13 @@ fn read_day(
     };
     // A task can be under several headings; the widget has none, so it's listed once.
     let mut seen = HashSet::new();
-    let heads: Vec<Task> = page::draw(input, all, names, day, &|t| t)
+    page::draw(input, all, names, day, &|t| t)
         .groups
         .into_iter()
         .flat_map(|g| g.cards)
         .map(|c| c.head)
         .filter(|t| seen.insert(t.id.clone()))
-        .collect();
-    WidgetDay {
-        date: ymd(day),
-        count: heads.len(),
-        tasks: heads
-            .into_iter()
-            .take(ROWS)
-            .map(|t| row(t, source, names, day))
-            .collect(),
-    }
+        .collect()
 }
 
 fn row(t: Task, source: &Source, names: &ArrangeNames, day: NaiveDate) -> WidgetTask {

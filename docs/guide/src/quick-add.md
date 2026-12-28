@@ -63,7 +63,7 @@ While you're adding a repeating task, a **Streak** pill appears too. Tapping it 
 
 ## From Shortcuts and Siri
 
-On iPhone, say "Add a task in Keel" to Siri, or use the **Add Task** action in Apple's Shortcuts app, where you can combine it with other actions. Keel doesn't have to be open. The text is read the way the add card reads it, with these differences:
+On iPhone, say "Add a task in Keel" to Siri, or use the **Add Task** action in Apple's Shortcuts app, where you can combine it with other actions. Keel doesn't have to be open. The text is read the way the add card reads it, with these differences (Keel has [more actions](shortcuts.md) too):
 
 - A `#name` or `@name` that doesn't exist stays in the title, since there's no card to ask on.
 - If the text has several lines, the first is the title and the rest become the description.

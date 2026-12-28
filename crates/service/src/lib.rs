@@ -7,7 +7,7 @@
 pub mod diag;
 
 use chrono::{Local, NaiveDate, NaiveDateTime};
-use keel_core::arrange::{ArrangeNames, PlacedArrangement};
+use keel_core::arrange::{ArrangeNames, PlacedArrangement, ViewPlace};
 use keel_core::commands::{apply_at, Action, ApplyResult, Command};
 use keel_core::filter::{self, Expr, FilterContext, FilterError, FilterGroup, FilterNames, Term};
 use keel_core::ids::Id;
@@ -16,7 +16,7 @@ use keel_core::model::{Due, Filter, Label, Project, Reminder, Section, Task};
 use keel_core::reminders::{self, PlannedReminder, ReminderSettings};
 use keel_core::repository::{RepoError, Repository};
 use keel_core::search::{self, SearchResults, SearchScope};
-use keel_core::spoken;
+use keel_core::spoken::{self, TaskAnswer, TaskRequest};
 use keel_core::streak;
 use keel_core::views::{self, CompletedList, CompletedRange};
 use keel_core::widget::{self, CompletionMark, WidgetPages};
@@ -51,6 +51,17 @@ impl Lists {
             labels: &self.labels,
         }
     }
+}
+
+/// The open tasks, by date and then the undated ones as they are stored.
+fn open_in_order(all: Vec<Task>) -> Vec<Task> {
+    let (dated, undated): (Vec<Task>, Vec<Task>) = all
+        .into_iter()
+        .filter(|t| !t.checked)
+        .partition(|t| views::due_date_of(t).is_some());
+    let mut open = views::open_by_date(dated, |_| true);
+    open.extend(undated);
+    open
 }
 
 fn today() -> NaiveDate {
@@ -477,6 +488,78 @@ impl AppService {
             .find(|t| &t.id == id)
             .ok_or("Keel couldn't add the task.")?;
         Ok(spoken::added_line(&task, &projects, today))
+    }
+
+    /// The tasks a shortcut asks for. The error is a sentence to answer with.
+    pub fn shortcut_tasks(&self, request: &TaskRequest) -> Result<TaskAnswer, String> {
+        self.shortcut_tasks_at(request, today())
+    }
+
+    /// [`AppService::shortcut_tasks`] with an explicit `today`.
+    pub fn shortcut_tasks_at(
+        &self,
+        request: &TaskRequest,
+        today: NaiveDate,
+    ) -> Result<TaskAnswer, String> {
+        let say = |e: RepoError| format!("Keel couldn't read your tasks: {e}");
+        let all = self.all_tasks_at(today).map_err(say)?;
+        let lists = self.lists().map_err(say)?;
+        let names = lists.names();
+        let tasks = match request {
+            TaskRequest::Page { page } => {
+                let filters = self.list_filters().map_err(say)?;
+                let arrangements = self.list_arrangements().map_err(say)?;
+                let (name, tasks) = ViewPlace::from_key(page)
+                    .and_then(|place| {
+                        widget::page_tasks(&place, &all, &names, &filters, &arrangements, today)
+                    })
+                    .ok_or("That page isn't in Keel anymore.")?;
+                let line = spoken::listed_line(&name, &tasks);
+                return Ok(TaskAnswer { line, tasks });
+            }
+            TaskRequest::Ids { ids } => all.into_iter().filter(|t| ids.contains(&t.id)).collect(),
+            TaskRequest::Open => open_in_order(all),
+            TaskRequest::Matching { text } => {
+                let words = search::words(text);
+                let mut found = open_in_order(all);
+                found.retain(|t| search::matches(t, &words));
+                found.sort_by_key(|t| search::rank(t, &words));
+                found
+            }
+        };
+        Ok(TaskAnswer {
+            line: String::new(),
+            tasks: widget::rows(tasks, &names, today),
+        })
+    }
+
+    /// Completes a task from a shortcut and gives the sentence to answer with.
+    /// One that's done for now stays as it is, so running a shortcut twice
+    /// doesn't complete a repeating task's next occurrence.
+    pub fn complete_from_shortcut(&self, id: &Id) -> Result<String, String> {
+        self.complete_from_shortcut_at(id, today())
+    }
+
+    /// [`AppService::complete_from_shortcut`] with an explicit `today`.
+    pub fn complete_from_shortcut_at(&self, id: &Id, today: NaiveDate) -> Result<String, String> {
+        let say = |e: RepoError| format!("Keel couldn't complete the task: {e}");
+        let find = || -> Result<Task, String> {
+            let all = self.all_tasks_at(today).map_err(say)?;
+            all.into_iter()
+                .find(|t| &t.id == id)
+                .ok_or_else(|| "That task isn't in Keel anymore.".to_string())
+        };
+        let task = find()?;
+        if views::done_for_now(&task, today) {
+            return Ok(spoken::completed_line(&task, true, today));
+        }
+        let cmd = Command {
+            uuid: Id::new().to_string(),
+            temp_id: None,
+            action: Action::TaskComplete { id: id.clone() },
+        };
+        self.dispatch_at(cmd, today).map_err(say)?;
+        Ok(spoken::completed_line(&find()?, false, today))
     }
 
     /// Every project, section and label.
