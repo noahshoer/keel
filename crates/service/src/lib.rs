@@ -16,7 +16,7 @@ use keel_core::model::{Due, Filter, Label, Project, Reminder, Section, Task};
 use keel_core::reminders::{self, PlannedReminder, ReminderSettings};
 use keel_core::repository::{RepoError, Repository};
 use keel_core::search::{self, SearchResults, SearchScope};
-use keel_core::spoken::{self, TaskAnswer, TaskRequest};
+use keel_core::spoken::{self, AddRequest, TaskAnswer, TaskRequest};
 use keel_core::streak;
 use keel_core::views::{self, CompletedList, CompletedRange};
 use keel_core::widget::{self, CompletionMark, WidgetPages};
@@ -433,12 +433,16 @@ impl AppService {
     /// Adds a task from one piece of text (Apple's Shortcuts and Siri), read as
     /// quick add, and gives the sentence to answer with. The error is a
     /// sentence too. See [`keel_core::spoken`].
-    pub fn add_from_text(&self, text: &str) -> Result<String, String> {
-        self.add_from_text_at(text, today())
+    pub fn add_from_shortcut(&self, request: &AddRequest) -> Result<String, String> {
+        self.add_from_shortcut_at(request, today())
     }
 
-    /// [`AppService::add_from_text`] with an explicit `today`.
-    pub fn add_from_text_at(&self, text: &str, today: NaiveDate) -> Result<String, String> {
+    /// [`AppService::add_from_shortcut`] with an explicit `today`.
+    pub fn add_from_shortcut_at(
+        &self,
+        request: &AddRequest,
+        today: NaiveDate,
+    ) -> Result<String, String> {
         let say = |e: RepoError| format!("Keel couldn't add the task: {e}");
         let projects = self.list_projects().map_err(say)?;
         let inbox = projects
@@ -450,8 +454,7 @@ impl AppService {
             sections.extend(self.list_sections(p.id.as_str()).map_err(say)?);
         }
         let labels = self.list_labels().map_err(say)?;
-        let plan = spoken::add_plan(text, &inbox.id, &projects, &sections, &labels, today)
-            .ok_or(spoken::NO_NAME)?;
+        let plan = spoken::add_plan(request, &inbox.id, &projects, &sections, &labels, today)?;
         let run = |action: Action| {
             let cmd = Command {
                 uuid: Id::new().to_string(),

@@ -39,7 +39,7 @@ fn exports_command_names() {
     json.push('\n');
     std::fs::write(bindings_dir().join("commands.json"), json).expect("write commands.json");
 
-    assert_eq!(names.len(), 36, "{names:?}");
+    assert_eq!(names.len(), 37, "{names:?}");
     for n in [
         "today_view",
         "dispatch",
@@ -218,7 +218,8 @@ mod ts {
             open_app_settings => NoArgs => (),
             open_link => OpenLinkArgs => (),
             set_completion_mark => SetCompletionMarkArgs => (),
-            take_open_request => NoArgs => Option<OpenRequest>,
+            open_request => NoArgs => Option<OpenRequest>,
+            open_request_done => OpenRequestDoneArgs => (),
         );
         let mut covered: Vec<String> = commands.iter().map(|(c, _, _)| c.clone()).collect();
         covered.sort();

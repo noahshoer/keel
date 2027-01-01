@@ -1,5 +1,6 @@
 //! Tasks that come from outside Keel's own screens (Apple's Shortcuts and
-//! Siri): one piece of text in, read as quick add, and one sentence back.
+//! Siri): one piece of text in, read as quick add, with fields for what a
+//! shortcut sets apart from it, and one sentence back.
 //!
 //! There is no screen to ask on, so a `#project` or `@label` that doesn't
 //! exist stays text instead of being created.
@@ -7,37 +8,181 @@
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
+use crate::arrange::ViewPlace;
 use crate::commands::Action;
-use crate::editor::{self, AddPlan, EditorValues};
+use crate::editor::{self, AddPlan, EditorValues, Pick};
 use crate::ids::Id;
 use crate::model::{Label, Project, Section, Task};
+use crate::quickadd::SpanKind;
 use crate::views;
 use crate::widget::WidgetTask;
 
 /// Said when there's nothing to name the task by (empty, or only "tomorrow").
 pub const NO_NAME: &str = "Say what the task is, not only when.";
 
-/// What adding `text` as a task sends: the first line that isn't empty is the
-/// title, read as quick add, and what follows is the description. It goes to
-/// the Inbox unless the title names an existing project. `None` when the title
-/// has no name besides its phrases.
+/// What a shortcut adds: the text, and what it sets in fields of its own,
+/// which win over the same thing in the text. Swift writes it as JSON
+/// (`AddRequest` in `AddTaskIntent.swift`). An empty field counts as not set.
+#[derive(Clone, PartialEq, Eq, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct AddRequest {
+    /// The task, read as quick add; lines after the first are its description.
+    pub text: String,
+    /// More description, after the text's own.
+    pub description: String,
+    /// The project's [`ViewPlace::key`].
+    pub project: String,
+    /// The labels' [`ViewPlace::key`]s, on top of the ones in the text.
+    pub labels: Vec<String>,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    /// `HH:MM`. Without a date here or in the text it's today's.
+    pub time: String,
+    /// `YYYY-MM-DD`.
+    pub deadline: String,
+    /// 1 (highest) to 4 (none).
+    pub priority: Option<u8>,
+    /// A repeat as the Repeat menu reads it: "every weekday". It starts on the
+    /// first day it lands on from the date.
+    pub repeat: String,
+}
+
+/// What adding `request` sends. The first line of its text that isn't empty is
+/// the title, read as quick add, and what follows is the description. It goes to
+/// the Inbox unless a project is given or the title names an existing one. The
+/// error is a sentence to answer with.
 pub fn add_plan(
-    text: &str,
+    request: &AddRequest,
     inbox: &Id,
     projects: &[Project],
     sections: &[Section],
     labels: &[Label],
     today: NaiveDate,
-) -> Option<AddPlan> {
-    let text = text.trim();
+) -> Result<AddPlan, String> {
+    let text = request.text.trim();
     let (title, rest) = text.split_once('\n').unwrap_or((text, ""));
     let mut v = EditorValues::blank(inbox.clone(), None, String::new(), Vec::new());
     v.content = title.trim().to_string();
-    v.description = rest.trim().to_string();
+    v.description = [rest.trim(), request.description.trim()]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
     let unknown = editor::new_names(&v, projects, sections, labels, today);
-    let v = editor::keep_as_text(&v, &unknown, projects, sections, today);
-    editor::has_name(&v, true, projects, sections, today)
-        .then(|| editor::add_plan(&v, projects, sections, labels, today))
+    let mut v = editor::keep_as_text(&v, &unknown, projects, sections, today);
+    for pick in place_picks(request, projects)? {
+        editor::apply_pick(&mut v, &pick, true, projects, sections, today);
+    }
+    for key in &request.labels {
+        let name = match ViewPlace::from_key(key) {
+            Some(ViewPlace::Label { id }) => labels.iter().find(|l| l.id == id),
+            _ => None,
+        }
+        .map(|l| l.name.clone())
+        .ok_or("That label isn't in Keel anymore.")?;
+        let typed = editor::parse_title(&v, projects, sections, today).labels;
+        let on = typed.iter().chain(&v.labels);
+        // Toggling one that's on already would take it off.
+        if !on.into_iter().any(|n| n.eq_ignore_ascii_case(&name)) {
+            editor::toggle_label(&mut v, &name, true, projects, sections, today);
+        }
+    }
+    set_when(&mut v, request, projects, sections, today)?;
+    if !editor::has_name(&v, true, projects, sections, today) {
+        return Err(NO_NAME.to_string());
+    }
+    Ok(editor::add_plan(&v, projects, sections, labels, today))
+}
+
+/// The project, priority and deadline a request sets, as the add card's picks.
+fn place_picks(request: &AddRequest, projects: &[Project]) -> Result<Vec<Pick>, String> {
+    let mut picks = Vec::new();
+    if !request.project.is_empty() {
+        let project_id = match ViewPlace::from_key(&request.project) {
+            Some(ViewPlace::Project { id }) if projects.iter().any(|p| p.id == id) => id,
+            _ => return Err("That project isn't in Keel anymore.".to_string()),
+        };
+        picks.push(Pick::Location {
+            project_id,
+            section_id: None,
+        });
+    }
+    if let Some(priority @ 1..=4) = request.priority {
+        picks.push(Pick::Priority {
+            value: priority.to_string(),
+        });
+    }
+    if !request.deadline.is_empty() {
+        picks.push(Pick::Deadline {
+            date: request.deadline.clone(),
+        });
+    }
+    Ok(picks)
+}
+
+/// Sets the request's date, time and repeat. What it leaves out stays as the
+/// title says: a date alone keeps a typed time and repeat, and a repeat alone
+/// keeps a typed date.
+fn set_when(
+    v: &mut EditorValues,
+    request: &AddRequest,
+    projects: &[Project],
+    sections: &[Section],
+    today: NaiveDate,
+) -> Result<(), String> {
+    let asked = request.repeat.trim();
+    if request.date.is_empty() && request.time.is_empty() && asked.is_empty() {
+        return Ok(());
+    }
+    let typed = editor::parse_title(v, projects, sections, today);
+    // A picked day takes a typed repeat out of the title, so it's set again after.
+    let typed_repeat = typed
+        .spans
+        .iter()
+        .find(|s| s.kind == SpanKind::Repeat)
+        .and_then(|s| v.content.get(s.start..s.end))
+        .map(str::to_string);
+    let (streak, streak_goal) = (typed.streak, typed.streak_goal);
+    let date = match (request.date.is_empty(), typed.date) {
+        (false, _) => request.date.clone(),
+        (true, Some(date)) => date.format("%Y-%m-%d").to_string(),
+        (true, None) => today.format("%Y-%m-%d").to_string(),
+    };
+    let typed_time = typed.time.map(|t| t.format("%H:%M").to_string());
+    let time = if request.time.is_empty() {
+        typed_time.unwrap_or_default()
+    } else {
+        request.time.clone()
+    };
+    let mut pick = |p: Pick| editor::apply_pick(v, &p, true, projects, sections, today);
+    pick(Pick::Date { date, time });
+    let repeat = if asked.is_empty() {
+        typed_repeat
+    } else {
+        Some(asked.to_string())
+    };
+    if let Some(text) = repeat {
+        if editor::read_repeat(&text, &v.date, today).is_none() {
+            return Err(format!(
+                "Keel doesn't know the repeat “{text}”. Try one like “every weekday”."
+            ));
+        }
+        editor::apply_pick(
+            v,
+            &Pick::RepeatText { text },
+            true,
+            projects,
+            sections,
+            today,
+        );
+        // Over a time in the repeat's own text.
+        if !request.time.is_empty() {
+            v.time = request.time.clone();
+        }
+        v.streak = v.streak || streak;
+        v.streak_goal = v.streak_goal.or(streak_goal);
+    }
+    Ok(())
 }
 
 /// What to say once `task` is added: "Added Call mom to Family, due tomorrow

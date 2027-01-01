@@ -72,6 +72,7 @@ export type * from "./NextOccurrence";
 export type * from "./NoArgs";
 export type * from "./OpenLinkArgs";
 export type * from "./OpenRequest";
+export type * from "./OpenRequestDoneArgs";
 export type * from "./OrderLevel";
 export type * from "./PageCards";
 export type * from "./PageGroup";

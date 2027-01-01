@@ -35,7 +35,7 @@ import { TaskSheet } from "../taskview/TaskSheet";
 import { watchDayChange } from "./dayChange";
 import { useHeldNames } from "./heldNames";
 import { type Loaded, useLoaded } from "./load";
-import { viewOf, watchOpenRequests } from "./openRequest";
+import { openRequestDone, viewOf, watchOpenRequests } from "./openRequest";
 import { watchOutsideChanges } from "./outsideChanges";
 import { holdPage } from "./pageHold";
 import { useSearchFocus } from "./searchFocus";
@@ -164,6 +164,7 @@ export function App() {
   useEffect(() => {
     if (openRequest === null || loaded === null) return;
     setOpenRequest(null);
+    openRequestDone(openRequest.id);
     const wanted = viewOf(openRequest.place, loaded);
     if (wanted === null) return;
     setShowSettings(false);

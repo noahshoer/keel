@@ -6,6 +6,10 @@ import type { ViewPlace } from "./ViewPlace";
  */
 export type OpenRequest = { 
 /**
+ * Tells it from another for the same page, and says which one is done.
+ */
+id: number, 
+/**
  * The page.
  */
 place: ViewPlace, 

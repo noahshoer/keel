@@ -1,29 +1,39 @@
 // Opening the page a widget asks for. The widget's action runs in Rust
 // (crates/src-tauri/src/shortcuts.rs), often before this page exists, so the
-// request waits there and is taken on start, on "open-request", and on coming
-// back to the page.
+// request waits there. The page looks for it on start, on "open-request" (sent
+// until the page has opened it) and on coming back. Looking doesn't take it:
+// iOS can be waking the page just then, and an answer that got lost left Keel
+// open without the add card.
 import type { Filter, Label, OpenRequest, Project, ViewPlace } from "../bindings";
 import { invoke } from "../ipc/invoke";
 import { watchOutside } from "./outsideChanges";
 import type { View } from "./view";
 
-/** Calls `onRequest` with each page asked for; returns the stop function. */
+/** Calls `onRequest` once with each page asked for; returns the stop function. */
 export function watchOpenRequests(onRequest: (r: OpenRequest) => void): () => void {
   let stopped = false;
-  const take = () => {
-    invoke("take_open_request", {}).then(
+  let last = 0;
+  const look = () => {
+    invoke("open_request", {}).then(
       (r) => {
-        if (r !== null && !stopped) onRequest(r);
+        if (r === null || stopped || r.id === last) return;
+        last = r.id;
+        onRequest(r);
       },
       (e) => console.error(`open request: ${e}`),
     );
   };
-  take();
-  const stop = watchOutside("open-request", take);
+  look();
+  const stop = watchOutside("open-request", look);
   return () => {
     stopped = true;
     stop();
   };
+}
+
+/** Tells Rust the page has opened request `id`, so it isn't asked again. */
+export function openRequestDone(id: number): void {
+  invoke("open_request_done", { id }).catch((e) => console.error(`open request: ${e}`));
 }
 
 /** The view of a page Rust names, or null when it's gone since. */

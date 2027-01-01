@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { OpenRequest } from "../bindings";
 import * as fx from "../ipc/fixtures";
+import * as ipc from "../ipc/invoke";
 import { mockOpenRequest } from "../ipc/mock";
 import { loadCoreForTests } from "../test/wasm";
 import { App } from "./App";
@@ -16,7 +17,7 @@ const titleOf = (c: HTMLElement) => c.querySelector(".view-title")?.textContent;
 const cardTitle = () => document.querySelector<HTMLElement>(".editor textarea");
 
 /** A request that comes while Keel is open: the page looks for one when it's shown again. */
-const ask = (request: OpenRequest) =>
+const ask = (request: Omit<OpenRequest, "id">) =>
   act(async () => {
     mockOpenRequest(request);
     document.dispatchEvent(new Event("visibilitychange"));
@@ -69,4 +70,28 @@ it("stays where it is when the page is gone", async () => {
   expect(cardTitle()).toBeNull();
   expect(quiet).not.toHaveBeenCalled();
   quiet.mockRestore();
+});
+
+it("asks again when iOS loses the first answer, and opens the card once", async () => {
+  const invoke = ipc.invoke;
+  let lost = 0;
+  const spy = vi.spyOn(ipc, "invoke").mockImplementation(((name, args) => {
+    const answer = invoke(name, args);
+    if (name !== "open_request" || lost > 0) return answer;
+    lost += 1;
+    return answer.then(() => new Promise(() => {}));
+  }) as typeof ipc.invoke);
+  mockOpenRequest({ place: { kind: "project", id: inbox.id }, add: true });
+  const { container } = render(<App />);
+  await screen.findByText("Do laundry");
+  expect(lost).toBe(1);
+  const again = () => act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+  await again();
+  await waitFor(() => expect(titleOf(container)).toBe("Inbox"));
+  await waitFor(() => expect(cardTitle()).not.toBeNull());
+  fireEvent.keyDown(cardTitle() as HTMLElement, { key: "Escape" });
+  await waitFor(() => expect(cardTitle()).toBeNull());
+  await again();
+  expect(cardTitle()).toBeNull();
+  spy.mockRestore();
 });

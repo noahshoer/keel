@@ -21,6 +21,7 @@ import type { ListTasksArgs } from "./ListTasksArgs";
 import type { NoArgs } from "./NoArgs";
 import type { OpenLinkArgs } from "./OpenLinkArgs";
 import type { OpenRequest } from "./OpenRequest";
+import type { OpenRequestDoneArgs } from "./OpenRequestDoneArgs";
 import type { PlacedArrangement } from "./PlacedArrangement";
 import type { PlannedReminder } from "./PlannedReminder";
 import type { Project } from "./Project";
@@ -72,5 +73,6 @@ export interface Commands {
   open_app_settings: { args: NoArgs; ret: null };
   open_link: { args: OpenLinkArgs; ret: null };
   set_completion_mark: { args: SetCompletionMarkArgs; ret: null };
-  take_open_request: { args: NoArgs; ret: OpenRequest | null };
+  open_request: { args: NoArgs; ret: OpenRequest | null };
+  open_request_done: { args: OpenRequestDoneArgs; ret: null };
 }

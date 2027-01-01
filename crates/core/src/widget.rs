@@ -130,6 +130,8 @@ pub struct WidgetTask {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct OpenRequest {
+    /// Tells it from another for the same page, and says which one is done.
+    pub id: u32,
     /// The page.
     pub place: ViewPlace,
     /// Whether to open the add card on it.

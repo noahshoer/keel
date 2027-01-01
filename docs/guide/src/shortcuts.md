@@ -4,10 +4,28 @@ On iPhone, Keel has actions for Apple's Shortcuts app. Combine them with each ot
 
 | Action | What it does | Ask Siri |
 |---|---|---|
-| **Add Task** | Adds a task from one piece of text, read as [quick add](quick-add.md#from-shortcuts-and-siri). | "Add a task in Keel" |
+| **Add Task** | Adds a task from one piece of text, read as [quick add](quick-add.md#from-shortcuts-and-siri), and from [fields](#adding-a-task) you fill in. | "Add a task in Keel" |
 | **Get Tasks** | Gives you the tasks on a page, in the page's order. It uses Today unless you choose another page. | "What's due today in Keel" |
 | **Complete Task** | Completes a task. Its sub-tasks, repeat and streak follow the same rules as in the app. | "Complete a task in Keel" |
 | **Open Page** | Opens Keel on Today, Upcoming, the Inbox, or a project, label or filter. | "Open a page in Keel" |
+
+## Adding a task
+
+Add Task needs only its text, and "Call mom tomorrow 5pm p1 #Family" sets everything at once. To pick things instead, or have the shortcut ask each time, open the action's other fields:
+
+| Field | What to give it |
+|---|---|
+| **Project** | One of your projects. Empty means the Inbox, or the project named in the text. |
+| **Date** and **Time** | A time without a date is today's. |
+| **Repeat** | Words, as in Keel's Repeat menu: "every weekday", "every 2 weeks". It starts from the date. |
+| **Priority** | 1 to 4. |
+| **Deadline** | A date. |
+| **Labels** | One or more of your labels, added to any in the text. |
+| **Description** | It follows any extra lines in the text. |
+
+A field wins over the same thing in the text. If Keel can't read the repeat, or the project or label is gone, it says so and adds nothing.
+
+To be asked each time, tap a field and choose **Ask Each Time**.
 
 ## Using a page's tasks
 
