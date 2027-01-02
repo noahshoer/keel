@@ -15,7 +15,7 @@ Add Task asks for what it needs: the task, then its project, due date and priori
 
 It doesn't ask for what the task's name already says. "Call mom tomorrow 5pm p1 #Family" adds the task straight away, and "Call mom tomorrow" only asks for the project and priority.
 
-You can answer the due date in your own words: "tomorrow 5 PM", "January 9", "every weekday at 8 AM", or "no date".
+You can answer the due date in your own words: "tomorrow 5 PM", "January 9", "every weekday at 8 AM", or "no date". If Keel can't read it after three tries, it adds the task without a date and tells you.
 
 If you're building a shortcut, you can set these yourself, and what you set isn't asked for:
 

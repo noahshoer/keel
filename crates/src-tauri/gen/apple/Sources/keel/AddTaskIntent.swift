@@ -84,13 +84,15 @@ struct AddTaskIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    if asking { try await askForMissing() }
-    let line = try await askKeel({ keel_add_task($0, $1) }, request())
+    let unread = asking ? try await askForMissing() : nil
+    var line = try await askKeel({ keel_add_task($0, $1) }, request())
+    if let unread { line += " It has no date, because I didn’t get “\(unread)”." }
     return .result(dialog: "\(line)")
   }
 
-  /// What's missing is Rust's to say: the name may have it already.
-  private func askForMissing() async throws {
+  /// What's missing is Rust's to say: the name may have it already. Returns a
+  /// due date it gave up on.
+  private func askForMissing() async throws -> String? {
     let asks = try await self.asks()
     if asks.project {
       project = try await $project.requestValue("Which project?")
@@ -98,14 +100,22 @@ struct AddTaskIntent: AppIntent {
     if asks.due {
       due = try await answer("When is it due? You can say “no date”.")
     }
-    // Siri can mishear; the task isn't lost over it.
-    for _ in 0..<2 where try await self.asks().due_unread {
-      due = try await answer(
-        "I didn’t get “\(due ?? "")”. Try “tomorrow 5 PM”, “every weekday” or “no date”.")
+    // Siri can mishear. It's asked again twice, and then the task is added
+    // without a date, so it isn't lost over it.
+    var unread: String?
+    for attempt in 0...2 where try await self.asks().due_unread {
+      if attempt == 2 {
+        unread = due
+        due = "no date"
+      } else {
+        due = try await answer(
+          "I didn’t get “\(due ?? "")”. Try “tomorrow 5 PM”, “every weekday” or “no date”.")
+      }
     }
     if asks.priority {
       priority = try await $priority.requestValue("Which priority?")
     }
+    return unread
   }
 
   /// An answer left empty means no date.
