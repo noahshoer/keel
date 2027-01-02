@@ -26,8 +26,9 @@ import { SortSheet } from "../arrange/SortSheet";
 import { resetSort } from "../arrange/sortEdit";
 import type { Arrangement, Card, CompletedRange, Id, Section } from "../bindings";
 import { localToday } from "../clock";
-import { arrangementSummary, blankValues, filterReading, pageCards } from "../core";
+import { arrangementSummary, filterReading, pageCards } from "../core";
 import { AddTask } from "../editor/AddTask";
+import { addDefaults } from "../editor/addDefaults";
 import { arrangeView } from "../ipc/actions";
 import { invoke } from "../ipc/invoke";
 import { CardList } from "../lists/CardList";
@@ -238,21 +239,14 @@ export function MainPane({
   );
   const empty = loaded.tasks.length === 0;
   const [big, small] = emptyText(view);
-  // What "+ Add task" starts with: the view's project (else the Inbox), today
-  // in dated views, the label in a label view. Keyed by the view, so a new
-  // view starts with a closed row.
+  // Keyed by the view, so a new view starts with a closed row.
   const addRow = (
     <AddTask
       key={`add-${viewKey(view)}`}
       main
       openNow={addNow}
       onOpened={onAddOpened}
-      defaults={blankValues(
-        projectId ?? loaded.inbox.id,
-        null,
-        view.kind === "today" || view.kind === "upcoming" ? today : "",
-        view.kind === "label" ? [view.name] : [],
-      )}
+      defaults={addDefaults(view, loaded.inbox.id, today)}
       projects={loaded.projects}
       sections={loaded.sections}
       labels={loaded.labels}

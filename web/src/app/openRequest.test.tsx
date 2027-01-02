@@ -4,12 +4,16 @@ import type { OpenRequest } from "../bindings";
 import * as fx from "../ipc/fixtures";
 import * as ipc from "../ipc/invoke";
 import { mockOpenRequest } from "../ipc/mock";
+import { stubMedia } from "../test/media";
 import { loadCoreForTests } from "../test/wasm";
 import { App } from "./App";
 import { viewOf } from "./openRequest";
 
 beforeAll(loadCoreForTests);
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const inbox = fx.projects.find((p) => p.is_inbox) as (typeof fx.projects)[number];
 const project = fx.projects.find((p) => !p.is_inbox) as (typeof fx.projects)[number];
@@ -93,5 +97,38 @@ it("asks again when iOS loses the first answer, and opens the card once", async 
   await waitFor(() => expect(cardTitle()).toBeNull());
   await again();
   expect(cardTitle()).toBeNull();
+  spy.mockRestore();
+});
+
+it("on touch opens the card at once, and the page lands behind what's typed", async () => {
+  stubMedia({ coarse: true });
+  const invoke = ipc.invoke;
+  let land = () => {};
+  const held = new Promise<void>((done) => {
+    land = done;
+  });
+  const spy = vi.spyOn(ipc, "invoke").mockImplementation(((name, args) => {
+    const answer = invoke(name, args);
+    return name === "project_view" ? held.then(() => answer) : answer;
+  }) as typeof ipc.invoke);
+  const { container } = render(<App />);
+  await screen.findByText("Do laundry");
+  const request = { place: { kind: "project", id: project.id }, add: true } as const;
+  await ask(request);
+  // The project hasn't loaded yet.
+  expect(titleOf(container)).toBe("Today");
+  const title = cardTitle() as HTMLTextAreaElement;
+  expect(document.activeElement).toBe(title);
+  expect(document.querySelector(".editor")?.textContent).toContain(project.name);
+  fireEvent.change(title, { target: { value: "Buy milk" } });
+  land();
+  await waitFor(() => expect(titleOf(container)).toBe(project.name));
+  // The widget tapped again: the same card, still with its text.
+  await ask(request);
+  expect(cardTitle()).toBe(title);
+  expect(title.value).toBe("Buy milk");
+  expect(document.querySelectorAll(".editor")).toHaveLength(1);
+  fireEvent.keyDown(title, { key: "Escape" });
+  await waitFor(() => expect(cardTitle()).toBeNull());
   spy.mockRestore();
 });

@@ -6,6 +6,10 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { createPortal } from "react-dom";
 import type { CompletedRange, OpenRequest, SearchScope } from "../bindings";
 import { localToday } from "../clock";
+import { log } from "../diag";
+import { AddCard } from "../editor/AddTask";
+import { addDefaults } from "../editor/addDefaults";
+import { afterKeyboardMove } from "../editor/keyboardAnchor";
 import { installDrag } from "../gestures/drag";
 import { installLongPress } from "../gestures/long-press";
 import { installRowSwipe } from "../gestures/row-swipe";
@@ -22,7 +26,7 @@ import { MainPane } from "../screens/MainPane";
 import { SearchPane } from "../screens/SearchPane";
 import { clearPush, installSearchDrag } from "../screens/searchDrag";
 import { Settings } from "../settings/Settings";
-import { prefersReducedMotion } from "../shell/device";
+import { isTouch, prefersReducedMotion } from "../shell/device";
 import { useTabLayout } from "../shell/platform";
 import { Sidebar } from "../shell/Sidebar";
 import { TabBar } from "../shell/TabBar";
@@ -100,6 +104,9 @@ export function App() {
   // The page whose add card opens as soon as it has landed (the Add Task widget).
   const [addOn, setAddOn] = useState<View | null>(null);
   const addOpened = useCallback(() => setAddOn(null), []);
+  // The Add Task widget's card when its page isn't the one showing: it opens
+  // at once, and the page lands behind it.
+  const [addCard, setAddCard] = useState<View | null>(null);
   // Kept across visits to the Search view.
   const [searchQuery, setSearchQuery] = useState("");
   // Where the Search screen's Back goes.
@@ -165,12 +172,27 @@ export function App() {
     if (openRequest === null || loaded === null) return;
     setOpenRequest(null);
     openRequestDone(openRequest.id);
+    log(`open request ${openRequest.id}: ${openRequest.place.kind}${openRequest.add ? ", add" : ""}`);
     const wanted = viewOf(openRequest.place, loaded);
     if (wanted === null) return;
     setShowSettings(false);
-    if (!sameView(requested.current, wanted)) setView(wanted);
+    // Asked again with its card still open: what's typed stays.
+    if (openRequest.add && addCard !== null && sameView(addCard, wanted)) return;
+    const elsewhere = !sameView(loaded.view, wanted);
+    const go = () => {
+      if (!sameView(requested.current, wanted)) setView(wanted);
+    };
+    if (openRequest.add && elsewhere && isTouch()) {
+      setAddOn(null);
+      setAddCard(wanted);
+      // Drawing the page would hold up the keyboard and the card riding it.
+      afterKeyboardMove(go);
+      return;
+    }
+    go();
+    setAddCard(null);
     setAddOn(openRequest.add ? wanted : null);
-  }, [openRequest, loaded, setView]);
+  }, [openRequest, loaded, addCard, setView]);
   // The page dragged back, wanted again if the drag is let go short.
   const draggedFrom = useRef<View | null>(null);
   useEffect(
@@ -385,6 +407,17 @@ export function App() {
             sidebar(true)
           ) : null}
         </MainPane>
+        {addCard !== null ? (
+          <AddCard
+            key={viewKey(addCard)}
+            defaults={addDefaults(addCard, loaded.inbox.id, localToday())}
+            projects={loaded.projects}
+            sections={loaded.sections}
+            labels={loaded.labels}
+            onClose={() => setAddCard(null)}
+            onChanged={reload}
+          />
+        ) : null}
         {tabLayout ? <TabBar current={tabOf(view)} day={new Date().getDate()} onTab={onTab} /> : null}
         {/* In body, not the page: iOS WebKit clips a fixed element to a scrolling
             ancestor once it overflows (a long drawer, or large text), and Settings

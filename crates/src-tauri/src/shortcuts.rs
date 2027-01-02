@@ -26,8 +26,8 @@ const CHANGED: &str = "tasks-changed";
 const OPEN: &str = "open-request";
 
 /// How often, and how many times, the page is told until it has opened the page.
-const OPEN_TELL_EVERY: Duration = Duration::from_millis(500);
-const OPEN_TELLS: u32 = 20;
+const OPEN_TELL_EVERY: Duration = Duration::from_millis(100);
+const OPEN_TELLS: u32 = 100;
 
 /// How long an action waits for Keel to start. iOS gives it about 30 seconds.
 const START_WAIT: Duration = Duration::from_secs(15);
