@@ -9,12 +9,12 @@ import Foundation
 
 /// "Add Task": a name, read the way Keel's own add field reads it, and a field
 /// for each thing someone building a shortcut may want to set. What neither says
-/// about the project, the due date and the priority, it asks for, in Siri too,
+/// about the project, the date and the priority, it asks for, in Siri too,
 /// unless the shortcut turns that off.
 struct AddTaskIntent: AppIntent {
   static let title: LocalizedStringResource = "Add Task"
   static let description = IntentDescription(
-    "Adds a task to Keel and asks for its project, due date and priority when they aren’t set. They’re also understood in the task’s name, as in “Call mom tomorrow 5pm p1 #Family”. Any lines after the first become the description."
+    "Adds a task to Keel and asks for its project, date and priority when they aren’t set. They’re also understood in the task’s name, as in “Call mom tomorrow 5pm p1 #Family”. Any lines after the first become the description."
   )
   static let supportedModes: IntentModes = .background
 
@@ -30,7 +30,7 @@ struct AddTaskIntent: AppIntent {
   @Parameter(title: "Section", requestValueDialog: "Which section?")
   var section: SectionChoice?
 
-  @Parameter(title: "Due Date", kind: .date, requestValueDialog: "Which day?")
+  @Parameter(title: "Date", kind: .date, requestValueDialog: "Which date?")
   var date: Date?
 
   @Parameter(
@@ -52,18 +52,18 @@ struct AddTaskIntent: AppIntent {
   @Parameter(title: "Labels", requestValueDialog: "Which labels?")
   var labels: [LabelChoice]?
 
-  /// What someone answers when asked when it's due: a date picker couldn't take
+  /// What someone answers when asked for the date: a date picker couldn't take
   /// a time, a repeat or "no date".
   @Parameter(
-    title: "Due in Words",
+    title: "Date in Words",
     description:
       "All in one, such as “tomorrow 5pm”, “every weekday 8am” or “no date”. The fields above win over it.",
-    requestValueDialog: "When is it due?")
+    requestValueDialog: "Which date?")
   var due: String?
 
   @Parameter(
     title: "Ask for What’s Missing",
-    description: "Asks for the project, due date and priority when they aren’t set.",
+    description: "Asks for the project, date and priority when they aren’t set.",
     default: true)
   var asking: Bool
 
@@ -91,14 +91,14 @@ struct AddTaskIntent: AppIntent {
   }
 
   /// What's missing is Rust's to say: the name may have it already. Returns a
-  /// due date it gave up on.
+  /// date it gave up on.
   private func askForMissing() async throws -> String? {
     let asks = try await self.asks()
     if asks.project {
       project = try await $project.requestValue("Which project?")
     }
     if asks.due {
-      due = try await answer("When is it due? You can say “no date”.")
+      due = try await answer("Which date? You can say “no date”.")
     }
     // Siri can mishear. It's asked again twice, and then the task is added
     // without a date, so it isn't lost over it.
@@ -182,7 +182,7 @@ enum PriorityChoice: Int, AppEnum {
 
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "Priority"
   static let caseDisplayRepresentations: [PriorityChoice: DisplayRepresentation] = [
-    .one: "Priority 1", .two: "Priority 2", .three: "Priority 3", .four: "Priority 4",
+    .one: "Priority 1", .two: "Priority 2", .three: "Priority 3", .four: "No priority",
   ]
 }
 
