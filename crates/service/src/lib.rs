@@ -16,7 +16,9 @@ use keel_core::model::{Due, Filter, Label, Project, Reminder, Section, Task};
 use keel_core::reminders::{self, PlannedReminder, ReminderSettings};
 use keel_core::repository::{RepoError, Repository};
 use keel_core::search::{self, SearchResults, SearchScope};
-use keel_core::spoken::{self, AddRequest, TaskAnswer, TaskRequest};
+use keel_core::spoken::{
+    self, AddAsks, AddLists, AddRequest, SectionChoice, TaskAnswer, TaskRequest,
+};
 use keel_core::streak;
 use keel_core::views::{self, CompletedList, CompletedRange};
 use keel_core::widget::{self, CompletionMark, WidgetPages};
@@ -44,6 +46,21 @@ struct Lists {
 }
 
 impl Lists {
+    /// For a task a shortcut adds.
+    fn for_add(&self) -> Result<AddLists<'_>, String> {
+        let inbox = self
+            .projects
+            .iter()
+            .find(|p| p.is_inbox)
+            .ok_or("Keel has no Inbox to add to.")?;
+        Ok(AddLists {
+            inbox: &inbox.id,
+            projects: &self.projects,
+            sections: &self.sections,
+            labels: &self.labels,
+        })
+    }
+
     fn names(&self) -> ArrangeNames<'_> {
         ArrangeNames {
             projects: &self.projects,
@@ -444,17 +461,8 @@ impl AppService {
         today: NaiveDate,
     ) -> Result<String, String> {
         let say = |e: RepoError| format!("Keel couldn't add the task: {e}");
-        let projects = self.list_projects().map_err(say)?;
-        let inbox = projects
-            .iter()
-            .find(|p| p.is_inbox)
-            .ok_or("Keel has no Inbox to add to.")?;
-        let mut sections = Vec::new();
-        for p in &projects {
-            sections.extend(self.list_sections(p.id.as_str()).map_err(say)?);
-        }
-        let labels = self.list_labels().map_err(say)?;
-        let plan = spoken::add_plan(request, &inbox.id, &projects, &sections, &labels, today)?;
+        let lists = self.lists().map_err(say)?;
+        let plan = spoken::add_plan(request, lists.for_add()?, today)?;
         let run = |action: Action| {
             let cmd = Command {
                 uuid: Id::new().to_string(),
@@ -479,7 +487,37 @@ impl AppService {
             .into_iter()
             .find(|t| &t.id == id)
             .ok_or("Keel couldn't add the task.")?;
-        Ok(spoken::added_line(&task, &projects, today))
+        Ok(spoken::added_line(&task, &lists.projects, today))
+    }
+
+    /// What a shortcut still has to ask for before adding. The error is a
+    /// sentence to answer with.
+    pub fn shortcut_asks(&self, request: &AddRequest) -> Result<AddAsks, String> {
+        self.shortcut_asks_at(request, today())
+    }
+
+    /// [`AppService::shortcut_asks`] with an explicit `today`.
+    pub fn shortcut_asks_at(
+        &self,
+        request: &AddRequest,
+        today: NaiveDate,
+    ) -> Result<AddAsks, String> {
+        let lists = self
+            .lists()
+            .map_err(|e| format!("Keel couldn't read your projects: {e}"))?;
+        spoken::add_asks(request, lists.for_add()?, today)
+    }
+
+    /// The sections a shortcut can pick, of one project (its page's key) or all.
+    pub fn shortcut_sections(&self, project: &str) -> Result<Vec<SectionChoice>, String> {
+        let lists = self
+            .lists()
+            .map_err(|e| format!("Keel couldn't read your sections: {e}"))?;
+        Ok(spoken::section_choices(
+            project,
+            &lists.projects,
+            &lists.sections,
+        ))
     }
 
     /// The tasks a shortcut asks for. The error is a sentence to answer with.

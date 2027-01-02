@@ -101,3 +101,43 @@ export function AddTask({
     </>
   );
 }
+
+/**
+ * The add card on its own, open from the start: the Add Task widget's, which
+ * doesn't wait for its page to load (app/App.tsx). Touch only, where the card
+ * is above the page and not in it.
+ */
+export function AddCard({
+  defaults,
+  projects,
+  sections,
+  labels,
+  onClose,
+  onChanged,
+}: {
+  defaults: EditorValues;
+  projects: Project[];
+  sections: Section[];
+  labels: Label[];
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const title = useRef<HTMLTextAreaElement>(null);
+  // keel-ios lets a focus outside a tap raise the keyboard (PageFocus.swift).
+  useLayoutEffect(() => title.current?.focus(), []);
+  return (
+    <TaskEditor
+      initial={defaults}
+      projects={projects}
+      sections={sections}
+      labels={labels}
+      submitText="Add task"
+      onSubmit={(v) => {
+        addFromEditor(v, projects, sections, labels, localToday()).then(onChanged, onChanged);
+      }}
+      onCancel={onClose}
+      onChanged={onChanged}
+      titleRef={title}
+    />
+  );
+}

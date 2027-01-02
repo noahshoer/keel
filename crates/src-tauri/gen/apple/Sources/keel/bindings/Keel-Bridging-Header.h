@@ -8,6 +8,16 @@
 /// never call it on the main thread. Free the result with `keel_free_text`.
 char *_Nonnull keel_add_task(const char *_Nonnull request, bool *_Nonnull added);
 
+/// What to ask for before adding `request` (the same JSON), as `AddAsks` in
+/// keel_core::spoken; when `ok` is false, a sentence that says why it can't be
+/// added. Threads and freeing as for `keel_add_task`.
+char *_Nonnull keel_add_asks(const char *_Nonnull request, bool *_Nonnull ok);
+
+/// The sections of the project with the page key `project`, or all of them for
+/// an empty one, as JSON (`SectionChoice` in keel_core::spoken). Threads and
+/// freeing as for `keel_add_task`.
+char *_Nonnull keel_sections(const char *_Nonnull project, bool *_Nonnull ok);
+
 /// The tasks a shortcut asks for, as JSON both ways (`TaskRequest` and
 /// `TaskAnswer` in keel_core::spoken); when `ok` is false, a sentence that says
 /// why not. Threads and freeing as for `keel_add_task`.

@@ -558,6 +558,8 @@ body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; 
   width: 58px; height: 58px; padding: 0; border: none; border-radius: 50%; background: var(--accent); color: #fff; cursor: pointer;
   box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .12s var(--ease); }
 .fab:active { transform: scale(.94); }
+/* iOS's keyboard is see-through: the button would show under it while a card sits on it (the Add Task widget's card leaves it in the page). */
+body:has(> .editor.on-keyboard) .fab { visibility: hidden; }
 /* "Add task", "Add section", "Add sub-task": one button, one look (`AddRow`). */
 .add-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px;
   font: inherit; letter-spacing: inherit; text-align: left; color: var(--muted); cursor: pointer; border-radius: var(--r-md); }
