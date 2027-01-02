@@ -62,9 +62,12 @@ export function mockPageScrollHeld(): boolean {
   return state.pageScrollHeld;
 }
 
-/** What a widget asks Keel to open, for tests; `take_open_request` hands it over once. */
-export function mockOpenRequest(request: OpenRequest): void {
-  state.openRequest = request;
+let openRequests = 0;
+
+/** What a widget asks Keel to open, for tests; it waits until `open_request_done`. */
+export function mockOpenRequest(request: Omit<OpenRequest, "id">): void {
+  openRequests += 1;
+  state.openRequest = { id: openRequests, ...request };
 }
 
 /** The vibrations played (`haptic`), oldest first, for tests. */
@@ -444,10 +447,10 @@ const handlers: Handlers = {
     return null;
   },
   set_completion_mark: async () => null,
-  take_open_request: async () => {
-    const request = state.openRequest;
-    state.openRequest = null;
-    return request;
+  open_request: async () => state.openRequest,
+  open_request_done: async ({ id }) => {
+    if (state.openRequest?.id === id) state.openRequest = null;
+    return null;
   },
   haptic: async ({ kind }) => {
     state.haptics.push(kind);

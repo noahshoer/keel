@@ -9,13 +9,16 @@ struct Pages: Decodable {
   var pages: [Page] = []
   /// The mark a completed circle fills with (Settings → Completion mark).
   var mark = "wave"
+  /// What the Complete Task control can complete.
+  var tasks: [ControlTask] = []
 
-  private enum Key: CodingKey { case pages, mark }
+  private enum Key: CodingKey { case pages, mark, tasks }
 
   init(from decoder: Decoder) throws {
     let file = try decoder.container(keyedBy: Key.self)
     pages = try file.decode([Page].self, forKey: .pages)
     mark = try file.decodeIfPresent(String.self, forKey: .mark) ?? mark
+    tasks = try file.decodeIfPresent([ControlTask].self, forKey: .tasks) ?? tasks
   }
 
   /// No pages if it can't be read.
@@ -89,6 +92,22 @@ struct Day: Decodable {
     guard parts.count == 3 else { return nil }
     return Calendar(identifier: .gregorian)
       .date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+  }
+}
+
+struct ControlTask: Decodable {
+  let id: String
+  let title: String
+  let project: String?
+  /// For a repeating task that's done for now, the day it's due again.
+  let again: String?
+
+  /// Whether it's done today, where the phone is.
+  var done: Bool {
+    guard let again else { return false }
+    let now = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: .now)
+    let day = again.split(separator: "-").compactMap { Int($0) }
+    return [now.year ?? 0, now.month ?? 0, now.day ?? 0].lexicographicallyPrecedes(day)
   }
 }
 

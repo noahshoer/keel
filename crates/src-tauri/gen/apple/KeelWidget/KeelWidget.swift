@@ -10,6 +10,9 @@ struct KeelWidgets: WidgetBundle {
   var body: some Widget {
     TasksWidget()
     AddTaskWidget()
+    AddTaskControl()
+    OpenPageControl()
+    CompleteTaskControl()
   }
 }
 
@@ -85,8 +88,15 @@ struct TasksProvider: AppIntentTimelineProvider {
     TasksEntry
   > {
     // Keel asks for a new timeline when tasks change; until then each day's
-    // entry takes over at its midnight.
-    Timeline(entries: entries(configuration), policy: .never)
+    // entry takes over at its midnight. iOS never redraws a control by itself,
+    // so the widget also asks to be run each midnight, and has the control's
+    // circle emptied when its task is due again.
+    ControlCenter.shared.reloadControls(ofKind: CompleteTaskControl.kind)
+    let calendar = Calendar(identifier: .gregorian)
+    let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: .now))
+    return Timeline(
+      entries: entries(configuration),
+      policy: midnight.map { TimelineReloadPolicy.after($0) } ?? .never)
   }
 
   /// Now, then one entry per later day, then one past the last day. Just after

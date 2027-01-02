@@ -592,6 +592,18 @@ pub fn open_by_date(tasks: Vec<Task>, keep: impl Fn(NaiveDate) -> bool) -> Vec<T
     dated.into_iter().map(|(_, t)| t).collect()
 }
 
+/// The open tasks, by date ([`open_by_date`]) and then the undated ones in the
+/// order they come.
+pub fn open_in_order(all: Vec<Task>) -> Vec<Task> {
+    let (dated, undated): (Vec<Task>, Vec<Task>) = all
+        .into_iter()
+        .filter(|t| !t.checked)
+        .partition(|t| due_date_of(t).is_some());
+    let mut open = open_by_date(dated, |_| true);
+    open.extend(undated);
+    open
+}
+
 /// Whether the task has an occurrence `d` with `from <= d < to`. Its next date
 /// always counts (even when moved off the rule); a repeating task then also
 /// occurs on every later date the rule contains, up to its end (inclusive).

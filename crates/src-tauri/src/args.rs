@@ -120,6 +120,12 @@ pub struct SetCompletionMarkArgs {
 
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+pub struct OpenRequestDoneArgs {
+    pub id: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct HoldPageScrollArgs {
     pub on: bool,
 }

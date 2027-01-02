@@ -704,10 +704,10 @@ const arrangement = (a: Partial<{ filter: string; groups: SortField[]; order: Or
 const addTask = (content: string, extra: Record<string, unknown> = {}) =>
   dispatchAction({ type: "task_add", project_id: "p-home", content, ...extra } as never);
 
-/** `.list-body`'s markup with the dates (which follow the day the test runs) blanked. */
+/** `.list-body`'s markup with the dates (which follow the day the test runs) blanked (one in another year names it). */
 const bodyHtml = (c: HTMLElement) =>
   (c.querySelector(".list-body")?.outerHTML ?? "")
-    .replace(/\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, "D MON")
+    .replace(/\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?: \d{4}\b)?/g, "D MON")
     .replace(/\b(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b/g, "WEEKDAY");
 
 // The stored snapshots were checked against the same fixtures rendered at 6cc02fa, before

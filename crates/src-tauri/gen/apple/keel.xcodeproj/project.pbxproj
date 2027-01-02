@@ -10,6 +10,7 @@
 		A11D7A5C0000000000000051 /* TaskActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000050 /* TaskActions.swift */; };
 		A11D7A5C0000000000000052 /* Pages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000020 /* Pages.swift */; };
 		A11D7A5C0000000000000030 /* Pages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000020 /* Pages.swift */; };
+		A11D7A5C0000000000000061 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000060 /* Controls.swift */; };
 		A11D7A5C0000000000000031 /* Look.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000021 /* Look.swift */; };
 		A11D7A5C0000000000000041 /* Marks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000040 /* Marks.swift */; };
 		A11D7A5C0000000000000032 /* AddTaskWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11D7A5C0000000000000022 /* AddTaskWidget.swift */; };
@@ -62,6 +63,7 @@
 /* Begin PBXFileReference section */
 		A11D7A5C0000000000000050 /* TaskActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskActions.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000020 /* Pages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pages.swift; sourceTree = "<group>"; };
+		A11D7A5C0000000000000060 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000021 /* Look.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Look.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000040 /* Marks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Marks.swift; sourceTree = "<group>"; };
 		A11D7A5C0000000000000022 /* AddTaskWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTaskWidget.swift; sourceTree = "<group>"; };
@@ -131,6 +133,7 @@
 				A11D7A5C0000000000000011 /* Info.plist */,
 				A11D7A5C0000000000000012 /* KeelWidget.entitlements */,
 				A11D7A5C0000000000000010 /* KeelWidget.swift */,
+				A11D7A5C0000000000000060 /* Controls.swift */,
 				A11D7A5C0000000000000021 /* Look.swift */,
 				A11D7A5C0000000000000040 /* Marks.swift */,
 				A11D7A5C0000000000000022 /* AddTaskWidget.swift */,
@@ -363,6 +366,7 @@
 			files = (
 				A11D7A5C0000000000000014 /* KeelWidget.swift in Sources */,
 				A11D7A5C0000000000000030 /* Pages.swift in Sources */,
+				A11D7A5C0000000000000061 /* Controls.swift in Sources */,
 				A11D7A5C0000000000000031 /* Look.swift in Sources */,
 				A11D7A5C0000000000000041 /* Marks.swift in Sources */,
 				A11D7A5C0000000000000032 /* AddTaskWidget.swift in Sources */,

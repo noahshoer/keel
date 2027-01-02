@@ -395,7 +395,8 @@ pub fn run() {
             open_app_settings,
             open_link,
             widget::set_completion_mark,
-            widget::take_open_request
+            widget::open_request,
+            widget::open_request_done
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")

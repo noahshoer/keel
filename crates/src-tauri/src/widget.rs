@@ -4,30 +4,51 @@
 //! asks iOS to redraw the widgets (`Widget.swift` in keel-ios). Elsewhere
 //! writing does nothing.
 //!
-//! It also keeps the page a widget asked for until the page takes it
-//! (`take_open_request`).
+//! It also keeps the page a widget asked for until the page has opened it
+//! (`open_request`, `open_request_done`).
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 
+use keel_core::arrange::ViewPlace;
 use keel_core::widget::OpenRequest;
 use keel_service::AppService;
 use tauri::{AppHandle, Runtime};
 
-use crate::args::{NoArgs, SetCompletionMarkArgs};
+use crate::args::{NoArgs, OpenRequestDoneArgs, SetCompletionMarkArgs};
 
 static OPEN: Mutex<Option<OpenRequest>> = Mutex::new(None);
 
-/// Remembers the page a widget asked for. The page may not be running yet, so
-/// it takes the request when it can.
+/// Remembers the page a widget asked for and returns the request's id. The page
+/// may not be running yet, so it reads the request when it can.
 #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
-pub fn request_open(request: OpenRequest) {
-    *OPEN.lock().expect("open request lock") = Some(request);
+pub fn request_open(place: ViewPlace, add: bool) -> u32 {
+    static ASKED: AtomicU32 = AtomicU32::new(0);
+    let id = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
+    *OPEN.lock().expect("open request lock") = Some(OpenRequest { id, place, add });
+    id
 }
 
-/// The page a widget asked for since the last call, if any.
+/// Whether the page hasn't opened request `id` yet, and no later one replaced it.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+pub fn is_waiting(id: u32) -> bool {
+    let open = OPEN.lock().expect("open request lock");
+    open.as_ref().is_some_and(|r| r.id == id)
+}
+
+/// The page a widget asked for that isn't open yet, if any. Reading it doesn't
+/// take it: a page that iOS is waking can lose the answer.
 #[tauri::command(rename_all = "snake_case")]
-pub fn take_open_request(_args: NoArgs) -> Option<OpenRequest> {
-    OPEN.lock().expect("open request lock").take()
+pub fn open_request(_args: NoArgs) -> Option<OpenRequest> {
+    OPEN.lock().expect("open request lock").clone()
+}
+
+/// The page has opened request `id`. A later one stays.
+#[tauri::command(rename_all = "snake_case")]
+pub fn open_request_done(args: OpenRequestDoneArgs) {
+    OPEN.lock()
+        .expect("open request lock")
+        .take_if(|r| r.id == args.id);
 }
 
 /// The completion mark the page uses, so the widgets' circles fill with it
@@ -75,7 +96,7 @@ pub fn update<R: Runtime>(app: &AppHandle<R>) {
 /// every page takes a moment, and the screen shouldn't wait for it. Of several
 /// quick changes only the last is written.
 pub fn update_soon<R: Runtime>(app: &AppHandle<R>) {
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::AtomicU64;
     static ASKED: AtomicU64 = AtomicU64::new(0);
 
     if cfg!(target_os = "ios") {
@@ -100,3 +121,23 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, event: &tauri::RunEvent) {
 
 #[cfg(not(target_os = "ios"))]
 pub fn update<R: Runtime>(_app: &AppHandle<R>) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_request_waits_until_the_page_has_opened_it() {
+        let first = request_open(ViewPlace::Today, true);
+        // Read twice: an answer that got lost doesn't lose the request.
+        for _ in 0..2 {
+            assert_eq!(open_request(NoArgs {}).map(|r| r.id), Some(first));
+        }
+        let second = request_open(ViewPlace::Upcoming, false);
+        assert!(!is_waiting(first));
+        open_request_done(OpenRequestDoneArgs { id: first });
+        assert!(is_waiting(second));
+        open_request_done(OpenRequestDoneArgs { id: second });
+        assert_eq!(open_request(NoArgs {}), None);
+    }
+}

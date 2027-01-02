@@ -15,8 +15,7 @@ use std::time::Duration;
 
 use keel_core::arrange::ViewPlace;
 use keel_core::ids::Id;
-use keel_core::spoken::TaskRequest;
-use keel_core::widget::OpenRequest;
+use keel_core::spoken::{AddRequest, TaskRequest};
 use keel_service::AppService;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -25,6 +24,10 @@ const CHANGED: &str = "tasks-changed";
 
 /// Tells the page that a widget asked for a page (`web/src/app/openRequest.ts`).
 const OPEN: &str = "open-request";
+
+/// How often, and how many times, the page is told until it has opened the page.
+const OPEN_TELL_EVERY: Duration = Duration::from_millis(500);
+const OPEN_TELLS: u32 = 20;
 
 /// How long an action waits for Keel to start. iOS gives it about 30 seconds.
 const START_WAIT: Duration = Duration::from_secs(15);
@@ -49,17 +52,19 @@ fn started() -> Option<AppHandle> {
     app.clone()
 }
 
-fn add_task(text: &str) -> Result<String, String> {
+fn add_task(request: &str) -> Result<String, String> {
+    let request: AddRequest = serde_json::from_str(request).map_err(|e| e.to_string())?;
     let app = started().ok_or(SLOW_START)?;
-    let line = app.state::<AppService>().add_from_text(text)?;
+    let line = app.state::<AppService>().add_from_shortcut(&request)?;
     changed(&app);
     Ok(line)
 }
 
 /// What follows a change made outside the page.
 fn changed(app: &AppHandle) {
-    crate::notifications::resync(app);
+    // The widgets and controls first: a control waits for its new state.
     crate::widget::update(app);
+    crate::notifications::resync(app);
     tell(app, CHANGED);
 }
 
@@ -83,7 +88,7 @@ fn tasks(request: &str) -> Result<String, String> {
 /// One completion at a time: a double tap must find the first one's change.
 static COMPLETING: Mutex<()> = Mutex::new(());
 
-/// Completes a task from a shortcut and says so.
+/// Completes a task from a shortcut or a control and says so.
 fn finish_task(id: &str) -> Result<String, String> {
     let app = started().ok_or(SLOW_START)?;
     let _one_at_a_time = COMPLETING.lock().map_err(|e| e.to_string())?;
@@ -113,23 +118,35 @@ fn complete_task(id: &str, due: Option<&str>) -> Result<bool, String> {
 /// Opens a page the widget names by its key, with the add card if `add`.
 fn open_page(key: &str, add: bool) -> Result<(), String> {
     let place = ViewPlace::from_key(key).ok_or("unknown page")?;
-    crate::widget::request_open(OpenRequest { place, add });
-    // A page that isn't running yet takes the request when it starts.
-    if let Some(app) = APP.lock().map_err(|e| e.to_string())?.as_ref() {
-        tell(app, OPEN);
-    }
+    let id = crate::widget::request_open(place, add);
+    // A page that isn't running yet finds the request when it starts. One that
+    // iOS is just waking can miss a single event, so it's told until it answers.
+    std::thread::spawn(move || {
+        for _ in 0..OPEN_TELLS {
+            let app = APP.lock().ok().and_then(|app| app.clone());
+            if let Some(app) = app {
+                tell(&app, OPEN);
+            }
+            std::thread::sleep(OPEN_TELL_EVERY);
+            if !crate::widget::is_waiting(id) {
+                return;
+            }
+        }
+        crate::diag::log("widget", "open page: the page hasn't answered");
+    });
     Ok(())
 }
 
-/// Adds a task from `text` and returns the sentence to answer with; `added`
+/// Adds the task a shortcut asks for with `request` (JSON,
+/// [`keel_core::spoken::AddRequest`]) and returns the sentence to answer with; `added`
 /// says whether it worked. Free the sentence with [`keel_free_text`].
 ///
 /// # Safety
-/// `text` must be a NUL-terminated string and `added` a valid pointer.
+/// `request` must be a NUL-terminated string and `added` a valid pointer.
 #[no_mangle]
-pub unsafe extern "C" fn keel_add_task(text: *const c_char, added: *mut bool) -> *mut c_char {
-    let text = CStr::from_ptr(text).to_string_lossy();
-    let result = add_task(&text);
+pub unsafe extern "C" fn keel_add_task(request: *const c_char, added: *mut bool) -> *mut c_char {
+    let request = CStr::from_ptr(request).to_string_lossy();
+    let result = add_task(&request);
     crate::diag::log(
         "shortcuts",
         if result.is_ok() {
