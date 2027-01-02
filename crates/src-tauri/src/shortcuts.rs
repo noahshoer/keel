@@ -60,6 +60,21 @@ fn add_task(request: &str) -> Result<String, String> {
     Ok(line)
 }
 
+/// What a shortcut has to ask for before it adds, as JSON both ways.
+fn add_asks(request: &str) -> Result<String, String> {
+    let request: AddRequest = serde_json::from_str(request).map_err(|e| e.to_string())?;
+    let app = started().ok_or(SLOW_START)?;
+    let asks = app.state::<AppService>().shortcut_asks(&request)?;
+    serde_json::to_string(&asks).map_err(|e| e.to_string())
+}
+
+/// The sections to pick from, as JSON.
+fn sections(project: &str) -> Result<String, String> {
+    let app = started().ok_or(SLOW_START)?;
+    let sections = app.state::<AppService>().shortcut_sections(project)?;
+    serde_json::to_string(&sections).map_err(|e| e.to_string())
+}
+
 /// What follows a change made outside the page.
 fn changed(app: &AppHandle) {
     // The widgets and controls first: a control waits for its new state.
@@ -156,6 +171,28 @@ pub unsafe extern "C" fn keel_add_task(request: *const c_char, added: *mut bool)
         },
     );
     answer(result, added)
+}
+
+/// What to ask for before adding `request` (the same JSON), as JSON
+/// ([`keel_core::spoken::AddAsks`]); when `ok` is false, a sentence that says
+/// why it can't be added. Free it with [`keel_free_text`].
+///
+/// # Safety
+/// `request` must be a NUL-terminated string and `ok` a valid pointer.
+#[no_mangle]
+pub unsafe extern "C" fn keel_add_asks(request: *const c_char, ok: *mut bool) -> *mut c_char {
+    answer(add_asks(&CStr::from_ptr(request).to_string_lossy()), ok)
+}
+
+/// The sections of the project with the page key `project`, or all of them for
+/// an empty one, as JSON ([`keel_core::spoken::SectionChoice`]s). Free it with
+/// [`keel_free_text`].
+///
+/// # Safety
+/// `project` must be a NUL-terminated string and `ok` a valid pointer.
+#[no_mangle]
+pub unsafe extern "C" fn keel_sections(project: *const c_char, ok: *mut bool) -> *mut c_char {
+    answer(sections(&CStr::from_ptr(project).to_string_lossy()), ok)
 }
 
 /// Hands Swift what was asked for, or the sentence that says why not.

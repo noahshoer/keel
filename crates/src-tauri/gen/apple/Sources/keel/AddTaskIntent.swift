@@ -7,24 +7,30 @@ import Foundation
 // background when it's closed, and Rust does the work
 // (crates/src-tauri/src/shortcuts.rs).
 
-/// "Add Task": one piece of text, read the way Keel's own add field reads it,
-/// and a field for each thing a shortcut may want to set or ask for apart.
+/// "Add Task": a name, read the way Keel's own add field reads it, and a field
+/// for each thing someone building a shortcut may want to set. What neither says
+/// about the project, the due date and the priority, it asks for, in Siri too,
+/// unless the shortcut turns that off.
 struct AddTaskIntent: AppIntent {
   static let title: LocalizedStringResource = "Add Task"
   static let description = IntentDescription(
-    "Adds a task to Keel. Dates, times, repeats, priorities, and the names of your projects and labels are understood in the text, as in “Call mom tomorrow 5pm #Family”, or set them in the fields below, which win over the text. Any lines after the first become the description."
+    "Adds a task to Keel and asks for its project, due date and priority when they aren’t set. They’re also understood in the task’s name, as in “Call mom tomorrow 5pm p1 #Family”. Any lines after the first become the description."
   )
   static let supportedModes: IntentModes = .background
 
-  @Parameter(title: "Task", requestValueDialog: "What’s the task?")
+  @Parameter(title: "Task Name", requestValueDialog: "What’s the task?")
   var text: String
 
-  @Parameter(
-    title: "Project", description: "The Inbox, if you leave this empty.",
-    requestValueDialog: "Which project?")
+  @Parameter(title: "Project", requestValueDialog: "Which project?")
   var project: ProjectChoice?
 
-  @Parameter(title: "Date", kind: .date, requestValueDialog: "Which day?")
+  @Parameter(title: "Description", requestValueDialog: "What’s the description?")
+  var notes: String?
+
+  @Parameter(title: "Section", requestValueDialog: "Which section?")
+  var section: SectionChoice?
+
+  @Parameter(title: "Due Date", kind: .date, requestValueDialog: "Which day?")
   var date: Date?
 
   @Parameter(
@@ -46,30 +52,80 @@ struct AddTaskIntent: AppIntent {
   @Parameter(title: "Labels", requestValueDialog: "Which labels?")
   var labels: [LabelChoice]?
 
-  @Parameter(title: "Description", requestValueDialog: "What’s the description?")
-  var notes: String?
+  /// What someone answers when asked when it's due: a date picker couldn't take
+  /// a time, a repeat or "no date".
+  @Parameter(
+    title: "Due in Words",
+    description:
+      "All in one, such as “tomorrow 5pm”, “every weekday 8am” or “no date”. The fields above win over it.",
+    requestValueDialog: "When is it due?")
+  var due: String?
 
+  @Parameter(
+    title: "Ask for What’s Missing",
+    description: "Asks for the project, due date and priority when they aren’t set.",
+    default: true)
+  var asking: Bool
+
+  /// Every parameter is here: `requestValue` fails for one that isn't.
   static var parameterSummary: some ParameterSummary {
-    Summary("Add \(\.$text) to Keel") {
-      \.$project
+    Summary("Add \(\.$text) in \(\.$project)") {
+      \.$notes
+      \.$section
       \.$date
       \.$time
       \.$repeats
       \.$priority
       \.$deadline
       \.$labels
-      \.$notes
+      \.$due
+      \.$asking
     }
   }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
+    if asking { try await askForMissing() }
+    let line = try await askKeel({ keel_add_task($0, $1) }, request())
+    return .result(dialog: "\(line)")
+  }
+
+  /// What's missing is Rust's to say: the name may have it already.
+  private func askForMissing() async throws {
+    let asks = try await self.asks()
+    if asks.project {
+      project = try await $project.requestValue("Which project?")
+    }
+    if asks.due {
+      due = try await answer("When is it due? You can say “no date”.")
+    }
+    // Siri can mishear; the task isn't lost over it.
+    for _ in 0..<2 where try await self.asks().due_unread {
+      due = try await answer(
+        "I didn’t get “\(due ?? "")”. Try “tomorrow 5 PM”, “every weekday” or “no date”.")
+    }
+    if asks.priority {
+      priority = try await $priority.requestValue("Which priority?")
+    }
+  }
+
+  /// An answer left empty means no date.
+  private func answer(_ question: IntentDialog) async throws -> String {
+    let said = try await $due.requestValue(question)
+    return said.allSatisfy(\.isWhitespace) ? "no date" : said
+  }
+
+  private func asks() async throws -> AddAsks {
+    let asks = try await askKeel({ keel_add_asks($0, $1) }, request())
+    return try JSONDecoder().decode(AddAsks.self, from: Data(asks.utf8))
+  }
+
+  private func request() throws -> String {
     let request = AddRequest(
       text: text, description: notes ?? "", project: project?.id ?? "",
-      labels: labels?.map(\.id) ?? [], date: Self.day(date), time: Self.clock(time),
-      deadline: Self.day(deadline), priority: priority?.rawValue, repeat: repeats ?? "")
-    let json = String(decoding: try JSONEncoder().encode(request), as: UTF8.self)
-    let line = try await askKeel({ keel_add_task($0, $1) }, json)
-    return .result(dialog: "\(line)")
+      section: section?.id ?? "", labels: labels?.map(\.id) ?? [], due: due ?? "",
+      date: Self.day(date), time: Self.clock(time), repeat: repeats ?? "",
+      deadline: Self.day(deadline), priority: priority?.rawValue)
+    return String(decoding: try JSONEncoder().encode(request), as: UTF8.self)
   }
 
   /// `YYYY-MM-DD` where the phone is, or empty.
@@ -92,12 +148,22 @@ private struct AddRequest: Encodable {
   let text: String
   let description: String
   let project: String
+  let section: String
   let labels: [String]
+  let due: String
   let date: String
   let time: String
+  let `repeat`: String
   let deadline: String
   let priority: Int?
-  let `repeat`: String
+}
+
+/// What to ask for first: `AddAsks` in keel_core::spoken.
+private struct AddAsks: Decodable {
+  let project: Bool
+  let due: Bool
+  let due_unread: Bool
+  let priority: Bool
 }
 
 enum PriorityChoice: Int, AppEnum {
@@ -147,6 +213,44 @@ struct ProjectChoiceQuery: EntityStringQuery {
   func suggestedEntities() async throws -> [ProjectChoice] { all }
 }
 
+/// A section of the project picked, or of any project before one is.
+struct SectionChoice: AppEntity, Decodable {
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Section"
+  static let defaultQuery = SectionChoiceQuery()
+
+  let id: String
+  let name: String
+  let project: String
+
+  var displayRepresentation: DisplayRepresentation {
+    DisplayRepresentation(title: "\(name)", subtitle: "\(project)")
+  }
+}
+
+struct SectionChoiceQuery: EntityStringQuery {
+  @IntentParameterDependency<AddTaskIntent>(\.$project)
+  var task
+
+  func entities(for ids: [String]) async throws -> [SectionChoice] {
+    try await sections(of: nil).filter { ids.contains($0.id) }
+  }
+
+  func entities(matching text: String) async throws -> [SectionChoice] {
+    named(text, in: try await suggestedEntities(), \.name)
+  }
+
+  func suggestedEntities() async throws -> [SectionChoice] {
+    let project: ProjectChoice? = task?.project
+    return try await sections(of: project)
+  }
+
+  /// Sections aren't in the widgets' file, so Rust gives them.
+  private func sections(of project: ProjectChoice?) async throws -> [SectionChoice] {
+    let found = try await askKeel({ keel_sections($0, $1) }, project?.id ?? "")
+    return try JSONDecoder().decode([SectionChoice].self, from: Data(found.utf8))
+  }
+}
+
 /// A label to put on a task.
 struct LabelChoice: AppEntity {
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "Label"
@@ -166,17 +270,14 @@ struct LabelChoice: AppEntity {
   }
 }
 
-struct LabelChoiceQuery: EntityStringQuery {
+/// Not a string query: with one, a tap in Shortcuts wants text, not a choice.
+struct LabelChoiceQuery: EntityQuery {
   private var all: [LabelChoice] {
     Pages.load().pages.filter { $0.group == .label }.map(LabelChoice.init)
   }
 
   func entities(for ids: [String]) async throws -> [LabelChoice] {
     all.filter { ids.contains($0.id) }
-  }
-
-  func entities(matching text: String) async throws -> [LabelChoice] {
-    named(text, in: all, \.name)
   }
 
   func suggestedEntities() async throws -> [LabelChoice] { all }
